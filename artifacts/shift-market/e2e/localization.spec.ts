@@ -39,12 +39,12 @@ const expectations: LocaleExpectation[] = [
     currency: '92,40 ₸',
     demoLabel: 'Демо · оценка',
     demoSource: 'Демо-данные',
-    signalLabel: 'СИГНАЛ ИИ · ДЕМО-ОЦЕНКА',
+    signalLabel: 'Сигнал ИИ · демо-оценка',
     // A 503 is a failure on the server's side, and the state says so.
     errorTitle: 'Сервис временно недоступен',
     errorBody: 'Ошибка на стороне сервера. Повторите попытку чуть позже.',
     retryLabel: 'Повторить',
-    connectorStatus: 'НЕ ПОДКЛЮЧЕНО',
+    connectorStatus: 'Не подключено',
     connectorDetail: 'Прямое подключение появится позже. Сейчас можно загрузить отчёт продаж из файла.',
   },
   {
@@ -58,11 +58,11 @@ const expectations: LocaleExpectation[] = [
     currency: '92,40 ₸',
     demoLabel: 'Демо · бағалау',
     demoSource: 'Демо деректер',
-    signalLabel: 'AI СИГНАЛЫ · ДЕМО БАҒАЛАУ',
+    signalLabel: 'AI сигналы · демо бағалау',
     errorTitle: 'Сервис уақытша қолжетімсіз',
     errorBody: 'Сервер жағындағы қате. Сәл кейінірек қайталап көріңіз.',
     retryLabel: 'Қайталау',
-    connectorStatus: 'ҚОСЫЛМАҒАН',
+    connectorStatus: 'Қосылмаған',
     connectorDetail: 'Тікелей қосылым кейінірек пайда болады. Қазір сату есебін файлдан жүктеуге болады.',
   },
   {
@@ -76,11 +76,11 @@ const expectations: LocaleExpectation[] = [
     currency: '₸92.40',
     demoLabel: 'Demo · estimate',
     demoSource: 'Demo data',
-    signalLabel: 'AI SIGNAL · DEMO ESTIMATE',
+    signalLabel: 'AI signal · demo estimate',
     errorTitle: 'The service is temporarily unavailable',
     errorBody: 'Something went wrong on our side. Try again a little later.',
     retryLabel: 'Retry',
-    connectorStatus: 'NOT CONNECTED',
+    connectorStatus: 'Not connected',
     connectorDetail: 'A direct connection is coming later. You can upload a sales report from a file now.',
   },
 ];
@@ -750,4 +750,368 @@ test('agency: one sign-in, an agency next to the shop, and a viewer invited by l
   await page.reload();
   await expect(page.getByTestId(`member-agency-viewer-${stamp}@example.kz`)).toContainText('Наблюдатель');
   await context.close();
+});
+
+// ---- C01-01 / C01-02: responsive layout and table visibility ----
+// Phone, tablet, laptop and wide desktop. The page itself never scrolls sideways; a wide table
+// scrolls inside its own wrapper, keeps the row name in view and, from tablet up, the decision too.
+const layoutViewports = [{ width: 375, height: 812 }, { width: 768, height: 1024 }, { width: 1280, height: 800 }, { width: 1440, height: 900 }];
+
+async function checkLayout(page: Page, label: string, decisionFrom?: number) {
+  const width = page.viewportSize()?.width ?? 0;
+  const layout = await page.evaluate(() => {
+    const viewport = document.documentElement.clientWidth;
+    return {
+      pageOverflow: document.documentElement.scrollWidth - viewport,
+      tables: [...document.querySelectorAll('.table-scroll')].map((wrap) => {
+        const box = wrap.getBoundingClientRect();
+        const first = wrap.querySelector('thead th')?.getBoundingClientRect();
+        const decision = wrap.querySelector('thead .col-decision')?.getBoundingClientRect();
+        const visible = (cell?: DOMRect) => (cell ? cell.left >= box.left - 1 && cell.right <= Math.min(box.right, viewport) + 1 : null);
+        return { inside: box.right <= viewport + 1, firstVisible: visible(first), decisionVisible: visible(decision) };
+      }),
+    };
+  });
+  expect(layout.pageOverflow, `${label} at ${width}px: page scrolls sideways`).toBeLessThanOrEqual(0);
+  expect(layout.tables.length, `${label}: tables found`).toBeGreaterThan(0);
+  for (const table of layout.tables) {
+    expect(table.inside, `${label} at ${width}px: table wrapper stays inside the page`).toBe(true);
+    expect(table.firstVisible, `${label} at ${width}px: first column in view`).toBe(true);
+    if (decisionFrom !== undefined && table.decisionVisible !== null && width >= decisionFrom) expect(table.decisionVisible, `${label} at ${width}px: decision column in view`).toBe(true);
+  }
+}
+
+test('layout: external media, products and advertising fit every screen width with demo data', async ({ page }) => {
+  const routes: Array<[string, string, string, number?]> = [
+    ['/external-media', '[data-testid^="row-campaign-"]', 'external media'],
+    ['/products', '[data-testid^="row-product-"]', 'products', 768],
+    ['/advertising', '[data-testid="advertising-activity-feed"]', 'advertising'],
+  ];
+  for (const viewport of layoutViewports) {
+    await page.setViewportSize(viewport);
+    for (const [route, ready, label, decisionFrom] of routes) {
+      await page.goto(route);
+      await expect(page.locator(ready).first()).toBeVisible();
+      await checkLayout(page, label, decisionFrom);
+    }
+  }
+});
+
+test('layout: a seller\'s products keep the period, the source and the update time in view at every width, and the decision from tablet up', async ({ page }) => {
+  test.skip(!process.env.FAKE_KASPI, 'needs the fake Kaspi API (FAKE_KASPI=1, see e2e/fake-kaspi.mjs)');
+  await page.goto('/register');
+  await page.getByTestId('input-email').fill(`layout-${Date.now()}@example.kz`);
+  await page.getByTestId('input-password').fill('password-123');
+  await page.getByTestId('button-auth-submit').click();
+  await page.getByTestId('input-onboarding-kaspi_api').fill('test-kaspi-token');
+  await page.getByTestId('onboarding-connect-kaspi_api').getByRole('button').click();
+  await expect(page.getByTestId('revenue-chart')).toBeVisible({ timeout: 30_000 });
+  for (const viewport of layoutViewports) {
+    await page.setViewportSize(viewport);
+    await page.goto('/products');
+    await expect(page.locator('[data-testid^="row-product-"]').first()).toBeVisible();
+    // The page head: period (7/30/90 and the comparison), data source and update time, all within the screen.
+    for (const testId of ['period-7', 'period-30', 'period-90', 'select-compare', 'status-data-source', 'page-refreshed-at']) {
+      const element = page.getByTestId(testId);
+      await expect(element, `${testId} at ${viewport.width}px`).toHaveCount(1);
+      await expect(element, `${testId} at ${viewport.width}px`).toBeVisible();
+      const box = await element.boundingBox();
+      expect(box && box.x >= 0 && box.x + box.width <= viewport.width + 1, `${testId} at ${viewport.width}px: within the screen`).toBe(true);
+    }
+    await checkLayout(page, 'seller products', 768);
+  }
+});
+
+// The scroll cue is a scroll-driven CSS animation of two custom properties on the wrapper:
+// --rf-table-start (0 at the left edge, then 1) and --rf-table-end (1 until the right edge, then 0).
+// Where the browser lacks scroll-driven animations only the geometry is checked.
+async function tableScroll(page: Page, wrapper: string) {
+  return page.evaluate((selector) => {
+    const wrap = document.querySelector(selector) as HTMLElement;
+    const box = wrap.getBoundingClientRect();
+    const style = getComputedStyle(wrap);
+    const rect = (cell: Element | null) => cell?.getBoundingClientRect();
+    const first = rect(wrap.querySelector('thead th'));
+    const decision = rect(wrap.querySelector('thead .col-decision'));
+    const last = rect(wrap.querySelector('thead th:last-child'));
+    return {
+      scrollLeft: wrap.scrollLeft, maxScroll: wrap.scrollWidth - wrap.clientWidth,
+      pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      firstOffset: first ? Math.round(first.left - box.left) : null,
+      decisionOffset: decision ? Math.round(box.right - decision.right) : null,
+      lastVisible: last ? last.right <= box.right + 1 && last.left >= box.left - 1 : null,
+      cue: CSS.supports('animation-timeline: scroll()') ? { start: Number(style.getPropertyValue('--rf-table-start')), end: Number(style.getPropertyValue('--rf-table-end')) } : null,
+    };
+  }, wrapper);
+}
+
+async function scrollTable(page: Page, wrapper: string, deltaX: number) {
+  const before = (await tableScroll(page, wrapper)).scrollLeft;
+  await page.locator(wrapper).hover();
+  await page.mouse.wheel(deltaX, 0);
+  await expect.poll(async () => (await tableScroll(page, wrapper)).scrollLeft).not.toBe(before);
+}
+
+test('layout: a wide table scrolls inside its wrapper with pinned columns and a cue at start, middle and end', async ({ page }) => {
+  const cases: Array<{ route: string; ready: string; wrapper: string; width: number; pinned: 'first' | 'decision' | 'none' }> = [
+    { route: '/products', ready: '[data-testid^="row-product-"]', wrapper: 'main .table-scroll', width: 768, pinned: 'decision' },
+    { route: '/products', ready: '[data-testid^="row-product-"]', wrapper: 'main .table-scroll', width: 375, pinned: 'first' },
+    { route: '/advertising', ready: '[data-testid="advertising-activity-feed"]', wrapper: '[data-testid="advertising-activity-feed"] .table-scroll', width: 768, pinned: 'none' },
+  ];
+  for (const { route, ready, wrapper, width, pinned } of cases) {
+    const label = `${route} at ${width}px`;
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(route);
+    await expect(page.locator(ready).first()).toBeVisible();
+
+    // Start: the table is wider than its wrapper, the page is not.
+    const start = await tableScroll(page, wrapper);
+    expect(start.maxScroll, `${label}: table overflows its wrapper`).toBeGreaterThan(0);
+    expect(start.scrollLeft, label).toBe(0);
+    expect(start.pageOverflow, `${label}: page scrolls sideways`).toBeLessThanOrEqual(0);
+    if (start.cue) await expect.poll(async () => (await tableScroll(page, wrapper)).cue, `${label}: cue at start`).toEqual({ start: 0, end: 1 });
+
+    // Middle: scrolled by the wheel, the page still does not move, pinned columns stay where they were.
+    await scrollTable(page, wrapper, 120);
+    const middle = await tableScroll(page, wrapper);
+    expect(middle.scrollLeft, label).toBeLessThan(middle.maxScroll);
+    expect(middle.pageOverflow, `${label}: page scrolls sideways`).toBeLessThanOrEqual(0);
+    if (pinned === 'first') expect(middle.firstOffset, `${label}: first column pinned`).toBe(start.firstOffset);
+    if (pinned === 'decision') expect(middle.decisionOffset, `${label}: decision column pinned`).toBe(start.decisionOffset);
+    if (middle.cue) await expect.poll(async () => (await tableScroll(page, wrapper)).cue, `${label}: cue in the middle`).toEqual({ start: 1, end: 1 });
+
+    // End: every column reachable, including the last one (decision / impact on orders).
+    await scrollTable(page, wrapper, 5000);
+    await expect.poll(async () => { const state = await tableScroll(page, wrapper); return state.maxScroll - state.scrollLeft; }, `${label}: scrolled to the end`).toBeLessThanOrEqual(1);
+    const end = await tableScroll(page, wrapper);
+    expect(end.lastVisible, `${label}: last column in view at the end`).toBe(true);
+    expect(end.pageOverflow, `${label}: page scrolls sideways`).toBeLessThanOrEqual(0);
+    if (pinned === 'first') expect(end.firstOffset, `${label}: first column pinned`).toBe(start.firstOffset);
+    if (pinned === 'decision') expect(end.decisionOffset, `${label}: decision column pinned`).toBe(start.decisionOffset);
+    if (end.cue) await expect.poll(async () => (await tableScroll(page, wrapper)).cue, `${label}: cue at the end`).toEqual({ start: 1, end: 0 });
+  }
+});
+
+test('layout: advertising keeps the whole impact on orders readable at every width', async ({ page }) => {
+  for (const viewport of layoutViewports) {
+    await page.setViewportSize(viewport);
+    await page.goto('/advertising');
+    await expect(page.getByTestId('advertising-activity-feed')).toBeVisible();
+    const impact = await page.evaluate(() => {
+      const wrap = document.querySelector('[data-testid="advertising-activity-feed"] .table-wrap') as HTMLElement;
+      const cells = [...wrap.querySelectorAll('tbody td:last-child')] as HTMLElement[];
+      const header = wrap.querySelector('thead th:last-child') as HTMLElement;
+      return {
+        rows: cells.length,
+        clipped: cells.filter((cell) => cell.scrollWidth > cell.clientWidth + 1).map((cell) => cell.textContent),
+        columnEnd: header.offsetLeft + header.offsetWidth,
+        scrollWidth: wrap.scrollWidth,
+      };
+    });
+    expect(impact.rows, `${viewport.width}px`).toBeGreaterThan(0);
+    // No value is cut off, and the column lies within the scrollable width, so it can be reached.
+    expect(impact.clipped, `${viewport.width}px: clipped impact values`).toEqual([]);
+    expect(impact.columnEnd, `${viewport.width}px: impact column inside the scrollable table`).toBeLessThanOrEqual(impact.scrollWidth + 1);
+  }
+});
+
+// ---- C01 PR 2: truthful states and interaction fixes ----
+// Every point within 11.5 px of a control's centre must land on the control itself (a 24 px circle, WCAG 2.5.8).
+async function hitArea(page: Page, selector: string, { inline = true }: { inline?: boolean } = {}) {
+  return page.evaluate(async ({ selector, inline }) => {
+    const misses: string[] = [];
+    let checked = 0;
+    for (const control of document.querySelectorAll(selector)) {
+      if (!control.getBoundingClientRect().width) continue;
+      control.scrollIntoView({ block: 'center', inline: inline ? 'center' : 'nearest' });
+      await new Promise((done) => requestAnimationFrame(() => done(null)));
+      const box = control.getBoundingClientRect();
+      // Inside a wide table that is not scrolled: only controls the wrapper actually shows can be hit.
+      const wrapper = inline ? null : control.closest('.table-scroll')?.getBoundingClientRect();
+      if (wrapper && (box.left - 12 < wrapper.left || box.right + 12 > wrapper.right)) continue;
+      checked += 1;
+      for (let step = 0; step < 8; step += 1) {
+        const angle = (step * Math.PI) / 4;
+        const hit = document.elementFromPoint(box.left + box.width / 2 + 11.5 * Math.cos(angle), box.top + box.height / 2 + 11.5 * Math.sin(angle));
+        if (!hit || !(hit === control || control.contains(hit))) { misses.push(`${(control as HTMLElement).className} → ${hit?.className ?? 'nothing'}`); break; }
+      }
+    }
+    return { checked, misses };
+  }, { selector, inline });
+}
+
+// The effective target is the element's border box joined with its ::after, which these controls use to grow
+// their hit area (getBoundingClientRect() leaves the pseudo-element out). An absolutely positioned ::after is
+// placed against the element's padding box, so its box = padding box pushed out by the negative insets.
+// The joined box must measure at least 24 × 24 px, and its centre, four corners and four edge midpoints
+// (1 px inside the edge) must all land on the control itself: nothing clips it and nothing covers it.
+async function effectiveHitArea(page: Page, selector: string, { inline = true }: { inline?: boolean } = {}) {
+  return page.evaluate(async ({ selector, inline }) => {
+    const problems: string[] = [];
+    let checked = 0;
+    for (const control of document.querySelectorAll(selector)) {
+      if (!control.getBoundingClientRect().width) continue;
+      control.scrollIntoView({ block: 'center', inline: inline ? 'center' : 'nearest' });
+      await new Promise((done) => requestAnimationFrame(() => done(null)));
+      const box = control.getBoundingClientRect();
+      // Inside a wide table that is not scrolled: only controls the wrapper actually shows can be hit.
+      const wrapper = inline ? null : control.closest('.table-scroll')?.getBoundingClientRect();
+      if (wrapper && (box.left - 12 < wrapper.left || box.right + 12 > wrapper.right)) continue;
+      checked += 1;
+      const name = (control as HTMLElement).className.split(' ')[0];
+      const own = getComputedStyle(control);
+      const after = getComputedStyle(control, '::after');
+      let area = { left: box.left, top: box.top, right: box.right, bottom: box.bottom };
+      if (after.content !== 'none' && after.position === 'absolute' && after.display !== 'none') {
+        const px = (value: string) => parseFloat(value) || 0;
+        const padding = { left: box.left + px(own.borderLeftWidth), top: box.top + px(own.borderTopWidth), right: box.right - px(own.borderRightWidth), bottom: box.bottom - px(own.borderBottomWidth) };
+        const pseudo = { left: padding.left + px(after.left), top: padding.top + px(after.top), right: padding.right - px(after.right), bottom: padding.bottom - px(after.bottom) };
+        area = { left: Math.min(area.left, pseudo.left), top: Math.min(area.top, pseudo.top), right: Math.max(area.right, pseudo.right), bottom: Math.max(area.bottom, pseudo.bottom) };
+      }
+      const width = area.right - area.left;
+      const height = area.bottom - area.top;
+      if (width < 24 || height < 24) { problems.push(`${name}: ${width.toFixed(1)} × ${height.toFixed(1)} px`); continue; }
+      const xs = [area.left + 1, (area.left + area.right) / 2, area.right - 1];
+      const ys = [area.top + 1, (area.top + area.bottom) / 2, area.bottom - 1];
+      for (const x of xs) for (const y of ys) {
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || !(hit === control || control.contains(hit))) { problems.push(`${name} at (${Math.round(x - area.left)}, ${Math.round(y - area.top)}) of ${width.toFixed(1)} × ${height.toFixed(1)} → ${hit ? `${hit.tagName.toLowerCase()}.${hit.className}` : 'nothing'}`); break; }
+      }
+    }
+    return { checked, problems };
+  }, { selector, inline });
+}
+
+test('hit areas: glossary hints and "more" toggles are at least 24 × 24 and still work from the keyboard', async ({ page }) => {
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const route of ['/overview', '/advertising', '/external-media']) {
+      await page.goto(route);
+      await expect(page.locator('.hint-trigger').first()).toBeVisible();
+      for (const selector of ['.hint-trigger', '.reveal-toggle']) {
+        const result = await effectiveHitArea(page, selector);
+        expect(result.checked, `${route} ${selector} at ${width}px`).toBeGreaterThan(0);
+        expect(result.problems, `${route} ${selector} at ${width}px`).toEqual([]);
+      }
+    }
+    // Table headers, with the table at its start: the hints in columns the wrapper shows.
+    await page.goto('/products');
+    await expect(page.locator('[data-testid^="row-product-"]').first()).toBeVisible();
+    const headers = await effectiveHitArea(page, 'main .table-scroll .hint-trigger', { inline: false });
+    expect(headers.checked, `products table hints at ${width}px`).toBeGreaterThan(0);
+    expect(headers.problems, `products table hints at ${width}px`).toEqual([]);
+    // Matrix dots already had a 28 px area; where two products sit closer than that, the nearer dot wins.
+    const dots = await hitArea(page, 'button.matrix-dot', { inline: false });
+    expect(dots.checked).toBeGreaterThan(0);
+    expect(dots.misses.filter((miss) => !miss.split('→')[1].includes('matrix-dot')), `matrix dots at ${width}px`).toEqual([]);
+  }
+  // Keyboard: the enlarged controls are still ordinary buttons.
+  await page.goto('/overview');
+  const toggle = page.getByTestId('reveal-action').first();
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  const hint = page.locator('.hint-trigger').first();
+  await hint.focus();
+  await expect(hint).toBeFocused();
+});
+
+test('seller: settings tell help from errors, give each card one main action, and keep small controls reachable', async ({ page }) => {
+  test.skip(!process.env.FAKE_KASPI, 'needs the fake Kaspi API (FAKE_KASPI=1, see e2e/fake-kaspi.mjs)');
+  await page.goto('/register');
+  await page.getByTestId('input-email').fill(`settings-${Date.now()}@example.kz`);
+  await page.getByTestId('input-password').fill('password-123');
+  await page.getByTestId('button-auth-submit').click();
+  await page.getByTestId('input-onboarding-kaspi_api').fill('test-kaspi-token');
+  await page.getByTestId('onboarding-connect-kaspi_api').getByRole('button').click();
+  await expect(page.getByTestId('revenue-chart')).toBeVisible({ timeout: 30_000 });
+
+  // C01-12: the first import has nothing to compare with yet, so every change is zero: no colour, no arrow.
+  const changes = page.locator('[data-testid^="metric-change-"]');
+  await expect(changes.first()).toBeVisible();
+  for (const change of await changes.all()) {
+    if ((await change.textContent())?.trim() !== '0%') continue;
+    await expect(change).toHaveClass(/\bneutral\b/);
+    await expect(change.locator('svg')).toHaveCount(0);
+  }
+
+  await page.goto('/settings');
+  const colour = (testId: string) => page.getByTestId(testId).evaluate((element) => { const style = getComputedStyle(element); return { color: style.color, size: parseFloat(style.fontSize) }; });
+  const danger = await page.evaluate(() => { const probe = document.createElement('span'); probe.style.color = 'var(--rf-color-danger-text)'; document.body.append(probe); const color = getComputedStyle(probe).color; probe.remove(); return color; });
+
+  // C01-09: the saved-key note is guidance, linked to its field, and does not look like an error.
+  const helper = await colour('hint-secret-kaspi_api');
+  expect(helper.color).not.toBe(danger);
+  expect(helper.size).toBeGreaterThanOrEqual(11);
+  await expect(page.getByTestId('input-secret-kaspi_api')).toHaveAttribute('aria-describedby', /secret-hint-KASPI_API/);
+  await expect(page.getByTestId('input-secret-kaspi_api')).not.toHaveAttribute('aria-invalid', 'true');
+
+  // An error is announced, coloured as an error and attached to the fields it is about.
+  await page.getByTestId('button-save-custom_mcp').click();
+  const error = page.getByTestId('error-connection-custom_mcp');
+  await expect(error).toHaveAttribute('role', 'alert');
+  expect((await colour('error-connection-custom_mcp')).color).toBe(danger);
+  for (const input of ['input-url-custom_mcp', 'input-secret-custom_mcp']) {
+    await expect(page.getByTestId(input)).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByTestId(input)).toHaveAttribute('aria-describedby', /connection-error-CUSTOM_MCP/);
+  }
+  // The other cards stay as they were.
+  await expect(page.getByTestId('input-secret-kaspi_api')).not.toHaveAttribute('aria-invalid', 'true');
+
+  // C01-10: one primary action per card; disconnecting is destructive, never a plain secondary.
+  const isPrimary = async (testId: string) => !/\b(secondary|danger)\b/.test((await page.getByTestId(testId).getAttribute('class')) ?? '');
+  expect(await isPrimary('button-sync-kaspi_api'), 'connected: update data is the main action').toBe(true);
+  expect(await isPrimary('button-save-kaspi_api'), 'connected: a new key is secondary').toBe(false);
+  await expect(page.getByTestId('button-remove-kaspi_api')).toHaveClass(/\bdanger\b/);
+  for (const kind of ['moysklad', 'redstat_mcp', 'custom_mcp']) expect(await isPrimary(`button-save-${kind}`), `${kind}: connecting is the main action`).toBe(true);
+  for (const card of await page.locator('[data-testid^="connection-"]').all()) {
+    const primaries = await card.locator('button.btn').evaluateAll((buttons) => buttons.filter((button) => !/\b(secondary|danger)\b/.test(button.className)).length);
+    expect(primaries, `${await card.getAttribute('data-testid')}: primary actions`).toBe(1);
+  }
+  await expect(page.getByTestId('button-logout-all')).toHaveClass(/\bdanger\b/);
+
+  // C01-11: the product name in the decision table is a full-size target too.
+  await page.goto('/products');
+  await expect(page.locator('.row-link').first()).toBeVisible();
+  const links = await effectiveHitArea(page, '.row-link', { inline: false });
+  expect(links.checked).toBeGreaterThan(0);
+  expect(links.problems).toEqual([]);
+});
+
+// ---- C01 PR 4: semantic colour ----
+// Resolves a design token to the colour the browser paints, so tests compare colours, not class names.
+async function tokenColour(page: Page, token: string) {
+  return page.evaluate((name) => { const probe = document.createElement('span'); probe.style.color = `var(${name})`; document.body.append(probe); const colour = getComputedStyle(probe).color; probe.remove(); return colour; }, token);
+}
+
+test('colour: demo is a warning, distinct from the accent, and never painted as success', async ({ page }) => {
+  await page.goto('/overview');
+  const [warning, accent, success] = await Promise.all(['--rf-color-warning-text', '--rf-color-accent-text', '--rf-color-success'].map((token) => tokenColour(page, token)));
+  expect(warning, 'warning has its own colour').not.toBe(accent);
+  const banner = page.getByTestId('demo-banner');
+  await expect(banner).toHaveCSS('color', warning);
+  const badge = page.getByTestId('status-data-source').first();
+  await expect(badge).toHaveClass(/rf-badge--warning/);
+  await expect(badge).toHaveCSS('color', warning);
+  await expect(page.locator('.rf-source-mini strong')).not.toHaveCSS('color', success);
+});
+
+test('colour: a seller\'s own source and a connected integration are neutral, not success', async ({ page }) => {
+  test.skip(!process.env.FAKE_KASPI, 'needs the fake Kaspi API (FAKE_KASPI=1, see e2e/fake-kaspi.mjs)');
+  await page.goto('/register');
+  await page.getByTestId('input-email').fill(`colour-${Date.now()}@example.kz`);
+  await page.getByTestId('input-password').fill('password-123');
+  await page.getByTestId('button-auth-submit').click();
+  await page.getByTestId('input-onboarding-kaspi_api').fill('test-kaspi-token');
+  await page.getByTestId('onboarding-connect-kaspi_api').getByRole('button').click();
+  await expect(page.getByTestId('revenue-chart')).toBeVisible({ timeout: 30_000 });
+  const [success, neutral, text] = await Promise.all(['--rf-color-success', '--rf-color-neutral', '--rf-color-text'].map((token) => tokenColour(page, token)));
+  const badge = page.getByTestId('status-data-source').first();
+  await expect(badge).toHaveClass(/rf-badge--neutral/);
+  await expect(badge).toHaveCSS('color', neutral);
+  await page.goto('/settings');
+  const status = page.getByTestId('connection-kaspi_api').locator('.connection-status');
+  await expect(status).toContainText(/Подключено|Қосылған|Connected/);
+  await expect(status).toHaveCSS('color', text);
+  await expect(status).not.toHaveCSS('color', success);
 });

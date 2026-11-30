@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Briefcase, Check, ChevronsUpDown, Copy, Link2, Plus, Store } from 'lucide-react';
 import { useLocation } from 'wouter';
@@ -22,9 +22,13 @@ import {
 import { fill, formatDate, useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { SectionTitle } from '@/components/common';
+import { BlockError } from '@/components/states';
+import { useShownError } from '@/lib/query-state';
+import { SkeletonText } from '@/components/ui';
+import { HoldButton } from '@/components/motion';
 
 const ROLES: WorkspaceRole[] = ['OWNER', 'MEMBER', 'VIEWER'];
-const KindIcon = ({ kind }: { kind: WorkspaceKind }) => (kind === 'AGENCY' ? <Briefcase size={14} /> : <Store size={14} />);
+const KindIcon = ({ kind }: { kind: WorkspaceKind }) => (kind === 'AGENCY' ? <Briefcase size={14} aria-hidden /> : <Store size={14} aria-hidden />);
 const errorCode = (error: unknown) => (error instanceof ApiError ? (error.data as { error?: string } | undefined)?.error ?? 'generic' : 'generic');
 
 /**
@@ -41,14 +45,17 @@ export function WorkspaceSwitcher() {
   const [error, setError] = useState('');
   const create = useCreateWorkspace();
   const box = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
 
   useEffect(() => {
     if (!open) return;
     const close = (event: MouseEvent) => { if (!box.current?.contains(event.target as Node)) setOpen(false); };
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
+    // Escape closes the list first (not the whole menu around it) and puts focus back on the switcher.
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.stopImmediatePropagation(); setOpen(false); toggle.current?.focus(); } };
     document.addEventListener('mousedown', close);
-    document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', onKey); };
+    document.addEventListener('keydown', onKey, true);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', onKey, true); };
   }, [open]);
 
   if (!workspace) return null;
@@ -76,18 +83,18 @@ export function WorkspaceSwitcher() {
 
   return (
     <div className="ws-switcher" ref={box}>
-      <button type="button" className="ws-current" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-haspopup="menu" data-testid="workspace-switcher">
+      <button type="button" ref={toggle} className="ws-current" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-controls={panelId} data-testid="workspace-switcher">
         <span className="ws-icon"><KindIcon kind={workspace.kind} /></span>
         <span className="ws-text"><strong data-testid="workspace-name">{workspace.name}</strong><small>{t(`workspace.kind.${workspace.kind}`)}{workspace.role === 'VIEWER' ? ` · ${t('workspace.role.VIEWER')}` : ''}</small></span>
-        <ChevronsUpDown size={14} />
+        <ChevronsUpDown size={14} aria-hidden />
       </button>
       {open && (
-        <div className="ws-menu" role="menu">
-          {workspaces.map((item) => (
-            <button type="button" role="menuitem" key={item.id} className={`ws-option ${item.id === workspace.id ? 'active' : ''}`} onClick={() => void choose(item.id)} data-testid={`workspace-option-${item.kind.toLowerCase()}`}>
-              <KindIcon kind={item.kind} /><span>{item.name}</span>{item.id === workspace.id && <Check size={14} />}
-            </button>
-          ))}
+        <div className="ws-menu" id={panelId}>
+          <ul className="ws-list">{workspaces.map((item) => (
+            <li key={item.id}><button type="button" className={`ws-option ${item.id === workspace.id ? 'active' : ''}`} aria-current={item.id === workspace.id ? 'true' : undefined} onClick={() => void choose(item.id)} data-testid={`workspace-option-${item.kind.toLowerCase()}`}>
+              <KindIcon kind={item.kind} /><span>{item.name}<small className="visually-hidden"> · {t(`workspace.kind.${item.kind}`)}</small></span>{item.id === workspace.id && <Check size={14} aria-hidden />}
+            </button></li>
+          ))}</ul>
           <div className="ws-divider" />
           {creating ? (
             <form className="ws-create" onSubmit={(event) => void submit(event)}>
@@ -101,8 +108,8 @@ export function WorkspaceSwitcher() {
             </form>
           ) : (
             <>
-              <button type="button" role="menuitem" className="ws-option" onClick={() => setCreating('AGENCY')} data-testid="workspace-create-agency"><Plus size={14} /><span>{t('workspace.create.agency')}</span></button>
-              <button type="button" role="menuitem" className="ws-option" onClick={() => setCreating('SHOP')} data-testid="workspace-create-shop"><Plus size={14} /><span>{t('workspace.create.shop')}</span></button>
+              <button type="button" className="ws-option" onClick={() => setCreating('AGENCY')} data-testid="workspace-create-agency"><Plus size={14} aria-hidden /><span>{t('workspace.create.agency')}</span></button>
+              <button type="button" className="ws-option" onClick={() => setCreating('SHOP')} data-testid="workspace-create-shop"><Plus size={14} aria-hidden /><span>{t('workspace.create.shop')}</span></button>
             </>
           )}
         </div>
@@ -169,6 +176,7 @@ export function TeamSection() {
   const { session, workspace, isOwner, enteredWorkspace } = useSession();
   const queryClient = useQueryClient();
   const members = useGetWorkspaceMembers({ query: { queryKey: getGetWorkspaceMembersQueryKey(), enabled: Boolean(workspace) } });
+  const membersError = useShownError(members);
   const setRole = useSetWorkspaceMemberRole();
   const remove = useRemoveWorkspaceMember();
   const rename = useRenameWorkspace();
@@ -216,7 +224,10 @@ export function TeamSection() {
             {name.trim() && name.trim() !== workspace.name && <button type="submit" className="btn btn-small secondary" disabled={rename.isPending}>{t('workspace.save')}</button>}
           </form>
         )}
-        <div className="table-wrap"><table className="data-table" data-testid="team-members">
+        {/* A failed update over a list already on screen keeps it, marked as older. */}
+        {membersError ? <BlockError error={membersError} onRetry={members.refetch} what={t('workspace.team')} stale={Boolean(members.data)} refreshing={members.isFetching} testId="team-members-error" /> : null}
+        {!members.data ? !membersError && <div className="card-pad" aria-busy="true"><SkeletonText lines={3} /></div>
+          : <div className="table-wrap"><table className="data-table" data-testid="team-members">
           <thead><tr><th>{t('workspace.member')}</th><th>{t('workspace.role')}</th>{agency && <th>{t('workspace.clients')}</th>}<th>{t('workspace.joined')}</th><th /></tr></thead>
           <tbody>{(members.data ?? []).map((member) => (
             <tr key={member.userId} data-testid={`member-${member.email}`}>
@@ -227,11 +238,11 @@ export function TeamSection() {
               {agency && <td><MemberClients value={member.clientIds ?? null} clients={clients} editable={isOwner && member.role !== 'OWNER'} saving={setClients.isPending} onSave={(value) => void run(() => setClients.mutateAsync({ userId: member.userId, data: { clientIds: value } }))} testId={`member-clients-${member.email}`} /></td>}
               <td>{formatDate(member.joinedAt, locale)}</td>
               <td className="team-actions">{member.userId === me
-                ? !soleOwner && <button type="button" className="btn btn-small secondary" onClick={() => { if (window.confirm(t('workspace.leave.confirm'))) void run(async () => { await remove.mutateAsync({ userId: member.userId }); await enteredWorkspace(); navigate('/overview'); }); }} data-testid="workspace-leave">{t('workspace.leave')}</button>
-                : isOwner && <button type="button" className="btn btn-small secondary" onClick={() => { if (window.confirm(fill(t('workspace.remove.confirm'), { name: member.name || member.email }))) void run(() => remove.mutateAsync({ userId: member.userId })); }} data-testid={`member-remove-${member.email}`}>{t('workspace.remove')}</button>}</td>
+                ? !soleOwner && <HoldButton className="btn-small secondary danger" description={t('workspace.leave.confirm')} onConfirm={() => void run(async () => { await remove.mutateAsync({ userId: member.userId }); await enteredWorkspace(); navigate('/overview'); })} testId="workspace-leave">{t('workspace.leave')}</HoldButton>
+                : isOwner && <HoldButton className="btn-small secondary danger" description={fill(t('workspace.remove.confirm'), { name: member.name || member.email })} onConfirm={() => void run(() => remove.mutateAsync({ userId: member.userId }))} testId={`member-remove-${member.email}`}>{t('workspace.remove')}</HoldButton>}</td>
             </tr>
           ))}</tbody>
-        </table></div>
+        </table></div>}
         <p className="hint-text">{t('workspace.roles.help')}</p>
         {isOwner && (
           <div className="team-invite">

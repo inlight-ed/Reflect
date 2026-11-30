@@ -1,12 +1,9 @@
 import { lazy, Suspense } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { Redirect, Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 import type { ReactNode } from 'react';
 import { ErrorBoundary, type ErrorFallbackProps } from '@/components/error-boundary';
-import { Toaster } from '@/components/ui/toaster';
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { LoadingState, SourcePill } from '@/components/common';
+import { ErrorState, LoadingState } from '@/components/common';
 import { Shell } from '@/components/shell';
 import { I18nProvider, useI18n } from '@/lib/i18n';
 import { PeriodProvider } from '@/lib/period';
@@ -38,21 +35,9 @@ const queryClient = new QueryClient({
   },
 });
 
-function LocalizedErrorFallback({ resetError }: ErrorFallbackProps) {
-  const { t } = useI18n();
-  return (
-    <div className="page" data-testid="status-error">
-      <div className="page-meta" style={{ marginBottom: 18 }}><SourcePill /></div>
-      <div className="error-box" role="alert">
-        <AlertTriangle size={22} />
-        <h3>{t('Сигнал недоступен')}</h3>
-        <p>{t('Произошла непредвиденная ошибка. Повторите попытку.')}</p>
-        <button className="btn secondary" onClick={resetError} data-testid="button-retry">
-          <RefreshCw size={14} /> {t('Повторить')}
-        </button>
-      </div>
-    </div>
-  );
+function LocalizedErrorFallback({ error, resetError }: ErrorFallbackProps) {
+  // A crash in the page's code: the same error state as a failed request, classified as unexpected.
+  return <ErrorState error={error} kind="unexpected" onRetry={resetError} />;
 }
 
 function Splash() {
@@ -103,7 +88,7 @@ function Router() {
 }
 
 function App() {
-  return <QueryClientProvider client={queryClient}><I18nProvider><SessionProvider><PeriodProvider><TooltipProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><Router /></WouterRouter><Toaster /></TooltipProvider></PeriodProvider></SessionProvider></I18nProvider></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><I18nProvider><SessionProvider><PeriodProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><Router /></WouterRouter></PeriodProvider></SessionProvider></I18nProvider></QueryClientProvider>;
 }
 
 export default App;

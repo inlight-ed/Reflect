@@ -9,6 +9,9 @@ import { useSession } from '@/lib/session';
 import { axisTick, chartColors, gridProps, tooltipProps } from '@/lib/chart-theme';
 import { downloadTemplate } from '@/lib/template';
 import { EmptyState, SectionTitle, useText } from './common';
+import { InlineNotice } from '@/components/ui';
+import { BlockError, MissingValue } from '@/components/states';
+import { useShownError } from '@/lib/query-state';
 
 export function PeriodBar() {
   const { t } = useI18n();
@@ -93,12 +96,12 @@ export function AssumptionsNote({ assumptions }: { assumptions?: Assumptions }) 
     assumptions.missingStock ? text('assumption.stock', { count: assumptions.missingStock }) : null,
   ].filter(Boolean);
   if (!notes.length) return null;
+  // Part of the page from the start: no live announcement, just a note next to the figures it qualifies.
   return (
-    <div className="assumption-note" role="note" data-testid="assumptions">
-      <Database size={14} aria-hidden />
-      <div>{notes.map((note) => <p key={note}>{note}</p>)}</div>
-      <Link href="/data" className="btn secondary">{t('assumption.fix')}</Link>
-    </div>
+    <InlineNotice tone="info" title={t('assumption.title')} announce="none" testId="assumptions" className="rf-assumptions"
+      action={<Link href="/data" className="rf-button rf-button--secondary rf-button--sm">{t('assumption.fix')}</Link>}>
+      <ul className="rf-assumptions-list">{notes.map((note) => <li key={note}>{note}</li>)}</ul>
+    </InlineNotice>
   );
 }
 
@@ -107,10 +110,18 @@ export function Outcomes() {
   const text = useText();
   const query = useListFeedback();
   const items = query.data ?? [];
+  // Shown only once there are verdicts; a failed load is said out loud instead of looking like "no verdicts yet".
+  const error = useShownError(query);
+  // A failed update over verdicts already on screen keeps them, marked as older.
+  const notice = error ? <BlockError error={error} onRetry={query.refetch} what={t('outcomes.title')} stale={items.length > 0} refreshing={query.isFetching} testId="outcomes-error" /> : null;
+  if (error && !items.length) {
+    return <><SectionTitle title={t('outcomes.title')} note={t('outcomes.note')} />{notice}</>;
+  }
   if (!items.length) return null;
   return (
     <>
       <SectionTitle title={t('outcomes.title')} note={t('outcomes.note')} />
+      {notice}
       <div className="card table-wrap" data-testid="outcomes">
         <table className="data-table">
           <thead><tr><th>{t('Дата')}</th><th>{t('Товар')}</th><th>{t('Статус')}</th><th>{t('outcomes.before')}</th><th>{t('outcomes.after')}</th><th>{t('Рост')}</th></tr></thead>
@@ -119,9 +130,9 @@ export function Outcomes() {
               <td>{formatDate(item.createdAt, locale)}</td>
               <td>{item.object}<span className="table-sub">{t(item.actionType === 'RESTOCK' ? 'ДОЗАКАЗАТЬ' : item.actionType)}</span></td>
               <td><span className={`status-tag verdict-tag ${item.verdict.toLowerCase()}`}>{t(`verdict.${item.verdict}`)}</span></td>
-              <td>{item.beforePerDay === null || item.beforePerDay === undefined ? '—' : formatCurrency(item.beforePerDay, locale)}</td>
+              <td>{item.beforePerDay === null || item.beforePerDay === undefined ? <MissingValue reason="notCalculable" /> : formatCurrency(item.beforePerDay, locale)}</td>
               <td>{item.afterPerDay === null || item.afterPerDay === undefined ? <span className="neutral">{t('outcomes.waiting')}</span> : <>{formatCurrency(item.afterPerDay, locale)}<span className="table-sub">{text('outcomes.days', { days: item.daysAfter ?? 0 })}</span></>}</td>
-              <td className={(item.changePct ?? 0) >= 0 ? 'positive' : 'negative'}>{item.changePct === null || item.changePct === undefined ? '—' : `${item.changePct > 0 ? '+' : ''}${formatNumber(item.changePct, locale, 1)}%`}</td>
+              <td className={item.changePct === null || item.changePct === undefined ? undefined : item.changePct >= 0 ? 'positive' : 'negative'}>{item.changePct === null || item.changePct === undefined ? <MissingValue reason="notCalculable" /> : `${item.changePct > 0 ? '+' : ''}${formatNumber(item.changePct, locale, 1)}%`}</td>
             </tr>
           ))}</tbody>
         </table>

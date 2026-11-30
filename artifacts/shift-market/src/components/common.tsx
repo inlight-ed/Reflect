@@ -1,11 +1,18 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, BrainCircuit, Check, ChevronDown, CloudOff, RefreshCw, X } from 'lucide-react';
-import { getGetDashboardQueryKey, getListFeedbackQueryKey, useCreateFeedback, type DashboardAction, type Insight, type Metric, type TemplateParams, type TimelineEvent, type Verdict } from '@workspace/api-client-react';
+import { ArrowDownRight, ArrowUpRight, BrainCircuit, Check, ChevronDown, X } from 'lucide-react';
+import { getGetDashboardQueryKey, getListFeedbackQueryKey, useCreateFeedback, type ConfidenceBasis, type DashboardAction, type DataMode, type Insight, type Metric, type TemplateParams, type TimelineEvent, type Verdict } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { fill, formatCompactCurrency, formatDate, formatNumber, formatTime, useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import type { GlossaryTerm } from '@/lib/i18n';
+import { useAnimatedNumber } from '@/components/motion';
+import { DataFreshness, DataSourceBadge, type SourceStatus } from '@/components/data-trust';
+import { Badge, type BadgeTone } from '@/components/ui';
+import { EmptyState } from '@/components/states';
+
+// Common UI states live in components/states; re-exported so existing imports keep working.
+export { BlockError, EmptyState, ErrorState, LoadingState, MissingValue, PageSkeleton, RefreshingNotice } from '@/components/states';
 
 export const demoSource = 'DEMO DATA';
 
@@ -23,23 +30,9 @@ export function useText() {
   };
 }
 
-export function SourcePill({ source = demoSource }: { source?: string }) {
-  const { t } = useI18n();
-  const sourceLabel = source === demoSource || source === 'MOCK'
-    ? t('ДАННЫЕ / ДЕМО')
-    : source === 'LIVE'
-      ? t('LIVE')
-      : source === 'REDSTAT'
-        ? t('SOURCE: REDSTAT')
-      : source === 'USER DATA'
-        ? t('source.user')
-        : t('Источник недоступен');
-  return (
-    <span className="source-pill" data-testid="status-data-source">
-      <span className="source-dot" />
-      {sourceLabel}
-    </span>
-  );
+/** Kept for existing call sites; the source in words is drawn by DataSourceBadge. */
+export function SourcePill({ source, status }: { source?: string; status?: SourceStatus }) {
+  return <DataSourceBadge source={source} status={status} />;
 }
 
 const statusLabels: Record<string, string> = {
@@ -134,63 +127,8 @@ export function Hint({ term, text, children }: { term?: GlossaryTerm; text?: str
   );
 }
 
-export function LoadingState() {
-  return (
-    <div className="page fade-in" data-testid="status-loading" aria-busy="true">
-      <div className="skeleton" style={{ height: 46, width: '42%', marginBottom: 29 }} />
-      <div className="loading-grid">
-        <div className="skeleton" /><div className="skeleton" /><div className="skeleton" /><div className="skeleton" />
-        <div className="skeleton large wide" /><div className="skeleton large wide" />
-      </div>
-    </div>
-  );
-}
 
-export function ErrorState({ onRetry, source = demoSource }: { onRetry: () => void; source?: string }) {
-  const { t } = useI18n();
-  return (
-    <div className="page" data-testid="status-error">
-      <div className="page-meta" style={{ marginBottom: 18 }}><SourcePill source={source} /></div>
-      <div className="error-box" role="alert">
-        <AlertTriangle size={22} />
-        <h3>{t('Сигнал недоступен')}</h3>
-        <p>{t('Источник не вернул корректный снимок данных. Повторите подключение.')}</p>
-        <button className="btn secondary" onClick={onRetry} data-testid="button-retry">
-          <RefreshCw size={14} /> {t('Повторить')}
-        </button>
-      </div>
-    </div>
-  );
-}
 
-const emptyLabelKeys: Record<string, string> = {
-  metrics: 'empty.metrics',
-  'timeline events': 'empty.timeline',
-  'market signal': 'empty.signal',
-  impact: 'empty.impact',
-  breakdown: 'empty.breakdown',
-  integrations: 'empty.integrations',
-  actions: 'empty.actions',
-  channels: 'empty.channels',
-  товаров: 'empty.products',
-  кампаний: 'empty.campaigns',
-  competitors: 'empty.competitors',
-  'seller offers': 'empty.sellerOffers',
-  'comparable products': 'empty.comparableProducts',
-  recommendations: 'empty.recommendations',
-  Strengths: 'empty.strengths',
-  Weaknesses: 'empty.weaknesses',
-};
-
-export function EmptyState({ label, message }: { label: string; message?: string }) {
-  const { t } = useI18n();
-  return (
-    <div className="empty-box" data-testid={`empty-${label.toLowerCase().replace(/\s/g, '-')}`}>
-      <CloudOff size={24} />
-      <p>{message ?? <>{t('В этом снимке нет данных:')} {t(emptyLabelKeys[label] ?? 'empty.items')}.</>}</p>
-    </div>
-  );
-}
 
 function metricTerm(label: string): GlossaryTerm | undefined {
   if (label.includes('ROAS')) return 'ROAS';
@@ -201,15 +139,32 @@ function metricTerm(label: string): GlossaryTerm | undefined {
   return undefined;
 }
 
+/** The number in a metric card; numeric values count up to the final figure (instantly with reduced motion). */
+function MetricValue({ metric }: { metric: Metric }) {
+  const { locale, t } = useI18n();
+  const numeric = metric.amount != null && !!metric.unit;
+  const amount = useAnimatedNumber(numeric ? metric.amount! : 0);
+  if (!numeric) return <>{t(metric.value)}</>;
+  const shown = amount === metric.amount ? amount : metric.unit === 'MULTIPLIER' ? amount : Math.round(amount);
+  if (metric.unit === 'CURRENCY') return <>{formatCompactCurrency(shown, locale)}</>;
+  if (metric.unit === 'MULTIPLIER') return <>{`${formatNumber(shown, locale, 2)}x`}</>;
+  if (metric.unit === 'DAYS') return <>{fill(t('metric.days'), { days: formatNumber(shown, locale) })}</>;
+  return <>{formatNumber(shown, locale)}</>;
+}
+
+/**
+ * A change that shows as zero ("0%", "0,0%", "+0.0%") is neither good nor bad: no arrow, no colour (C01-12).
+ * Otherwise the API's own verdict decides, as before. The value is rounded to the one decimal it is shown with.
+ */
+export function metricChangeTone(metric: Pick<Metric, 'change' | 'changePct' | 'positive'>): 'positive' | 'negative' | 'neutral' {
+  if (metric.changePct === null) return 'neutral';
+  const shown = metric.changePct !== undefined ? metric.changePct : Number((metric.change ?? '').replace(/[^\d.,-]/g, '').replace(',', '.').replace(/^-?$/, 'NaN'));
+  if (Number.isFinite(shown) && Math.round(shown * 10) === 0) return 'neutral';
+  return metric.positive ? 'positive' : 'negative';
+}
+
 export function MetricCards({ metrics }: { metrics: Metric[] }) {
   const { locale, t } = useI18n();
-  const display = (metric: Metric) => {
-    if (metric.amount == null || !metric.unit) return t(metric.value);
-    if (metric.unit === 'CURRENCY') return formatCompactCurrency(metric.amount, locale);
-    if (metric.unit === 'MULTIPLIER') return `${formatNumber(metric.amount, locale, 2)}x`;
-    if (metric.unit === 'DAYS') return fill(t('metric.days'), { days: formatNumber(metric.amount, locale) });
-    return formatNumber(metric.amount, locale);
-  };
   if (!metrics.length) return <div className="card"><EmptyState label="metrics" /></div>;
   return (
     <div className="grid grid-4">
@@ -218,10 +173,13 @@ export function MetricCards({ metrics }: { metrics: Metric[] }) {
         return (
           <div className="card metric-card fade-in" key={`${metric.label}-${index}`} data-testid={`metric-card-${index}`}>
             <div className="eyebrow">{term ? <Hint term={term}>{t(metric.label)}</Hint> : t(metric.label)}</div>
-            <div className="metric-value" data-testid={`text-metric-${index}`}>{display(metric)}{metric.estimated && <span className="metric-estimate" title={t('metric.estimated.hint')} data-testid={`metric-estimated-${index}`}>{t('metric.estimated')}</span>}</div>
-            <div className={`metric-change ${metric.positive ? 'positive' : 'negative'}`}>
-              {metric.changePct === null ? <span className="neutral">—</span> : <>{metric.positive ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />} {metric.changePct !== undefined ? `${metric.changePct > 0 ? '+' : ''}${formatNumber(metric.changePct, locale, 1)}%` : t(metric.change)}</>}
-            </div>
+            <div className="metric-value" data-testid={`text-metric-${index}`}><MetricValue metric={metric} />{metric.estimated && <span className="metric-estimate" title={t('metric.estimated.hint')} data-testid={`metric-estimated-${index}`}>{t('metric.estimated')}</span>}</div>
+            {(() => {
+              const tone = metricChangeTone(metric);
+              return <div className={`metric-change ${tone}`} data-testid={`metric-change-${index}`}>
+                {metric.changePct === null ? <span className="neutral">—</span> : <>{tone === 'neutral' ? null : metric.positive ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />} {metric.changePct !== undefined ? `${metric.changePct > 0 ? '+' : ''}${formatNumber(metric.changePct, locale, 1)}%` : t(metric.change)}</>}
+              </div>;
+            })()}
           </div>
         );
       })}
@@ -267,7 +225,7 @@ export function SummaryCard({ insight, compact = false }: { insight: Insight; co
       <div className="summary-foot">
         <span className="confidence"><Hint term="confidence">{t('УВЕРЕННОСТЬ')} {insight.confidence}%</Hint></span>
         {impact !== '—' && <span className="impact">{t('ОЖИДАЕМЫЙ ЭФФЕКТ')} {impact}</span>}
-        <span>{t(insight.severity === 'HIGH' ? 'ВЫСОКИЙ' : insight.severity === 'MEDIUM' ? 'СРЕДНИЙ' : 'НИЗКИЙ')} {t('СИГНАЛ')}</span>
+        <span>{t(insight.severity === 'HIGH' ? 'ВЫСОКИЙ' : insight.severity === 'MEDIUM' ? 'СРЕДНИЙ' : 'НИЗКИЙ')} {t('СИГНАЛ').toLocaleLowerCase()}</span>
       </div>
       {body && <Reveal testId="reveal-summary"><p className="summary-body">{body}</p></Reveal>}
     </div>
@@ -289,6 +247,27 @@ export function ConfidenceBasisView({ basis }: { basis: DashboardAction['confide
         ))}
       </ul>
     </div>
+  );
+}
+
+/** "Confirmed by 3 of 4 signals", shared by every place that explains a confidence. */
+export function useConfidenceSupport() {
+  const { t } = useI18n();
+  return (basis: ConfidenceBasis) => fill(t('Подтверждают {supporting} из {total} сигналов'), { supporting: basis.supporting, total: basis.total });
+}
+
+/**
+ * The reasons behind a confidence, one click away: how many signals confirm it and each signal, met or not.
+ * Built from the API's confidenceBasis; renders nothing when the response has none.
+ */
+export function ConfidenceDisclosure({ basis, label, testId }: { basis?: ConfidenceBasis | null; label?: string; testId?: string }) {
+  const { t } = useI18n();
+  const support = useConfidenceSupport();
+  if (!basis) return null;
+  return (
+    <Reveal label={label ?? t('Почему такая уверенность')} meta={support(basis)} testId={testId}>
+      <ConfidenceBasisView basis={basis} />
+    </Reveal>
   );
 }
 
@@ -322,70 +301,107 @@ function FeedbackButtons({ action }: { action: DashboardAction }) {
   );
 }
 
+const actionTone: Record<DashboardAction['type'], BadgeTone> = { SCALE: 'success', OPTIMIZE: 'warning', DEFEND: 'danger', FIX: 'info', WATCH: 'neutral', RESTOCK: 'danger' };
+
+/**
+ * One recommended action on the overview: what kind of move, its expected effect and how sure we are,
+ * the next step, and the reasons one click away. Effect and confidence come from the API as they are.
+ */
 export function ActionCard({ action, index }: { action: DashboardAction; index: number }) {
   const { t } = useI18n();
   const text = useText();
+  const support = useConfidenceSupport();
   const { signedIn } = useSession();
   const type = action.type.toLowerCase();
   const explanation = action.reasonKey ? text(action.reasonKey, action.params) : t(action.explanation);
   const recommendation = action.recommendationKey ? text(action.recommendationKey, action.params) : t(action.recommendation);
   const impact = action.impactAmount !== undefined && action.impact === 'action.impact' ? text('action.impact', { amount: action.impactAmount }) : t(action.impact);
   return (
-    <div className={`card action-card ${type} fade-in stagger-${Math.min(index + 1, 3)}`} data-testid={`card-action-${index}`}>
-      <div className="action-top">
-        <span className={`action-type ${type}`}>{t(action.type === 'RESTOCK' ? 'ДОЗАКАЗАТЬ' : statusLabel(action.type))}</span>
-        <span className="eyebrow">{impact}</span>
+    <article className={`rf-action rf-action--${type} fade-in stagger-${Math.min(index + 1, 3)}`} data-testid={`card-action-${index}`}>
+      <header className="rf-action-head">
+        <Badge tone={actionTone[action.type] ?? 'neutral'}>{t(`action.type.${action.type}`)}</Badge>
+        {impact && impact !== '—' && <span className="rf-action-impact"><span className="visually-hidden">{t('action.effect')}: </span>{impact}</span>}
+      </header>
+      <h3 className="rf-action-object">{t(action.object)}</h3>
+      <p className="rf-action-next"><strong>{t('Далее:')}</strong> {recommendation}</p>
+      <div className="rf-action-confidence">
+        <span className="rf-action-confidence-label"><Hint term="confidence">{t('action.confidence')}</Hint></span>
+        <div className="rf-meter" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={action.confidence} aria-label={t('action.confidence')}><span style={{ width: `${action.confidence}%` }} /></div>
+        <strong className="rf-action-confidence-value">{action.confidence}%</strong>
       </div>
-      <div className="action-object">{t(action.object)}</div>
-      <div className="action-recommendation"><strong>{t('Далее:')}</strong> {recommendation}</div>
-      <div className="confidence-bar">
-        <span><Hint term="confidence">{t('уверенность')}</Hint></span>
-        <div className="bar" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={action.confidence} aria-label={t('уверенность')}><span style={{ width: `${action.confidence}%` }} /></div>
-        <span>{action.confidence}%</span>
-      </div>
-      <Reveal testId="reveal-action" label={t('Почему')} meta={action.confidenceBasis ? fill(t('Подтверждают {supporting} из {total} сигналов'), { supporting: action.confidenceBasis.supporting, total: action.confidenceBasis.total }) : undefined}>
+      <Reveal testId="reveal-action" label={t('Почему')} meta={action.confidenceBasis ? support(action.confidenceBasis) : undefined}>
         <p className="action-explanation">{explanation}</p>
         {action.confidenceBasis && <ConfidenceBasisView basis={action.confidenceBasis} />}
       </Reveal>
       {signedIn && <FeedbackButtons action={action} />}
-    </div>
+    </article>
   );
 }
 
-export function Timeline({ events }: { events: TimelineEvent[] }) {
+/**
+ * Events behind the snapshot, newest first. `windowLabel` names the period the list covers when the
+ * data has one (the demo's last 7 days); a workspace's list is just its latest imports and verdicts.
+ */
+export function Timeline({ events, windowLabel }: { events: TimelineEvent[]; windowLabel?: string }) {
   const { locale, t } = useI18n();
   return (
-    <div className="card">
-      <div className="card-header"><span className="card-title">{t('Лента сигналов')}</span><span className="card-kicker">{t('последние 7 дней')}</span></div>
-      {events.length ? <div className="timeline">
+    <div className="card rf-timeline-card">
+      <div className="card-header"><span className="card-title">{t('Лента сигналов')}</span>{windowLabel && <span className="rf-timeline-window">{windowLabel}</span>}</div>
+      {events.length ? <ol className="timeline">
         {events.map((event) => (
-          <div className="timeline-item" key={event.id} data-testid={`timeline-event-${event.id}`}>
-            <span className="timeline-node" />
-            <span className="timeline-date">{formatDate(event.date, locale)}</span>
+          <li className="timeline-item" key={event.id} data-testid={`timeline-event-${event.id}`}>
+            <span className="timeline-node" aria-hidden />
+            <time className="timeline-date" dateTime={event.date}>{formatDate(event.date, locale)}</time>
             <div><div className="timeline-label">{t(event.label)}</div><div className="timeline-detail">{t(event.detail)}</div></div>
-          </div>
+          </li>
         ))}
-      </div> : <EmptyState label="timeline events" />}
+      </ol> : <EmptyState label="timeline events" />}
     </div>
   );
 }
 
-export function PageHead({ eyebrow, title, subtitle, source, refreshedAt, action }: { eyebrow: string; title: string; subtitle: string; source?: string; refreshedAt?: string; action?: ReactNode }) {
-  const { locale, t } = useI18n();
+type PageHeadProps = {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  /** DataSource from the response. Without it, mode USER still means the workspace's own data. */
+  source?: string;
+  /** RedStat's answer for the snapshot (ready, partial…). */
+  sourceStatus?: SourceStatus;
+  mode?: DataMode;
+  /** The response's refreshedAt; nothing is shown when it is missing, or when the workspace has no data yet (mode EMPTY). */
+  refreshedAt?: string;
+  /** "checked" when refreshedAt is the time a source was asked (RedStat), not when the data changed. */
+  refreshedKind?: 'updated' | 'checked';
+  /** The day the data reaches (dataAsOf), when the response has it. */
+  dataAsOf?: string;
+  action?: ReactNode;
+};
+
+export function PageHead({ eyebrow, title, subtitle, source, sourceStatus, mode, refreshedAt, refreshedKind = 'updated', dataAsOf, action }: PageHeadProps) {
+  const { t } = useI18n();
+  const shownSource = source ?? (mode === 'USER' ? 'USER DATA' : undefined);
+  // An empty workspace has nothing that could have been updated; its timestamp is only the time of the answer.
+  const updated = mode === 'EMPTY' ? undefined : refreshedAt;
   return (
     <div className="page-head">
       <div><div className="eyebrow">{t(eyebrow)}</div><h1 className="page-title">{t(title)}</h1><p className="page-subtitle">{t(subtitle)}</p></div>
       <div className="page-meta">
         {action}
-        {source && <SourcePill source={source} />}
-        {refreshedAt && <span>{t('ОБНОВЛЕНО')} {formatTime(refreshedAt, locale)}</span>}
+        {shownSource && <DataSourceBadge source={shownSource} status={sourceStatus} />}
+        {(updated || dataAsOf) && (
+          <span className="rf-freshness-group">
+            <DataFreshness at={updated} kind={refreshedKind} testId="page-refreshed-at" />
+            <DataFreshness at={dataAsOf} kind="asOf" testId="page-data-as-of" />
+          </span>
+        )}
       </div>
     </div>
   );
 }
 
-export function PageFrame({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <main className={`page fade-in ${className}`}>{children}</main>;
+export function PageFrame({ children, className = '', busy }: { children: ReactNode; className?: string; busy?: boolean }) {
+  return <main className={`page fade-in ${className}`} aria-busy={busy || undefined}>{children}</main>;
 }
 
 export function SectionTitle({ title, note, children }: { title: ReactNode; note?: ReactNode; children?: ReactNode }) {

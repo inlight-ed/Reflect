@@ -4,9 +4,11 @@ import { AlertTriangle, CheckCircle2, CircleDot, Database, LogOut, MonitorSmartp
 import { Link } from 'wouter';
 import { getGetIntegrationsQueryKey, getGetSyncRunsQueryKey, useDeleteConnection, useGetIntegrations, useGetSyncRuns, useLogoutEverywhere, useSaveConnection, useSyncConnection, type Connection, type ConnectionKind, type IntegrationStatus, type SyncRun } from '@workspace/api-client-react';
 import { formatDate, formatNumber, formatTime, useI18n } from '@/lib/i18n';
+import { useShownError } from '@/lib/query-state';
 import { useSession } from '@/lib/session';
-import { EmptyState, ErrorState, LoadingState, PageFrame, PageHead, SectionTitle, demoSource, statusLabel, useText } from '@/components/common';
+import { EmptyState, ErrorState, LoadingState, PageFrame, PageHead, SectionTitle, demoSource, statusLabel, useText, BlockError } from '@/components/common';
 import { TeamSection } from '@/components/workspace';
+import { HoldButton } from '@/components/motion';
 
 const needsUrl = (kind: ConnectionKind) => kind === 'REDSTAT_MCP' || kind === 'CUSTOM_MCP';
 const canSync = (kind: ConnectionKind) => kind === 'KASPI_API' || kind === 'MOYSKLAD';
@@ -23,6 +25,10 @@ function ConnectionCard({ connection }: { connection: Connection }) {
   const [secret, setSecret] = useState('');
   const [error, setError] = useState('');
   const kind = connection.kind;
+  // The helper under the key and the form error are announced with the fields they are about (C01-09).
+  const hintId = `secret-hint-${kind}`;
+  const errorId = `connection-error-${kind}`;
+  const invalid = error ? { 'aria-invalid': true, 'aria-describedby': errorId } : {};
   const after = async () => { await queryClient.invalidateQueries({ queryKey: getGetIntegrationsQueryKey() }); await refresh(); };
   const submit = () => {
     setError('');
@@ -32,6 +38,9 @@ function ConnectionCard({ connection }: { connection: Connection }) {
   const status = connection.status;
   const syncing = status === 'SYNCING';
   const busy = save.isPending || sync.isPending || remove.isPending || syncing;
+  // One primary action per card (C01-10): connecting until the source is connected, then updating its data.
+  // Saving a new key stays available as a secondary action; disconnecting stays destructive.
+  const showSync = (status === 'CONNECTED' || syncing) && canSync(kind);
   return (
     <section className={`card connection-card ${status.toLowerCase()}`} data-testid={`connection-${kind.toLowerCase()}`}>
       <div className="connection-head">
@@ -42,13 +51,13 @@ function ConnectionCard({ connection }: { connection: Connection }) {
       </div>
       {connection.detail && status !== 'NOT_CONNECTED' && <p className={`connection-detail ${status === 'ERROR' ? 'negative' : ''}`} role="status">{sourceT(connection.detail)}</p>}
       <form className="connection-form" onSubmit={(event) => { event.preventDefault(); submit(); }}>
-        {needsUrl(kind) && <div className="field"><label htmlFor={`url-${kind}`}>{t('conn.url')}</label><input id={`url-${kind}`} type="url" inputMode="url" placeholder="https://" value={url} maxLength={500} onChange={(event) => setUrl(event.target.value)} data-testid={`input-url-${kind.toLowerCase()}`} /></div>}
-        <div className="field"><label htmlFor={`secret-${kind}`}>{t('conn.secret')}</label><input id={`secret-${kind}`} type="password" autoComplete="off" value={secret} maxLength={4096} onChange={(event) => setSecret(event.target.value)} placeholder={connection.secretHint ?? ''} data-testid={`input-secret-${kind.toLowerCase()}`} />{connection.secretHint && <small className="hint-text">{text('conn.secret.saved', { hint: connection.secretHint })}</small>}</div>
-        {error && <p className="form-error" role="alert">{error}</p>}
+        {needsUrl(kind) && <div className="field"><label htmlFor={`url-${kind}`}>{t('conn.url')}</label><input id={`url-${kind}`} type="url" inputMode="url" placeholder="https://" value={url} maxLength={500} onChange={(event) => setUrl(event.target.value)} {...invalid} data-testid={`input-url-${kind.toLowerCase()}`} /></div>}
+        <div className="field"><label htmlFor={`secret-${kind}`}>{t('conn.secret')}</label><input id={`secret-${kind}`} type="password" autoComplete="off" value={secret} maxLength={4096} onChange={(event) => setSecret(event.target.value)} placeholder={connection.secretHint ?? ''} {...invalid} aria-describedby={[connection.secretHint ? hintId : '', error ? errorId : ''].filter(Boolean).join(' ') || undefined} data-testid={`input-secret-${kind.toLowerCase()}`} />{connection.secretHint && <small className="hint-text" id={hintId} data-testid={`hint-secret-${kind.toLowerCase()}`}>{text('conn.secret.saved', { hint: connection.secretHint })}</small>}</div>
+        {error && <p className="form-error" id={errorId} role="alert" data-testid={`error-connection-${kind.toLowerCase()}`}>{error}</p>}
         <div className="connection-actions">
-          <button type="submit" className="btn" disabled={busy} data-testid={`button-save-${kind.toLowerCase()}`}>{save.isPending ? t('conn.saving') : t('conn.save')}</button>
-          {(status === 'CONNECTED' || syncing) && canSync(kind) && <button type="button" className="btn secondary" disabled={busy} onClick={() => sync.mutate({ kind }, { onSuccess: () => void queryClient.invalidateQueries({ queryKey: getGetIntegrationsQueryKey() }) })} data-testid={`button-sync-${kind.toLowerCase()}`}><RefreshCw size={14} className={syncing ? 'spin' : undefined} /> {syncing || sync.isPending ? t('conn.syncing') : t('conn.sync')}</button>}
-          {status !== 'NOT_CONNECTED' && <button type="button" className="btn secondary danger" disabled={busy} onClick={() => remove.mutate({ kind }, { onSuccess: () => { setSecret(''); void after(); } })}><Unplug size={14} /> {t('conn.remove')}</button>}
+          <button type="submit" className={showSync ? 'btn secondary' : 'btn'} disabled={busy} data-testid={`button-save-${kind.toLowerCase()}`}>{save.isPending ? t('conn.saving') : t('conn.save')}</button>
+          {showSync && <button type="button" className="btn" disabled={busy} onClick={() => sync.mutate({ kind }, { onSuccess: () => void queryClient.invalidateQueries({ queryKey: getGetIntegrationsQueryKey() }) })} data-testid={`button-sync-${kind.toLowerCase()}`}><RefreshCw size={14} className={syncing ? 'spin' : undefined} /> {syncing || sync.isPending ? t('conn.syncing') : t('conn.sync')}</button>}
+          {status !== 'NOT_CONNECTED' && <HoldButton className="secondary danger" disabled={busy} description={t('conn.remove.confirm')} onConfirm={() => remove.mutate({ kind }, { onSuccess: () => { setSecret(''); void after(); } })} testId={`button-remove-${kind.toLowerCase()}`}><Unplug size={14} /> {t('conn.remove')}</HoldButton>}
         </div>
       </form>
       <div className="connection-meta">
@@ -85,6 +94,7 @@ export default function SettingsPage() {
   // While a sync runs in the background, poll until every connection settles.
   const query = useGetIntegrations({ query: { queryKey: getGetIntegrationsQueryKey(), refetchInterval: (current) => (current.state.data?.connections?.some((connection) => connection.status === 'SYNCING') ? 2000 : false) } });
   const runs = useGetSyncRuns({ query: { queryKey: getGetSyncRunsQueryKey(), enabled: signedIn } });
+  const runsError = useShownError(runs);
   const logoutAll = useLogoutEverywhere();
   const syncingCount = (query.data?.connections ?? []).filter((connection) => connection.status === 'SYNCING').length;
   const previousSyncing = useRef(syncingCount);
@@ -95,7 +105,7 @@ export default function SettingsPage() {
     previousSyncing.current = syncingCount;
   }, [syncingCount, refresh, runs]);
   if (query.isLoading) return <LoadingState />;
-  if (query.isError || !query.data) return <ErrorState onRetry={() => query.refetch()} source={demoSource} />;
+  if (query.isError || !query.data) return <ErrorState error={query.error} onRetry={query.refetch} />;
   const data = query.data;
   const demoIntegrations = [data.kaspi, data.redstat, ...(Array.isArray(data.media) ? data.media : [])].filter(Boolean) as IntegrationStatus[];
   return <PageFrame>
@@ -107,12 +117,14 @@ export default function SettingsPage() {
           <div className="account-actions">
             <Link href="/data" className="btn secondary"><UploadCloud size={14} /> {t('nav.data')}</Link>
             <button type="button" className="btn secondary" onClick={() => void signOut()} data-testid="button-logout"><LogOut size={14} /> {t('auth.logout')}</button>
-            <button type="button" className="btn secondary" disabled={logoutAll.isPending} onClick={() => { if (window.confirm(t('settings.logoutAll.confirm'))) logoutAll.mutate(undefined, { onSuccess: () => void signOut().catch(() => window.location.assign('/')) }); }} data-testid="button-logout-all"><MonitorSmartphone size={14} /> {t('settings.logoutAll')}</button>
+            <HoldButton className="secondary danger" disabled={logoutAll.isPending} description={t('settings.logoutAll.confirm')} onConfirm={() => logoutAll.mutate(undefined, { onSuccess: () => void signOut().catch(() => window.location.assign('/')) })} testId="button-logout-all"><MonitorSmartphone size={14} /> {t('settings.logoutAll')}</HoldButton>
           </div>
         </div>
         <TeamSection />
         <SectionTitle title={t('settings.connections')} note={t('settings.connections.note')} />
         <div className="connection-grid">{(data.connections ?? []).map((connection) => <ConnectionCard key={connection.kind} connection={connection} />)}</div>
+        {/* A failed update keeps the log already on screen, marked as older. */}
+        {runsError ? <BlockError error={runsError} onRetry={runs.refetch} what={t('conn.runs.title')} stale={Boolean(runs.data?.length)} refreshing={runs.isFetching} testId="sync-log-error" /> : null}
         {runs.data && runs.data.length > 0 && <SyncRunLog runs={runs.data} />}
       </>
     ) : (

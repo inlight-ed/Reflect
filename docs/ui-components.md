@@ -28,7 +28,7 @@ import { Button, IconButton, TextField, Select, Badge, Card, InlineNotice, Skele
 | `.btn`, `.btn.secondary`, `.btn.danger`, `.btn-small` | `Button` |
 | `.top-action` | `IconButton` |
 | `.field` + `<small>` | `TextField` / `Select` |
-| `.status-tag.tag-*`, `.source-pill` | `Badge` (подписи решений и источников — в PR со статусами) |
+| `.status-tag.tag-*` | `Badge` (подписи решений и источников — в PR со статусами; `.source-pill` удалён в C01 PR5) |
 | `.card` (без внутренних отступов) | `Card padding="none"` |
 | `.card.card-pad` (отступ 20 px) | `Card padding="default"` (отступ 24 px, на мобильном 16 px) |
 | `.report-notice`, `.assumption-note`, `.advertising-note`, `.form-error` | `InlineNotice` |

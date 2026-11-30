@@ -26,7 +26,6 @@ export const nav: NavItem[] = [
 const settingsItem: NavItem = { href: '/settings', label: 'Настройки', icon: Settings2 };
 const dataItem: NavItem = { href: '/data', label: 'nav.data', icon: Database };
 /** The first four sections sit in the phone's bottom bar; everything is in the menu. */
-const bottomItems = nav.slice(0, 4);
 
 const pageNames: Record<string, string> = Object.fromEntries([...nav, settingsItem, dataItem].map((item) => [item.href, item.label]));
 
@@ -118,9 +117,13 @@ export function Shell({ children }: { children: ReactNode }) {
   const drawer = useRef<HTMLDivElement>(null);
   const { t } = useI18n();
   const { signedIn, demo, session, signOut, leaveDemo, workspace } = useSession();
-  const systemItems = signedIn ? [dataItem, settingsItem] : [settingsItem];
+  // Someone limited to some clients of an agency works in media plans only; the rest is workspace-wide data.
+  const limited = Boolean(workspace?.restricted);
+  const navItems = limited ? nav.filter((item) => item.href === '/media-plans') : nav;
+  const bottomItems = navItems.slice(0, 4);
+  const systemItems = signedIn && !limited ? [dataItem, settingsItem] : [settingsItem];
   // Serious items for the badge on "Needs attention"; refreshed with the rest of the app.
-  const attention = useGetAttention(undefined, { query: { staleTime: 60_000 } as never });
+  const attention = useGetAttention(undefined, { query: { staleTime: 60_000, enabled: !limited } as never });
   const urgent = attention.data?.high ?? 0;
   const currentName = t(pageNames[location] || (location.startsWith('/media-plans/') ? 'nav.media' : 'Обзор'));
   const workspaceName = workspace?.name ?? (demo ? t('nav.demoWorkspace') : t('Workspace'));
@@ -152,7 +155,7 @@ export function Shell({ children }: { children: ReactNode }) {
       {signedIn && <div className="rf-sidebar-workspace"><WorkspaceSwitcher /></div>}
       <nav className="rf-nav-group" aria-labelledby="nav-group-work">
         <span className="rf-nav-heading" id="nav-group-work">{t('nav.group.work')}</span>
-        <NavList items={nav} isActive={isActive} urgent={urgent} variant="sidebar" testIdFor={(item) => `link-nav-${testId(item.label)}`} />
+        <NavList items={navItems} isActive={isActive} urgent={urgent} variant="sidebar" testIdFor={(item) => `link-nav-${testId(item.label)}`} />
       </nav>
       <nav className="rf-nav-group" aria-labelledby="nav-group-manage">
         <span className="rf-nav-heading" id="nav-group-manage">{t('nav.group.manage')}</span>
@@ -207,7 +210,7 @@ export function Shell({ children }: { children: ReactNode }) {
         {signedIn && <WorkspaceSwitcher />}
         <nav className="rf-nav-group" aria-labelledby="drawer-group-work">
           <span className="rf-nav-heading" id="drawer-group-work">{t('nav.group.work')}</span>
-          <NavList items={nav} isActive={isActive} urgent={urgent} variant="drawer" testIdFor={(item) => `mobile-link-${testId(item.label)}`} />
+          <NavList items={navItems} isActive={isActive} urgent={urgent} variant="drawer" testIdFor={(item) => `mobile-link-${testId(item.label)}`} />
         </nav>
         <nav className="rf-nav-group" aria-labelledby="drawer-group-manage">
           <span className="rf-nav-heading" id="drawer-group-manage">{t('nav.group.manage')}</span>

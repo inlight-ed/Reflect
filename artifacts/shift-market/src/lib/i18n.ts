@@ -84,7 +84,7 @@ export function formatCurrency(value: number, locale: Locale, maximumFractionDig
     .replace(/^₸\s*/, "")
     .replace(".", ",")
     .replace(/\s*₸$/, "");
-  return `${numericValue} ₸`;
+  return `${numericValue}\u00a0₸`;
 }
 
 export function formatDate(value: string, locale: Locale) {

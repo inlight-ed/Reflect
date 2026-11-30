@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { ArrowDownRight, ArrowUpRight, BrainCircuit, Check, ChevronDown, X } from 'lucide-react';
 import { getGetDashboardQueryKey, getListFeedbackQueryKey, useCreateFeedback, type ConfidenceBasis, type DashboardAction, type DataMode, type Insight, type Metric, type TemplateParams, type TimelineEvent, type Verdict } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { fill, formatCompactCurrency, formatDate, formatNumber, formatTime, useI18n } from '@/lib/i18n';
+import { fill, formatCompactCurrency, formatDate, formatNumber, useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import type { GlossaryTerm } from '@/lib/i18n';
 import { useAnimatedNumber } from '@/components/motion';

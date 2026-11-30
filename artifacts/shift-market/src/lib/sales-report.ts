@@ -57,7 +57,7 @@ function findKey(row: Row, aliases: string[]) {
 
 function asNumber(value: unknown): number | undefined {
   if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
-  const text = String(value ?? "").replace(/[\s ]/g, "").replace(/[₸$€]/g, "");
+  const text = String(value ?? "").replace(/[\s\u00a0]/g, "").replace(/[₸$€]/g, "");
   if (!text) return undefined;
   const parsed = Number(text.replace(",", "."));
   return Number.isFinite(parsed) ? parsed : undefined;
@@ -159,7 +159,7 @@ export function rowsToReport(rows: Row[]): Pick<ImportedSalesReport, "series" | 
 function csvRows(text: string) {
   const head = text.split("\n").slice(0, 3).join("\n");
   const delimiter = head.split(";").length > head.split(",").length ? ";" : head.includes("\t") ? "\t" : ",";
-  const lines = text.replace(/^﻿/, "").split(/\r?\n/).filter((line) => line.trim());
+  const lines = text.replace(/^\ufeff/, "").split(/\r?\n/).filter((line) => line.trim());
   const parseLine = (line: string) => {
     const cells: string[] = [];
     let current = "";

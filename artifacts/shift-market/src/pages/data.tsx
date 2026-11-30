@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState, type DragEvent } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, FileSpreadsheet, Loader2, UploadCloud } from 'lucide-react';
 import { Link } from 'wouter';
 import { ApiError, importData, useGetDataStatus } from '@workspace/api-client-react';
@@ -19,7 +18,6 @@ export default function DataPage() {
   const { locale, t } = useI18n();
   const text = useText();
   const { signedIn, refresh } = useSession();
-  const queryClient = useQueryClient();
   const status = useGetDataStatus({ query: { enabled: signedIn, queryKey: ['/api/data/status'] } });
   // Hooks stay above the sign-in check below: signing in re-renders this same component.
   const statusError = useShownError(status);

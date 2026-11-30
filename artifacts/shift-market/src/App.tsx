@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { ErrorBoundary, type ErrorFallbackProps } from '@/components/error-boundary';
 import { ErrorState, LoadingState } from '@/components/common';
 import { Shell } from '@/components/shell';
-import { I18nProvider, useI18n } from '@/lib/i18n';
+import { I18nProvider } from '@/lib/i18n';
 import { PeriodProvider } from '@/lib/period';
 import { SessionProvider, useSession } from '@/lib/session';
 import { nextPath } from '@/lib/next-path';

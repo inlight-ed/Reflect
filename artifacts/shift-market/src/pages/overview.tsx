@@ -44,7 +44,7 @@ export default function OverviewPage() {
   const actions = Array.isArray(dashboard.actions) ? dashboard.actions : [];
   const timeline = Array.isArray(dashboard.timeline) ? dashboard.timeline : [];
   const seller = dashboard.mode === 'USER';
-  const head = <PageHead eyebrow={formatLongDate(now, locale)} title={greetingKey(now)} subtitle="Вот где ваше внимание сегодня принесёт больше всего результата." source={dashboard.source ?? demoSource} mode={dashboard.mode} refreshedAt={dashboard.refreshedAt} dataAsOf={dashboard.dataAsOf} action={<>{seller && <PeriodBar />}<RefreshingNotice active={refreshing && !shownError} /></>} />;
+  const head = <PageHead eyebrow={formatLongDate(now, locale)} title="Обзор" lead={greetingKey(now)} subtitle="Вот где ваше внимание сегодня принесёт больше всего результата." source={dashboard.source ?? demoSource} mode={dashboard.mode} refreshedAt={dashboard.refreshedAt} dataAsOf={dashboard.dataAsOf} action={<>{seller && <PeriodBar />}<RefreshingNotice active={refreshing && !shownError} /></>} />;
   // Earlier figures on screen after a failed update: one warning, which itself says when it is updating again.
   const staleError = shownError
     ? <BlockError error={shownError} onRetry={query.refetch} what={t('Пульс бизнеса')} stale refreshing={refreshing} testId="overview-stale-error" />

@@ -109,7 +109,7 @@ export default function SettingsPage() {
   const data = query.data;
   const demoIntegrations = [data.kaspi, data.redstat, ...(Array.isArray(data.media) ? data.media : [])].filter(Boolean) as IntegrationStatus[];
   return <PageFrame>
-    <PageHead eyebrow="Workspace controls" title="Connect the signal, keep the edge." subtitle="Every connector is explicit about whether the view is live or a demo snapshot." source={signedIn ? undefined : demoSource} />
+    <PageHead eyebrow="Workspace controls" title="Настройки" lead="Connect the signal, keep the edge." subtitle="Every connector is explicit about whether the view is live or a demo snapshot." source={signedIn ? undefined : demoSource} />
     {signedIn ? (
       <>
         <div className="card card-pad account-row">

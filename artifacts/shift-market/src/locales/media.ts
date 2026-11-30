@@ -3,7 +3,6 @@ import type { Catalog } from './types';
 /** Agency media plans: plan as written, its checks, plan against fact, platforms compared. */
 export const media: Catalog = {
   "nav.media": ["Медиапланы", "Медиапландар", "Media plans"],
-  "media.eyebrow": ["Медиапланы", "Медиапландар", "Media plans"],
   "media.title": ["План, факт и цена контакта.", "Жоспар, факт және байланыс бағасы.", "Plan, fact and the price of a contact."],
   "media.subtitle": ["Загрузите медиаплан как есть — Reflect проверит арифметику, а после флайта покажет, что площадки дали за фиксированную цену.", "Медиапланды сол күйінде жүктеңіз — Reflect арифметиканы тексереді, ал флайттан кейін алаңдар тіркелген бағаға не бергенін көрсетеді.", "Upload a media plan as it is: Reflect checks its arithmetic and, after the flight, shows what platforms delivered for a fixed price."],
   "media.plansSignin": ["Медиапланы хранятся в аккаунте — войдите, чтобы загрузить свой.", "Медиапландар аккаунтта сақталады — өзіңізді жүктеу үшін кіріңіз.", "Media plans are kept in your account: sign in to upload one."],

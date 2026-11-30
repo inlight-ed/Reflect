@@ -121,7 +121,6 @@ export const analytics: Catalog = {
   "products.col.forecast": ["Хватит на", "Жетеді", "Lasts"],
   "products.axis.margin": ["Маржа →", "Маржа →", "Margin →"],
   "products.assumed": ["комиссия по умолчанию", "әдепкі комиссия", "default commission"],
-  "attention.eyebrow": ["Требует внимания", "Назар аударыңыз", "Needs attention"],
   "attention.title": ["Всё, что вышло за пороги.", "Шектен шыққанның бәрі.", "Everything that crossed a line."],
   "attention.subtitle": ["Сначала срочное, внутри — где больше денег на кону. План на день на обзоре берёт отсюда главное.", "Алдымен шұғылы, ішінде — ақша көбірек тұрғаны. Шолудағы күн жоспары осыдан негізгісін алады.", "Urgent first, then by money at stake. The day plan on the overview takes the top of this list."],
   "attention.high": ["Срочно", "Шұғыл", "Urgent"],

@@ -31,7 +31,7 @@ export default function MediaPlansPage() {
   const { t } = useI18n();
   const { signedIn } = useSession();
   const [, params] = useRoute('/media-plans/:planId');
-  const head = <PageHead eyebrow="media.eyebrow" title="media.title" subtitle="media.subtitle" />;
+  const head = <PageHead title="nav.media" lead="media.title" subtitle="media.subtitle" />;
   if (!signedIn) {
     return <PageFrame>{head}<div className="card"><EmptyState label="media" message={t('media.plansSignin')} /><div className="center-actions"><Link href="/login" className="btn">{t('landing.cta.login')}</Link></div></div></PageFrame>;
   }

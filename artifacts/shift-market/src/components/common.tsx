@@ -361,8 +361,12 @@ export function Timeline({ events, windowLabel }: { events: TimelineEvent[]; win
 }
 
 type PageHeadProps = {
-  eyebrow: string;
+  /** Small context line above the title; left out where it would only repeat the title. */
+  eyebrow?: string;
+  /** The H1: the section's name, the same key as in the navigation (C01-20, decision D4). */
   title: string;
+  /** The section's slogan or greeting, shown at the start of the subtitle rather than as the H1. */
+  lead?: string;
   subtitle: string;
   /** DataSource from the response. Without it, mode USER still means the workspace's own data. */
   source?: string;
@@ -378,14 +382,14 @@ type PageHeadProps = {
   action?: ReactNode;
 };
 
-export function PageHead({ eyebrow, title, subtitle, source, sourceStatus, mode, refreshedAt, refreshedKind = 'updated', dataAsOf, action }: PageHeadProps) {
+export function PageHead({ eyebrow, title, lead, subtitle, source, sourceStatus, mode, refreshedAt, refreshedKind = 'updated', dataAsOf, action }: PageHeadProps) {
   const { t } = useI18n();
   const shownSource = source ?? (mode === 'USER' ? 'USER DATA' : undefined);
   // An empty workspace has nothing that could have been updated; its timestamp is only the time of the answer.
   const updated = mode === 'EMPTY' ? undefined : refreshedAt;
   return (
     <div className="page-head">
-      <div><div className="eyebrow">{t(eyebrow)}</div><h1 className="page-title">{t(title)}</h1><p className="page-subtitle">{t(subtitle)}</p></div>
+      <div>{eyebrow && <div className="eyebrow">{t(eyebrow)}</div>}<h1 className="page-title">{t(title)}</h1><p className="page-subtitle">{lead && <>{t(lead)} </>}{t(subtitle)}</p></div>
       <div className="page-meta">
         {action}
         {shownSource && <DataSourceBadge source={shownSource} status={sourceStatus} />}

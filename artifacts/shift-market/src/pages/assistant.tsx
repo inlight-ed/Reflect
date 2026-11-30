@@ -48,7 +48,7 @@ export default function AssistantPage() {
 
   return (
     <PageFrame className="assistant-page">
-      <PageHead eyebrow="AI-ассистент" title="Спросите о своих данных." subtitle="Ответы строятся только на данных Reflect. Если данных не хватает, ассистент так и скажет." />
+      <PageHead eyebrow="AI-ассистент" title="Спросить Reflect" lead="Спросите о своих данных." subtitle="Ответы строятся только на данных Reflect. Если данных не хватает, ассистент так и скажет." />
       <div className="assistant-layout">
         <div className="card assistant-thread" aria-live="polite" data-testid="assistant-thread">
           {turns.length === 0 && <p className="assistant-empty">{t('Выберите вопрос или задайте свой.')}</p>}

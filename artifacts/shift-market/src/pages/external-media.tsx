@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, Plus, X } from 'lucide-react';
 import { getGetExternalMediaQueryKey, useCreateExternalCampaign, useGetExternalMedia } from '@workspace/api-client-react';
-import { fill, formatCurrency, formatDate, formatNumber, useI18n } from '@/lib/i18n';
+import { formatCurrency, formatDate, formatNumber, useI18n } from '@/lib/i18n';
 import { ConfidenceDisclosure, EmptyState, ErrorState, Hint, LoadingState, PageFrame, PageHead, SectionTitle, SummaryCard, demoSource, statusLabel } from '@/components/common';
 import { Link } from 'wouter';
 import { useSession } from '@/lib/session';

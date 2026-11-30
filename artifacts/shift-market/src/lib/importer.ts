@@ -96,7 +96,7 @@ export function remap(candidate: SheetCandidate, dataset: Dataset): SheetCandida
 
 function toNumber(value: unknown): number | null {
   if (typeof value === 'number') return Number.isFinite(value) ? value : null;
-  const text = String(value ?? '').replace(/[\s ]/g, '').replace(/[₸%]|тг|kzt/gi, '');
+  const text = String(value ?? '').replace(/[\s\u00a0]/g, '').replace(/[₸%]|тг|kzt/gi, '');
   if (!text) return null;
   const normalized = /,\d{1,2}$/.test(text) && !/\.\d/.test(text) ? text.replace(/\./g, '').replace(',', '.') : text.replace(/,/g, '');
   const parsed = Number(normalized);

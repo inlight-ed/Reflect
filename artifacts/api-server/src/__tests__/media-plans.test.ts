@@ -4,10 +4,8 @@
  */
 import assert from "node:assert/strict";
 import { after, describe, it } from "node:test";
-import { eq } from "drizzle-orm";
 import type { MediaPlacementRow } from "@workspace/db";
 import { register } from "../lib/auth";
-import { database } from "../lib/database";
 import { benchmarks, createMediaPlan, getMediaPlan, listMediaPlans, MediaPlanNotFound, placementView, planChecks, saveMediaFact, variantSummaries } from "../lib/media-plans";
 import { deleteAccountForTests } from "./helpers";
 

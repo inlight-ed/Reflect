@@ -1,7 +1,7 @@
 # C01 — Visual Direction & Design Governance
 
 **Проект:** Reflect  
-**Статус:** техническое направление и UI governance на основании аудита C01; решения владельца D1–D4 приняты 20.11.2026  
+**Статус:** техническое направление и UI governance на основании аудита C01; решения владельца D1–D4 приняты 20.11.2026; PR 1–5 реализованы и слиты (#28–#32, 20–30.11.2026), итог — раздел 17  
 **Дата аудита:** 20 ноября 2026  
 **Состояние репозитория:** `main` @ `6fee8bf` (после merge PR #24 и #25)  
 **Scope:** frontend visual system, design tokens, UI consistency, responsive behavior, component governance  
@@ -244,9 +244,9 @@ H1 — название раздела. Слоган/маркетинговая 
 
 ### 5.3 Known token issues to resolve
 
-- `warning` и `accent` совпадают (`#e7b24f`) — разделить (D2): warning остаётся в amber/yellow семантике, но получает собственные tokens, отличимые от accent.
-- `border-strong` темнее `border`, хотя семантика названия предполагает более выраженную границу — исправить или переименовать.
-- Семантические variants неполны: warning lacks `-surface`/`-text`; info lacks `-surface`/`-border`; danger lacks `-surface`.
+- ✅ #31. `warning` и `accent` совпадали (`#e7b24f`) — разделены (D2): warning остаётся в amber/yellow семантике, но получает собственные tokens, отличимые от accent.
+- ✅ #31. `border-strong` был темнее `border`, хотя семантика названия предполагает более выраженную границу — исправить или переименовать.
+- ◐ Семантические variants: warning получил `-surface`/`-text` (#31); ещё не хватает: info lacks `-surface`/`-border`; danger lacks `-surface`.
 - Chart palette hardcodes token values and overlaps semantic colors. Решение по графикам — в phase 5, не в C01.
 
 ---
@@ -302,33 +302,33 @@ Priority definitions:
 - **P2:** visible inconsistency / semantic problem.
 - **P3:** polish, documentation, or migration debt.
 
-| ID | Priority | Finding | Decision / action |
-|---|---|---|---|
-| C01-01 | P1 | External Media page overflows: 283 px at 375 viewport, 64 px at 768 | Table wrappers; effect grid single column ≤760 |
-| C01-02 | P1 | Products/Advertising key columns clipped; Products seller overflow 32 px at 768 | Keep decision column visible at 1280+; revise column priority |
-| C01-03 | P2 | Shared UI components not adopted | Migrate screen-by-screen, starting Settings |
-| C01-04 | P2 | Legacy token literals | Convert with screen migration and visual review |
-| C01-05 | P2 | Monospace used for KPI/labels/buttons | Mono only technical identifiers; KPI sans + tabular nums |
-| C01-06 | P2 | Warning color equals accent | Decided (D2): own warning tokens in amber/yellow family, distinct from accent; PR 4 |
-| C01-07 | P2 | Uppercase labels remain | Remove CSS uppercase and status label uppercase; update translations/tests |
-| C01-08 | P2 | Overview page overrides shared component styles | Move good style to shared component or restore common appearance |
-| C01-09 | P2 | Field helper text appears error-colored and too small | Separate helper and validation error styles |
-| C01-10 | P2 | Settings has 5 primary buttons | One primary action per section/card; rest secondary |
-| C01-11 | P2 | Touch targets 15×15 and 10×10 px | Increase hit area to ≥24×24 |
-| C01-12 | P2 | Zero delta appears as green upward arrow | Neutral zero state |
-| C01-13 | P2 | Chart colors hardcoded/order-dependent | Stable categorical palette separate from semantic status colors (Phase 5) |
-| C01-14 | P2 | No shared Dialog/ConfirmDialog; HoldButton used 4 places | Shared Dialog and ConfirmDialog in Phase 4 |
-| C01-15 | P3 | `border-strong` semantics inverted | Correct value or rename |
-| C01-16 | P3 | “Your data” badge uses success color | Decided (D3): neutral source badges; PR 4 |
-| C01-17 | P3 | Unused Tooltip/Toaster/shadcn theme mounted | Remove only after dependency check |
-| C01-18 | P3 | Two single-select patterns | Unify in Phase 4 |
-| C01-19 | P3 | 22/24 empty states legacy; CloudOff used universally | Migrate with each screen; use semantic icons |
-| C01-20 | P3 | H1 slogans on 8/11 routes | Decided (D4): H1 = page name; slogan → subtitle; applied in screen migration |
-| C01-21 | P3 | Nested borders and gradients in Overview demo / Advertising | Simplify during screen migration |
-| C01-22 | P3 | Breakpoints include undocumented 900/640/420 | Normalize during screen migration |
-| C01-23 | P3 | Some request errors replace page and discard previous data | Separate logic task; outside C01 |
-| C01-24 | P3 | Duplicate CSS rules in index.css | Remove when migrating affected selectors |
-| C01-25 | P3 | Blueprint v3 absent from repository; phase numbering inconsistent | Add blueprint to docs; use PR IDs as canonical |
+| ID | Priority | Finding | Decision / action | Status (30.11.2026) |
+|---|---|---|---|---|
+| C01-01 | P1 | External Media page overflows: 283 px at 375 viewport, 64 px at 768 | Table wrappers; effect grid single column ≤760 | ✅ #28 |
+| C01-02 | P1 | Products/Advertising key columns clipped; Products seller overflow 32 px at 768 | Keep decision column visible at 1280+; revise column priority | ✅ #28 |
+| C01-03 | P2 | Shared UI components not adopted | Migrate screen-by-screen, starting Settings | ⏳ Phase 8 (#33, 6.1) |
+| C01-04 | P2 | Legacy token literals | Convert with screen migration and visual review | ◐ правила, затронутые #30/#31, на токенах; остальное — Phase 8 |
+| C01-05 | P2 | Monospace used for KPI/labels/buttons | Mono only technical identifiers; KPI sans + tabular nums | ✅ #30 |
+| C01-06 | P2 | Warning color equals accent | Decided (D2): own warning tokens in amber/yellow family, distinct from accent; PR 4 | ✅ #31 (warning `#f29b4c`) |
+| C01-07 | P2 | Uppercase labels remain | Remove CSS uppercase and status label uppercase; update translations/tests | ✅ #30 |
+| C01-08 | P2 | Overview page overrides shared component styles | Move good style to shared component or restore common appearance | ✅ #30 (кроме радиуса карточек — C01-04) |
+| C01-09 | P2 | Field helper text appears error-colored and too small | Separate helper and validation error styles | ✅ #29 |
+| C01-10 | P2 | Settings has 5 primary buttons | One primary action per section/card; rest secondary | ✅ #29 |
+| C01-11 | P2 | Touch targets 15×15 and 10×10 px | Increase hit area to ≥24×24 | ✅ #29 |
+| C01-12 | P2 | Zero delta appears as green upward arrow | Neutral zero state | ✅ #29 |
+| C01-13 | P2 | Chart colors hardcoded/order-dependent | Stable categorical palette separate from semantic status colors (Phase 5) | ⏳ Phase 5 |
+| C01-14 | P2 | No shared Dialog/ConfirmDialog; HoldButton used 4 places | Shared Dialog and ConfirmDialog in Phase 4 | ⏳ Phase 4 (#33, 6.2) |
+| C01-15 | P3 | `border-strong` semantics inverted | Correct value or rename | ✅ #31 (`border-strong` удалён) |
+| C01-16 | P3 | “Your data” badge uses success color | Decided (D3): neutral source badges; PR 4 | ✅ #31 |
+| C01-17 | P3 | Unused Tooltip/Toaster/shadcn theme mounted | Remove only after dependency check | ✅ #32 |
+| C01-18 | P3 | Two single-select patterns | Unify in Phase 4 | ⏳ Phase 4 |
+| C01-19 | P3 | 22/24 empty states legacy; CloudOff used universally | Migrate with each screen; use semantic icons | ⏳ Phase 8 |
+| C01-20 | P3 | H1 slogans on 8/11 routes | Decided (D4): H1 = page name; slogan → subtitle; applied in screen migration | ◐ решено (D4), не применено — #33, 3.1 |
+| C01-21 | P3 | Nested borders and gradients in Overview demo / Advertising | Simplify during screen migration | ⏳ Phase 8 |
+| C01-22 | P3 | Breakpoints include undocumented 900/640/420 | Normalize during screen migration | ⏳ Phase 8 |
+| C01-23 | P3 | Some request errors replace page and discard previous data | Separate logic task; outside C01 | ⏳ отдельная задача |
+| C01-24 | P3 | Duplicate CSS rules in index.css | Remove when migrating affected selectors | ⏳ Phase 8 |
+| C01-25 | P3 | Blueprint v3 absent from repository; phase numbering inconsistent | Add blueprint to docs; use PR IDs as canonical | ◐ PR-номера канонические; Blueprint — #26 |
 
 ---
 
@@ -337,6 +337,7 @@ Priority definitions:
 The roadmap is risk-ordered and intentionally separates quick fixes from system-wide visual changes.
 
 ### PR 1 — Responsive layout and table visibility
+**✅ Слит: #28 (`b0fe7c1`).**  
 **IDs:** C01-01, C01-02  
 **Goal:** no page overflow; decision column visible on desktop.
 
@@ -360,6 +361,7 @@ Acceptance:
 Risk: low; layout-only.
 
 ### PR 2 — Truthful states and small interaction fixes
+**✅ Слит: #29 (`7ec035e`).**  
 **IDs:** C01-09, C01-10, C01-11, C01-12  
 **Goal:** remove false visual signals and fix basic touch target size.
 
@@ -381,6 +383,7 @@ Acceptance:
 Risk: low. If PR review considers scope too mixed, split KPI and form/accessibility changes.
 
 ### PR 3 — Typography and shared component consistency
+**✅ Слит: #30 (`9be66dd`).**  
 **IDs:** C01-05, C01-07, C01-08  
 **Goal:** remove monospace and uppercase from non-technical UI; eliminate Overview-only component appearance.
 
@@ -400,6 +403,7 @@ Acceptance:
 Risk: medium; shared styles can affect multiple screens.
 
 ### PR 4 — Semantic color correction
+**✅ Слит: #31 (`ada1fe7`).**  
 **IDs:** C01-06, C01-15, C01-16  
 **Goal:** warning, accent, data source, border roles are distinct and consistent.
 
@@ -422,6 +426,7 @@ Acceptance:
 Risk: medium, visual impact across the app.
 
 ### PR 5 — Remove unused UI layer
+**✅ Слит: #32 (`e1b45d7`).**  
 **ID:** C01-17  
 **Goal:** remove unused Tooltip, Toaster and shadcn theme only if not relied on indirectly.
 
@@ -571,15 +576,15 @@ A UI task is ready to merge only when all applicable items pass:
 
 C01 is accepted as governance work when:
 
-- [ ] `docs/visual-direction.md` is created and contains the visual principles, rules and UI DoD.
-- [ ] The visual reference (Dub) is documented as a source of principles, not copied literally.
-- [ ] Existing token system is declared the source of truth (`--rf-*`).
-- [ ] Component usage and migration policy are clear.
-- [ ] Audit debt IDs C01-01…C01-25 are preserved and mapped to priorities.
-- [ ] PR sequence and dependencies are documented.
-- [ ] Blueprint v3 is stored in repo or a clear tracked issue/PR is created for adding it.
-- [ ] PR-based implementation policy is explicit: branch from `main`, CI green, owner approval before merge.
-- [ ] C01 documentation itself does not silently expand into frontend refactoring.
+- [x] `docs/visual-direction.md` is created and contains the visual principles, rules and UI DoD.
+- [x] The visual reference (Dub) is documented as a source of principles, not copied literally.
+- [x] Existing token system is declared the source of truth (`--rf-*`).
+- [x] Component usage and migration policy are clear.
+- [x] Audit debt IDs C01-01…C01-25 are preserved and mapped to priorities.
+- [x] PR sequence and dependencies are documented.
+- [x] Blueprint v3 is stored in repo or a clear tracked issue/PR is created for adding it.
+- [x] PR-based implementation policy is explicit: branch from `main`, CI green, owner approval before merge.
+- [x] C01 documentation itself does not silently expand into frontend refactoring.
 
 ---
 
@@ -612,3 +617,22 @@ C01 should establish the rules and leave implementation work in discrete PRs. Th
 Next, complete PR 2 for truthful KPI and form states, then move to shared typography and semantic color. Screen migrations remain incremental.
 
 **C01 does not authorize merging implementation PRs automatically.** Every PR is reviewed against scope, CI, screenshots, and the UI DoD before owner approval.
+
+---
+
+## 17. Итог C01 (30.11.2026)
+
+PR 1–5 слиты в `main`, CI зелёный на каждом слиянии:
+
+| PR | Что сделано | Пункты |
+|---|---|---|
+| #28 | Нет горизонтального скролла страницы; таблицы прокручиваются внутри обёртки, колонка решения закреплена; подсказка о прокрутке | C01-01, C01-02 |
+| #29 | Нулевая дельта нейтральна; подсказка поля ≠ ошибка; зоны клика ≥ 24×24 (с проверкой фактической зоны); одна главная кнопка на карточку Settings | C01-09…C01-12 |
+| #30 | Моно только для технических значений; без капса в CSS и переводах; стили Overview стали общими | C01-05, C01-07, C01-08 |
+| #31 | Warning отделён от accent (`#f29b4c`, утверждён); источники и «Подключено» нейтральные; `border-strong` удалён | C01-06, C01-15, C01-16 |
+| #32 | Удалены Toaster/Tooltip, тема shadcn, плагин typography и 65 правил CSS для классов, которых нет в интерфейсе; без визуальных изменений | C01-17 |
+
+Закрыто: 13 пунктов из 25 (C01-01, 02, 05–12, 15–17). Частично: 3 — C01-04, C01-20 (решено D4, не применено), C01-25. Отложено по фазам Blueprint: C01-03, C01-13, C01-14, C01-18, C01-19, C01-21, C01-22, C01-23, C01-24.
+
+Дальнейшие исправления и перенос экранов ведутся по плану в issue #33.
+

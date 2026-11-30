@@ -3,8 +3,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Redirect, Route, Switch, Router as WouterRouter } from 'wouter';
 import type { ReactNode } from 'react';
 import { ErrorBoundary, type ErrorFallbackProps } from '@/components/error-boundary';
-import { Toaster } from '@/components/ui/toaster';
-import { TooltipProvider } from '@/components/ui/tooltip';
 import { ErrorState, LoadingState } from '@/components/common';
 import { Shell } from '@/components/shell';
 import { I18nProvider, useI18n } from '@/lib/i18n';
@@ -86,7 +84,7 @@ function Router() {
 }
 
 function App() {
-  return <QueryClientProvider client={queryClient}><I18nProvider><SessionProvider><PeriodProvider><TooltipProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><Router /></WouterRouter><Toaster /></TooltipProvider></PeriodProvider></SessionProvider></I18nProvider></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><I18nProvider><SessionProvider><PeriodProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><Router /></WouterRouter></PeriodProvider></SessionProvider></I18nProvider></QueryClientProvider>;
 }
 
 export default App;

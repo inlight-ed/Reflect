@@ -69,6 +69,19 @@ describe('TextField and Select', () => {
     assert.match(markup, /<select[^>]*id="period"/);
     assert.match(markup, /<option value="">Не выбран<\/option><option value="7">7 дней<\/option>/);
   });
+
+  it('Select is regular size by default; size="sm" is the compact toolbar control', () => {
+    const options = [{ value: 'ru', label: 'Русский' }];
+    assert.doesNotMatch(html(h(Select, { label: 'Язык', options })), /rf-select--sm/);
+    assert.match(html(h(Select, { label: 'Язык', options, size: 'sm' })), /class="rf-select rf-select--sm"/);
+  });
+
+  it('Select with hideLabel keeps a real label for screen readers, hidden only visually', () => {
+    const markup = html(h(Select, { id: 'compare', label: 'Сравнение', hideLabel: true, options: [{ value: 'year', label: 'к прошлому году' }] }));
+    assert.equal(attr(markup, 'label', 'for'), 'compare');
+    assert.match(markup, /<label class="rf-field__label visually-hidden" for="compare">Сравнение<\/label>/);
+    assert.doesNotMatch(markup, /aria-label/);
+  });
 });
 
 describe('Badge', () => {

@@ -5,7 +5,7 @@ import { Link, useLocation } from 'wouter';
 import { useGetAttention, useHealthCheck } from '@workspace/api-client-react';
 import { fill, localeOptions, useI18n, type Locale } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
-import { Button, IconButton } from '@/components/ui';
+import { Button, IconButton, Select } from '@/components/ui';
 import { WorkspaceSwitcher } from '@/components/workspace';
 
 type NavItem = { href: string; label: string; icon: LucideIcon };
@@ -33,13 +33,10 @@ const pageNames: Record<string, string> = Object.fromEntries([...nav, settingsIt
 const testId = (label: string) => label.toLowerCase().replace(/\s/g, '-');
 const systemTestId = (href: string) => (href === '/settings' ? 'link-nav-settings' : 'link-nav-data');
 
-function LanguageSelect({ id, className, testIdValue }: { id?: string; className?: string; testIdValue: string }) {
-  const { locale, setLocale, t } = useI18n();
-  return (
-    <select id={id} className={className} aria-label={id ? undefined : t('Язык интерфейса')} value={locale} onChange={(event) => setLocale(event.target.value as Locale)} data-testid={testIdValue}>
-      {localeOptions.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}
-    </select>
-  );
+/** The sidebar shows its label ("Language"); the compact top bar keeps it for screen readers only. */
+function LanguageSelect({ id, className, label, hideLabel, testIdValue }: { id?: string; className?: string; label: string; hideLabel?: boolean; testIdValue: string }) {
+  const { locale, setLocale } = useI18n();
+  return <Select id={id} className={className} label={label} hideLabel={hideLabel} size="sm" options={localeOptions} value={locale} onChange={(event) => setLocale(event.target.value as Locale)} data-testid={testIdValue} />;
 }
 
 /** Count of serious items on "Needs attention", with a spoken name ("6 urgent"), not just a number. */
@@ -163,7 +160,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </nav>
       <div className="rf-sidebar-foot">
         {account}
-        <div className="rf-language"><label htmlFor="sidebar-language">{t('Язык')}</label><LanguageSelect id="sidebar-language" className="rf-language-select" testIdValue="select-language" /></div>
+        <LanguageSelect id="sidebar-language" className="rf-language" label={t('Язык')} testIdValue="select-language" />
         <div className="rf-version">Reflect v0.14.0</div>
       </div>
     </aside>
@@ -177,7 +174,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <span className="rf-crumb-page" aria-current="page">{currentName}</span>
         </div>
         <div className="rf-topbar-actions">
-          <LanguageSelect className="rf-language-select rf-topbar-language" testIdValue="select-language-mobile" />
+          <LanguageSelect className="rf-topbar-language" label={t('Язык интерфейса')} hideLabel testIdValue="select-language-mobile" />
           {/* While anything is loading, a second press would only queue the same requests again. */}
           <IconButton label={t('Обновить данные')} icon={<RefreshCw className={fetching ? 'rf-refreshing-icon' : undefined} />} pending={false} aria-busy={fetching || undefined} aria-disabled={fetching || undefined} onClick={() => { if (!fetching) void queryClient.invalidateQueries(); }} data-testid="button-refresh-workspace" />
         </div>

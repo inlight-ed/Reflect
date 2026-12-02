@@ -66,6 +66,7 @@ export const ui: Catalog = {
   "freshness.checkedToday": ["Проверено сегодня в {time}", "Бүгін {time} тексерілді", "Checked today at {time}"],
   "freshness.asOf": ["Данные по {date}", "{date} дейінгі деректер", "Data up to {date}"],
   "motion.hold": ["Удерживайте, чтобы подтвердить", "Растау үшін басып тұрыңыз", "Hold to confirm"],
+  "motion.holdShort": ["Удерживайте", "Басып тұрыңыз", "Hold"],
   "motion.holding": ["Держите…", "Ұстап тұрыңыз…", "Keep holding…"],
   "Источник недоступен": ["Источник недоступен", "Дерек көзі қолжетімсіз", "Source unavailable"],
   "Статус недоступен": ["Статус недоступен", "Күй қолжетімсіз", "Status unavailable"],

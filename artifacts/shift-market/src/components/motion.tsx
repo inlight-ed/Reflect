@@ -49,7 +49,10 @@ export function HoldButton({ onConfirm, children, description, disabled, classNa
 }) {
   const { t } = useI18n();
   const [holding, setHolding] = useState(false);
+  // A press released too early shows "Hold" in place of the label for a moment: on a phone there is no tooltip to say so.
+  const [hint, setHint] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const hintTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const keyDown = useRef(false);
   const descriptionId = useId();
 
@@ -59,12 +62,23 @@ export function HoldButton({ onConfirm, children, description, disabled, classNa
     keyDown.current = false;
     setHolding(false);
   };
+  const release = () => {
+    const early = timer.current !== undefined;
+    cancel();
+    if (!early) return;
+    if (hintTimer.current) clearTimeout(hintTimer.current);
+    setHint(true);
+    hintTimer.current = setTimeout(() => { hintTimer.current = undefined; setHint(false); }, 2500);
+  };
   const begin = () => {
     if (disabled || timer.current) return;
+    if (hintTimer.current) clearTimeout(hintTimer.current);
+    hintTimer.current = undefined;
+    setHint(false);
     setHolding(true);
     timer.current = setTimeout(() => { timer.current = undefined; keyDown.current = false; setHolding(false); onConfirm(); }, prefersReducedMotion() ? Math.min(holdMs, 600) : holdMs);
   };
-  useEffect(() => cancel, []);
+  useEffect(() => () => { cancel(); if (hintTimer.current) clearTimeout(hintTimer.current); }, []);
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -74,7 +88,7 @@ export function HoldButton({ onConfirm, children, description, disabled, classNa
     begin();
   };
   const onKeyUp = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key === 'Enter' || event.key === ' ') cancel();
+    if (event.key === 'Enter' || event.key === ' ') release();
   };
 
   return (
@@ -86,7 +100,7 @@ export function HoldButton({ onConfirm, children, description, disabled, classNa
       title={description ? `${description}\n${t('motion.hold')}` : t('motion.hold')}
       aria-describedby={descriptionId}
       onPointerDown={(event) => { if (event.button === 0) begin(); }}
-      onPointerUp={cancel}
+      onPointerUp={release}
       onPointerLeave={cancel}
       onPointerCancel={cancel}
       onKeyDown={onKeyDown}
@@ -96,7 +110,13 @@ export function HoldButton({ onConfirm, children, description, disabled, classNa
       data-testid={testId}
     >
       <span className="hold-fill" aria-hidden />
-      <span className="hold-label">{holding ? t('motion.holding') : children}</span>
+      {/* All three labels share one grid cell, so the button keeps its width: if it shrank while held,
+          the pointer could end up outside it and the hold would cancel itself. */}
+      <span className="hold-label">
+        <span className={holding || hint ? 'hold-ghost' : ''}>{children}</span>
+        <span className={holding ? '' : 'hold-ghost'}>{t('motion.holding')}</span>
+        <span className={hint && !holding ? '' : 'hold-ghost'}>{t('motion.holdShort')}</span>
+      </span>
       <span id={descriptionId} className="visually-hidden">{description ? `${description} ` : ''}{t('motion.hold')}</span>
     </button>
   );

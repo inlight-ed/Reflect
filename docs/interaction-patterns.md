@@ -15,7 +15,7 @@ Status keys: **OK** works and is consistent · **Gap** works, but is inconsisten
 | 5 | Modal dialog | External media (new campaign) | Gap | Shared `Dialog` with a focus trap and focus return (I-2) |
 | 6 | Drawer | Mobile menu | OK | Its focus trap becomes the shared one (I-2) |
 | 7 | Popovers | Term hints, workspace switcher | OK | Rule recorded |
-| 8 | Confirming destructive actions | Settings, team | Gap, owner decision | D-I1 below; then I-3 |
+| 8 | Confirming destructive actions | Settings, team | OK | D-I1 decided: hold to confirm stays; visible hint added (I-3) |
 | 9 | Feedback after an action | 6 places, 4 different ways | Gap | Shared inline status and one toast (I-4) |
 | 10 | Keyboard and focus | Everywhere | OK, two gaps | Visible focus on the "Needs attention" row link; the External media campaign row (I-6) |
 | 11 | Remembering choices | Language, period, demo, sales file, selections | Gap | Rule below; I-5 |
@@ -88,14 +88,12 @@ The mobile menu (`components/shell.tsx`) traps focus, closes on Escape, returns 
 
   It works with the keyboard (hold Space or Enter), shortens for reduced motion and carries a description for screen readers.
 - **Not confirmed:** removing an uploaded sales file on Overview. It only deletes a local copy that can be uploaded again, so it stays without confirmation.
-- **Owner decision D-I1.**
-  - **(a) Keep hold-to-confirm** as the one pattern. It is fast and already consistent.
-  - **(b) Replace it with a confirmation dialog** for irreversible actions. This is the plan's item 6.2, `ConfirmDialog`. The arguments for it:
-    - holding is not an obvious gesture and has to be learned;
-    - it is harder for people with limited motor control;
-    - a dialog can name exactly what will be removed ("Remove Aida from the team?").
-
-  Recommendation: **(b)** for the four actions above, built on the shared `Dialog` (I-3). `HoldButton` would then be removed once it has no callers.
+- **Owner decision D-I1 (2026-12-02): hold-to-confirm stays** as the one pattern for destructive actions. No `ConfirmDialog` is built, and plan item 6.2 is dropped. The C01 rule in `visual-direction.md` (П7) is updated to match.
+- **Rule.**
+  - Every destructive action is a `HoldButton`, and its label names the action.
+  - `description` says what happens, for screen readers and the mouse tooltip.
+  - A press released before the hold completes does nothing and shows "Hold" («Удерживайте») in place of the label for 2.5 s; all labels share one grid cell, so the button never changes width under the pointer. This matters on a phone, where there is no tooltip.
+  - A new destructive action uses the same component; no other confirmation style is added.
 
 ## 9. Feedback after an action
 
@@ -162,9 +160,9 @@ One PR each. None changes the API, the data or the calculations.
 |---|---|---|
 | I-1 | Language and comparison pickers use the shared `Select` | — |
 | I-2 | Shared `Dialog` (focus trap, focus return, scroll lock); the campaign modal moves to it | — |
-| I-3 | `ConfirmDialog` for the four destructive actions, if D-I1 = (b) | I-2, D-I1 |
+| I-3 | Hold-to-confirm: visible "Hold" after a short press; the button keeps its width while held; D-I1 recorded in C01 | D-I1 |
 | I-4 | Shared inline status and `Toast`; the six feedback places move to them | I-2 |
 | I-5 | Content keeps the picked product in the URL | — |
 | I-6 | Visible focus on the "Needs attention" row link; the External media campaign row uses a button | — |
 
-Phase 4 is done when I-1 to I-6 are merged, D-I1 is decided, and this document is updated to show every row as OK.
+Phase 4 is done when I-1 to I-6 are merged and this document is updated to show every row as OK.

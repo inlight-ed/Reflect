@@ -112,7 +112,7 @@ button { cursor: pointer; }
 .clear-report { color:#dfb5b0 !important; }
 .report-meta { display:flex; align-items:center; gap:15px; margin-top:18px; padding:10px 0; border-top:1px solid var(--rf-color-border); border-bottom:1px solid var(--rf-color-border); color:var(--rf-color-text-subtle); font:var(--rf-text-sm) var(--rf-font-sans); font-variant-numeric:tabular-nums; }
 .report-meta span { display:inline-flex; align-items:center; gap:6px; }
-.report-notice { margin-top:12px; padding:9px 11px; border:1px solid var(--rf-color-success-border); border-radius:4px; color:#cce58a; background:#1a2116; font-size:11px; }
+.sales-report-status, .import-error, .media-form-error { margin-top:12px; }
 .sales-summary-strip { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:16px; }
 .sales-summary-strip > div { padding:11px 12px; border:1px solid var(--rf-color-border); border-radius:4px; background:var(--rf-color-surface-1); }
 .sales-summary-strip span { display:block; color:var(--app-text-muted); font:var(--rf-text-sm)/1.35 var(--rf-font-sans); font-variant-numeric:tabular-nums; }
@@ -205,13 +205,12 @@ button { cursor: pointer; }
 .btn svg { width:14px; height:14px; }
 /* Campaign form in the shared Dialog (External media). */
 .campaign-form { display:grid; gap:var(--rf-space-4); }
-.campaign-form-error { color:var(--rf-color-danger-text); font-size:var(--rf-text-sm); line-height:1.4; }
 .field { display:grid; gap:7px; }.field label { color:var(--rf-color-neutral); font:var(--rf-text-sm) var(--rf-font-sans); font-variant-numeric:tabular-nums; }
 .field input, .field select { width:100%; padding:10px 11px; color:var(--rf-color-text); background:var(--rf-color-surface-inset); border:1px solid var(--rf-color-border); border-radius:4px; outline:0; }
 .field input:focus, .field select:focus { border-color:var(--rf-color-accent-border-focus); box-shadow:0 0 0 2px rgba(231,178,79,.1); }/* A field's own helper (.hint-text) is guidance, not an error: only other <small> notes take the error colour (C01-09). */
 .field small:not(.hint-text) { color:var(--app-negative); font-size:10px; }
 .field input[aria-invalid="true"], .field select[aria-invalid="true"] { border-color:var(--rf-color-danger); }
-.toast-note { position:fixed; right:24px; bottom:24px; z-index:60; padding:12px 15px; background:var(--rf-color-success-surface); color:#c7e57b; border:1px solid #53652d; border-radius:5px; font-size:12px; box-shadow:0 12px 30px rgba(0,0,0,.3); }.skeleton { height:110px; background:linear-gradient(90deg,var(--rf-color-surface-raised),var(--rf-color-surface-control),var(--rf-color-surface-raised)); background-size:200% 100%; animation:shimmer 1.35s infinite; border-radius:6px; border:1px solid var(--rf-color-border-subtle); }.skeleton.large { height:250px; }.skeleton.wide { grid-column:span 2; }
+.skeleton { height:110px; background:linear-gradient(90deg,var(--rf-color-surface-raised),var(--rf-color-surface-control),var(--rf-color-surface-raised)); background-size:200% 100%; animation:shimmer 1.35s infinite; border-radius:6px; border:1px solid var(--rf-color-border-subtle); }.skeleton.large { height:250px; }.skeleton.wide { grid-column:span 2; }
 @keyframes shimmer { 0% { background-position:200% 0; } 100% { background-position:-200% 0; } }
 .error-box { padding:30px; text-align:center; border:1px solid var(--rf-color-danger-border); background:#211718; border-radius:6px; }.error-box h3 { margin:0 0 7px; color:#ed9b8f; font:600 17px var(--app-font-serif); }.error-box p { margin:0 0 17px; color:#aa827e; font-size:12px; }
 .empty-box { padding:38px 20px; text-align:center; color:var(--rf-color-text-subtle); }.empty-box svg { margin:0 auto 10px; color:var(--app-text-muted); }.empty-box p { margin:0 0 14px; font-size:12px; }
@@ -274,7 +273,6 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 
 /* Sales report */
 .privacy-note { color:#8fb4b8; }
-.report-notice.error { border-color:var(--rf-color-danger-border); color:#efb0a8; background:#241819; }
 .brand-orders-chart { height:320px; }
 
 /* External media */
@@ -399,7 +397,6 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 .small-note { font-size:12px; }
 .visually-hidden-input { position:absolute; width:1px; height:1px; overflow:hidden; opacity:0; pointer-events:none; }
 .hint-text { color:var(--rf-color-text-muted); font-size:11px; }
-.form-error { margin:0; color:var(--rf-color-danger-text); font-size:13px; }
 .btn.danger { color:var(--rf-color-danger-text) !important; border-color:var(--rf-color-danger-border) !important; }
 .btn.danger:hover { background:#2a1b1c !important; }
 a.btn { text-decoration:none; }

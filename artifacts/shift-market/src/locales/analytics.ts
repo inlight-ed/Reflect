@@ -77,6 +77,8 @@ export const analytics: Catalog = {
   "action.defend.reason": ["Выручка упала на {trend}% — минус {lost} ₸ к прошлому периоду.", "Түсім {trend}%-ға төмендеді — өткен кезеңмен салыстырғанда минус {lost} ₸.", "Revenue fell {trend}%, down {lost} ₸ on the previous period."],
   "action.defend.next": ["Проверьте цены конкурентов на карточке и наличие товара.", "Карточкадағы бәсекелес бағаларын және тауардың бар-жоғын тексеріңіз.", "Check competitor prices on the card and availability."],
   "action.feedback.question": ["Сработало?", "Нәтиже берді ме?", "Did it work?"],
+  "action.feedback.saved": ["Ответ сохранён", "Жауап сақталды", "Answer saved"],
+  "action.feedback.error": ["Не удалось сохранить ответ. Повторите попытку.", "Жауапты сақтау мүмкін болмады. Қайталап көріңіз.", "Couldn't save the answer. Try again."],
   "verdict.WORKED": ["Сработало", "Нәтиже берді", "Worked"],
   "verdict.NOT_WORKED": ["Не сработало", "Нәтиже бермеді", "Didn’t work"],
   "verdict.TOO_EARLY": ["Ещё рано", "Әлі ерте", "Too early"],

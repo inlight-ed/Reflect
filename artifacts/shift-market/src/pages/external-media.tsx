@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Check, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { getGetExternalMediaQueryKey, useCreateExternalCampaign, useGetExternalMedia } from '@workspace/api-client-react';
 import { formatCurrency, formatDate, formatNumber, useI18n } from '@/lib/i18n';
 import { ConfidenceDisclosure, EmptyState, ErrorState, Hint, LoadingState, PageFrame, PageHead, SectionTitle, SummaryCard, demoSource, statusLabel } from '@/components/common';
 import { Link } from 'wouter';
 import { useSession } from '@/lib/session';
-import { Button, Dialog } from '@/components/ui';
+import { Button, Dialog, InlineStatus, useToast } from '@/components/ui';
 
 type CampaignForm = { name: string; channel: string; startDate: string; endDate: string; budget: string; objective: string };
 const emptyForm: CampaignForm = { name: '', channel: '', startDate: '', endDate: '', budget: '', objective: '' };
@@ -18,9 +18,9 @@ export default function ExternalMediaPage() {
   const query = useGetExternalMedia();
   const queryClient = useQueryClient();
   const createCampaign = useCreateExternalCampaign();
+  const toast = useToast();
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedId, setSelectedId] = useState('');
-  const [notice, setNotice] = useState('');
   const [form, setForm] = useState<CampaignForm>(emptyForm);
   const [formError, setFormError] = useState('');
   useEffect(() => {
@@ -39,8 +39,10 @@ export default function ExternalMediaPage() {
     if (form.endDate < form.startDate) { setFormError(t('Дата окончания не может быть раньше даты начала.')); return; }
     createCampaign.mutate({ data: { ...form, budget: Number(form.budget) } }, {
       onSuccess: (campaign) => {
-        setModalOpen(false); setForm(emptyForm); setFormError(''); setSelectedId(campaign.id); setNotice(t('Кампания добавлена в ленту медиа.'));
-        void queryClient.invalidateQueries({ queryKey: getGetExternalMediaQueryKey() }); window.setTimeout(() => setNotice(''), 3500);
+        // Only after the API has confirmed: the dialog that started it is gone, so the confirmation is a toast.
+        setModalOpen(false); setForm(emptyForm); setFormError(''); setSelectedId(campaign.id);
+        toast.success(t('Кампания добавлена в ленту медиа.'), { key: 'campaign-created', testId: 'status-campaign-created' });
+        void queryClient.invalidateQueries({ queryKey: getGetExternalMediaQueryKey() });
       },
       onError: () => setFormError(t('Не удалось добавить кампанию. Проверьте подключение и повторите попытку.')),
     });
@@ -69,7 +71,6 @@ export default function ExternalMediaPage() {
         </> : <EmptyState label="impact" message={t(selectedCampaign?.status === 'PLANNED' ? 'media.noImpact' : 'Для этой кампании разбор эффекта ещё не рассчитан. Он появится, когда накопятся данные о продажах до, во время и после кампании.')} />}
       </div>
       <CampaignModal open={modalOpen} form={form} setForm={setForm} error={formError} pending={createCampaign.isPending} onClose={closeModal} onSubmit={submitCampaign} />
-      {notice && <div className="toast-note" role="status" data-testid="status-campaign-created"><Check size={14} style={{ verticalAlign: 'middle', marginRight: 7 }} />{notice}</div>}
     </PageFrame>
   );
 }
@@ -99,7 +100,7 @@ function CampaignModal({ open, form, setForm, error, pending, onClose, onSubmit 
       <div className="grid grid-2"><div className="field"><label htmlFor="campaign-channel">{t('Канал')}</label><input id="campaign-channel" maxLength={60} value={form.channel} onChange={(event) => update('channel', event.target.value)} placeholder="Telegram" data-testid="input-campaign-channel" /></div><div className="field"><label htmlFor="campaign-objective">{t('Цель')}</label><input id="campaign-objective" maxLength={160} value={form.objective} onChange={(event) => update('objective', event.target.value)} placeholder={t('Захват спроса')} data-testid="input-campaign-objective" /></div></div>
       <div className="grid grid-2"><div className="field"><label htmlFor="campaign-start">{t('Дата начала')}</label><input id="campaign-start" type="date" value={form.startDate} onChange={(event) => update('startDate', event.target.value)} data-testid="input-campaign-start" /></div><div className="field"><label htmlFor="campaign-end">{t('Дата окончания')}</label><input id="campaign-end" type="date" min={form.startDate || undefined} value={form.endDate} onChange={(event) => update('endDate', event.target.value)} data-testid="input-campaign-end" /></div></div>
       <div className="field"><label htmlFor="campaign-budget">{t('Бюджет')}</label><input id="campaign-budget" type="number" inputMode="numeric" min="0" step="1000" value={form.budget} onChange={(event) => update('budget', event.target.value)} placeholder="0" data-testid="input-campaign-budget" /></div>
-      {error && <small role="alert" className="campaign-form-error" data-testid="error-campaign-form">{error}</small>}
+      <InlineStatus tone="error" compact testId="error-campaign-form">{error}</InlineStatus>
     </form>
   </Dialog>;
 }

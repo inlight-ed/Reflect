@@ -33,6 +33,7 @@ export const workspace: Catalog = {
   "workspace.invite.link": ["Ссылка-приглашение", "Шақыру сілтемесі", "Invitation link"],
   "workspace.invite.copy": ["Скопировать", "Көшіру", "Copy"],
   "workspace.invite.copied": ["Скопировано", "Көшірілді", "Copied"],
+  "workspace.invite.copyFailed": ["Не удалось скопировать. Выделите ссылку и скопируйте её вручную.", "Көшіру мүмкін болмады. Сілтемені белгілеп, қолмен көшіріңіз.", "Couldn't copy. Select the link and copy it by hand."],
   "workspace.invite.note": ["Отправьте ссылку сами. Она сработает один раз, срок действия — до {date}", "Сілтемені өзіңіз жіберіңіз. Ол бір рет жұмыс істейді, жарамдылық мерзімі: {date}", "Send the link yourself. It works once and is valid until {date}"],
   "workspace.viewer.banner": ["Вы наблюдатель в этом пространстве: можно смотреть, но не менять.", "Сіз осы кеңістікте бақылаушысыз: қарауға болады, өзгертуге болмайды.", "You are a viewer in this workspace: you can look but not change anything."],
   "workspace.error.INVALID_NAME": ["Проверьте название: от 1 до 80 символов, без повтора уже существующего.", "Атауды тексеріңіз: 1-ден 80 таңбаға дейін, бар атауды қайталамай.", "Check the name: 1 to 80 characters, not one that already exists."],

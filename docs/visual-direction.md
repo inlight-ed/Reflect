@@ -263,7 +263,7 @@ Existing UI component library includes:
 - `TextField`;
 - `Select`;
 - `Badge`;
-- `InlineNotice`;
+- `InlineStatus` (was `InlineNotice` until I-4) and `Toast`;
 - Data Trust components;
 - common page states (skeleton, error, block error, missing value, refreshing notice).
 

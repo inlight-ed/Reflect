@@ -308,6 +308,9 @@ test('seller: registers, imports a Kaspi export and marks a recommendation', asy
   await expect(firstAction).toContainText('Дозаказать');
   await firstAction.getByTestId('verdict-worked').click();
   await expect(firstAction.getByTestId('verdict-worked')).toHaveAttribute('aria-pressed', 'true');
+  // I-4: the confirmed answer is said inline, next to the buttons, politely.
+  await expect(firstAction.getByTestId('verdict-status')).toHaveText('Ответ сохранён');
+  await expect(firstAction.getByTestId('verdict-status')).toHaveAttribute('role', 'status');
   await expect(page.getByTestId('outcomes')).toContainText('Сработало');
 
   await page.getByTestId('period-7').click();
@@ -637,6 +640,10 @@ test('products: data gaps are listed by revenue and fixed in place from the prod
   await expect(page.getByTestId('product-economics')).toContainText('Крем для рук');
   await page.getByTestId('economics-logisticsCost').fill('500');
   await page.getByTestId('economics-save').click();
+  // I-4: "Saved" is an inline status next to the button, not a toast.
+  await expect(page.getByTestId('economics-status')).toHaveText('Сохранено, цифры пересчитаны.');
+  await expect(page.getByTestId('economics-status')).toHaveAttribute('role', 'status');
+  await expect(page.getByTestId('toast-region')).toBeEmpty();
   await expect(page.getByTestId('data-issue-NO_LOGISTICS')).toHaveCount(0);
   await expect(page.getByTestId('economics-net')).not.toContainText('не указано');
 });
@@ -728,6 +735,12 @@ test('agency: one sign-in, an agency next to the shop, and a viewer invited by l
   await page.getByTestId('invite-create').click();
   const link = await page.getByTestId('invite-url').inputValue();
   expect(link).toMatch(/\/invite\//);
+  // I-4: copying says so inline next to the button; the button keeps its own label.
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.getByTestId('invite-copy').click();
+  await expect(page.getByTestId('invite-copy-status')).toHaveText('Скопировано');
+  await expect(page.getByTestId('invite-copy-status')).toHaveAttribute('role', 'status');
+  await expect(page.getByTestId('invite-copy')).toHaveText('Скопировать');
 
   // A colleague opens the link, creates an account and comes back to accept it.
   const context = await browser.newContext();
@@ -1392,13 +1405,19 @@ test('dialog: the campaign form validates, submits once, keeps errors inside and
   const dialog = page.getByTestId('dialog-campaign');
   const error = dialog.getByRole('alert');
 
-  // Cancel and × close without saving.
+  const toasts = page.getByTestId('toast-region');
+  // The toast live region is there before any message.
+  await expect(toasts).toHaveAttribute('role', 'status');
+  await expect(toasts).toBeEmpty();
+
+  // Cancel and × close without saving, and without a toast.
   await add.click();
   await page.getByTestId('button-cancel-campaign').click();
   await expect(dialog).toBeHidden();
   await add.click();
   await page.getByTestId('button-close-campaign-modal').click();
   await expect(dialog).toBeHidden();
+  await expect(toasts).toBeEmpty();
 
   await add.click();
   for (const label of ['Название кампании', 'Канал', 'Цель', 'Дата начала', 'Дата окончания', 'Бюджет']) {
@@ -1421,6 +1440,7 @@ test('dialog: the campaign form validates, submits once, keeps errors inside and
   await page.getByTestId('input-campaign-end').evaluate((input) => input.removeAttribute('min'));
   await page.getByTestId('button-submit-campaign').click();
   await expect(error).toHaveText('Дата окончания не может быть раньше даты начала.');
+  await expect(toasts).toBeEmpty();
   await page.getByTestId('input-campaign-end').fill('2026-09-20');
 
   // A failed request keeps the dialog and the form, and says so inside the dialog.
@@ -1434,6 +1454,8 @@ test('dialog: the campaign form validates, submits once, keeps errors inside and
   await expect(dialog).toBeVisible();
   await expect(page.getByTestId('input-campaign-name')).toHaveValue(name);
   expect(requests).toBe(1);
+  // An error is never a toast.
+  await expect(toasts).toBeEmpty();
   await page.unroute('**/api/shift-market/external-media/campaigns');
 
   // While saving: one request only, and neither Escape nor the backdrop closes the dialog.
@@ -1457,16 +1479,105 @@ test('dialog: the campaign form validates, submits once, keeps errors inside and
   await page.keyboard.press('Escape');
   await page.mouse.click(4, 4);
   await expect(dialog).toBeVisible();
+  // Nothing is confirmed before the API answers.
+  await expect(toasts).toBeEmpty();
   release();
 
   await expect(dialog).toBeHidden();
   expect(requests).toBe(1);
+  // I-4: the dialog that caused it is gone, so the confirmation is the one shared toast, once.
   await expect(page.getByTestId('status-campaign-created')).toHaveText('Кампания добавлена в ленту медиа.');
+  await expect(toasts.getByTestId('status-campaign-created')).toHaveCount(1);
   const row = page.locator('tr', { hasText: name });
   await expect(row).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('heading', { name: new RegExp(`Разбор эффекта / ${name}`) })).toBeVisible();
   await expect(add).toBeFocused();
   expect(await bodyOverflow(page)).toBe('');
+});
+
+// Shared Toast and Inline Status (I-4).
+async function addCampaign(page: Page, name: string) {
+  await page.getByTestId('button-add-campaign').click();
+  await page.getByTestId('input-campaign-name').fill(name);
+  await page.getByTestId('input-campaign-channel').fill('Telegram');
+  await page.getByTestId('input-campaign-objective').fill('Захват спроса');
+  await page.getByTestId('input-campaign-start').fill('2026-09-10');
+  await page.getByTestId('input-campaign-end').fill('2026-09-20');
+  await page.getByTestId('input-campaign-budget').fill('150000');
+  await page.getByTestId('button-submit-campaign').click();
+  await expect(page.getByTestId('dialog-campaign')).toBeHidden();
+}
+
+test('toast: hides itself after about 4 s, closes by hand and by keyboard, never takes focus', async ({ page }) => {
+  await openCampaignPage(page, 'toast');
+  const toast = page.getByTestId('status-campaign-created');
+
+  await addCampaign(page, `Тост ${Date.now()}`);
+  await expect(toast).toBeVisible();
+  await expect(page.getByTestId('button-add-campaign')).toBeFocused();
+  await page.waitForTimeout(3_000);
+  await expect(toast).toBeVisible();
+  await expect(toast).toBeHidden({ timeout: 2_500 });
+  await expect(page.getByTestId('toast-region')).toBeEmpty();
+
+  // Closed by hand with the pointer.
+  await addCampaign(page, `Тост 2 ${Date.now()}`);
+  await toast.getByRole('button', { name: 'Закрыть уведомление' }).click();
+  await expect(toast).toBeHidden();
+
+  // And from the keyboard: Tab reaches the close button; Enter closes.
+  await addCampaign(page, `Тост 3 ${Date.now()}`);
+  const close = toast.getByRole('button', { name: 'Закрыть уведомление' });
+  await close.focus();
+  await expect(close).toBeFocused();
+  // While focus is inside, the toast waits.
+  await page.waitForTimeout(4_500);
+  await expect(toast).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(toast).toBeHidden();
+});
+
+test('toast: sits above the phone bottom bar, at the bottom right on a desktop, and does not move with reduced motion', async ({ page }) => {
+  await openCampaignPage(page, 'toast-layout');
+  const toast = page.getByTestId('status-campaign-created');
+  for (const [width, height] of [[375, 667], [768, 1024], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    await addCampaign(page, `Тост ${width} ${Date.now()}`);
+    const box = (await toast.boundingBox())!;
+    expect(box.x, `${width}: inside the screen`).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, `${width}: inside the screen`).toBeLessThanOrEqual(width);
+    expect(box.y + box.height, `${width}: inside the screen`).toBeLessThanOrEqual(height);
+    const nav = page.locator('.rf-bottom-nav');
+    if (await nav.isVisible()) {
+      const bar = (await nav.boundingBox())!;
+      expect(box.y + box.height, `${width}: above the bottom bar`).toBeLessThanOrEqual(bar.y);
+    } else {
+      expect(box.x + box.width, `${width}: at the right`).toBeGreaterThan(width - 60);
+    }
+    await toast.getByRole('button', { name: 'Закрыть уведомление' }).click();
+    await expect(toast).toBeHidden();
+  }
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await addCampaign(page, `Тост без движения ${Date.now()}`);
+  expect(await toast.evaluate((element) => getComputedStyle(element).animationName)).toBe('none');
+});
+
+test('inline status: a failed sales file is an inline alert that stays, never a toast', async ({ page }) => {
+  await page.goto('/overview');
+  await expect(page.getByTestId('sales-dashboard')).toBeVisible();
+  const status = page.getByTestId('status-sales-report');
+  await expect(status).toHaveCount(0);
+  const dir = mkdtempSync(join(tmpdir(), 'reflect-sales-'));
+  const broken = join(dir, 'broken.csv');
+  writeFileSync(broken, 'это не отчёт\n');
+  await page.getByTestId('input-sales-report').setInputFiles(broken);
+  await expect(status).toHaveAttribute('role', 'alert');
+  await expect(status).toHaveClass(/rf-status--error/);
+  // It does not hide on a timer and no toast stands in for it.
+  await page.waitForTimeout(4_500);
+  await expect(status).toBeVisible();
+  await expect(page.getByTestId('toast-region')).toBeEmpty();
 });
 
 test('dialog: fits a phone and a desktop, scrolls its body and keeps the actions in view', async ({ page }) => {

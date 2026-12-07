@@ -4,6 +4,7 @@ import { Link, useLocation, useRoute } from 'wouter';
 import { getGetInviteQueryKey, useAcceptInvite, useGetInvite } from '@workspace/api-client-react';
 import { fill, useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
+import { InlineStatus } from '@/components/ui';
 
 /**
  * An invitation link. Anyone can see which workspace it opens; joining needs an account, and the
@@ -37,7 +38,7 @@ export default function InvitePage() {
       <div className="card auth-card" data-testid="invite-card">
         <h1>{t('invite.title')}</h1>
         {preview.isLoading || loading ? <p className="hint-text">{t('auth.pending')}</p>
-          : preview.isError || !preview.data || failed ? <p className="form-error" role="alert" data-testid="invite-invalid">{t('invite.invalid')}</p>
+          : preview.isError || !preview.data || failed ? <InlineStatus tone="error" testId="invite-invalid">{t('invite.invalid')}</InlineStatus>
           : <>
             <p data-testid="invite-text">{fill(t('invite.body'), { name: preview.data.name, kind: t(`workspace.kind.${preview.data.kind}`).toLowerCase(), role: t(`workspace.role.${preview.data.role}`).toLowerCase() })}</p>
             <p className="hint-text">{t(`workspace.role.${preview.data.role}.help`)}</p>

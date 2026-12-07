@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 // The test runner compiles JSX with the classic transform (Vite does the app build), which expects a global React.
 (globalThis as { React?: typeof React }).React = React;
-const { Badge, Button, Card, Dialog, IconButton, InlineNotice, Select, SkeletonMetric, SkeletonText, TextField, fieldIds } = await import('../components/ui');
+const { Badge, Button, Card, Dialog, IconButton, InlineStatus, Select, SkeletonMetric, SkeletonText, TextField, fieldIds } = await import('../components/ui');
 const h = React.createElement;
 
 const html = (node: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(node);
@@ -98,16 +98,53 @@ describe('Badge', () => {
   });
 });
 
-describe('InlineNotice', () => {
-  it('interrupts for danger and stays polite otherwise', () => {
-    assert.equal(attr(html(h(InlineNotice, { tone: 'danger' }, 'Ошибка')), 'div', 'role'), 'alert');
-    assert.equal(attr(html(h(InlineNotice, { tone: 'info' }, 'Пояснение')), 'div', 'role'), 'status');
-    assert.equal(attr(html(h(InlineNotice, { tone: 'warning', announce: 'none' }, 'Всегда на месте')), 'div', 'role'), undefined);
+describe('InlineStatus', () => {
+  const role = (markup: string) => attr(markup, 'div', 'role');
+
+  it('interrupts only for an error; success, info and warning stay polite', () => {
+    assert.equal(role(html(h(InlineStatus, { tone: 'error' }, 'Ошибка'))), 'alert');
+    assert.equal(role(html(h(InlineStatus, { tone: 'success' }, 'Сохранено'))), 'status');
+    assert.equal(role(html(h(InlineStatus, { tone: 'info' }, 'Пояснение'))), 'status');
+    assert.equal(role(html(h(InlineStatus, { tone: 'warning' }, 'Данные устарели'))), 'status');
+    assert.equal(role(html(h(InlineStatus, { tone: 'warning', announce: 'alert' }, 'Срочно'))), 'alert');
+    assert.equal(role(html(h(InlineStatus, { tone: 'warning', announce: 'none' }, 'Всегда на месте'))), undefined);
+  });
+
+  it('defaults to info, and every tone has its own class and a decorative icon', () => {
+    assert.match(html(h(InlineStatus, null, 'x')), /rf-status--info/);
+    for (const tone of ['success', 'error', 'warning', 'info'] as const) {
+      const markup = html(h(InlineStatus, { tone }, 'x'));
+      assert.match(markup, new RegExp(`class="rf-status rf-status--${tone}"`));
+      assert.match(markup, /<svg[^>]*aria-hidden="true"/);
+    }
   });
 
   it('shows the title, the text and the action', () => {
-    const markup = html(h(InlineNotice, { tone: 'warning', title: 'Данные устарели', action: h(Button, { size: 'sm' }, 'Обновить') }, 'Последняя синхронизация вчера'));
+    const markup = html(h(InlineStatus, { tone: 'warning', title: 'Данные устарели', action: h(Button, { size: 'sm' }, 'Обновить') }, 'Последняя синхронизация вчера'));
     assert.match(markup, /Данные устарели.*Последняя синхронизация вчера.*Обновить/);
+  });
+
+  it('renders nothing when there is no message, so it leaves the DOM with its state', () => {
+    assert.equal(html(h(InlineStatus, { tone: 'error' }, '')), '');
+    assert.equal(html(h(InlineStatus, { tone: 'success' }, null)), '');
+    assert.equal(html(h(InlineStatus, { tone: 'success' }, false)), '');
+    assert.equal(html(h(InlineStatus, { tone: 'error' })), '');
+  });
+
+  it('keeps a long message whole, has no timer of its own and carries id, test id and the compact look', () => {
+    const long = 'Очень длинное сообщение об ошибке '.repeat(20).trim();
+    const markup = html(h(InlineStatus, { tone: 'error', compact: true, id: 'secret-error', testId: 'error-connection' }, long));
+    assert.ok(markup.includes(long));
+    assert.equal(attr(markup, 'div', 'id'), 'secret-error');
+    assert.equal(attr(markup, 'div', 'data-testid'), 'error-connection');
+    assert.match(markup, /rf-status--compact/);
+  });
+
+  it('shows the new text when its state changes (a plain function of its props)', () => {
+    assert.match(html(h(InlineStatus, { tone: 'success' }, 'Отчёт загружен')), /Отчёт загружен/);
+    const next = html(h(InlineStatus, { tone: 'info' }, 'Отчёт удалён'));
+    assert.match(next, /Отчёт удалён/);
+    assert.doesNotMatch(next, /загружен/);
   });
 });
 

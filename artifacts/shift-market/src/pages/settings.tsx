@@ -9,6 +9,7 @@ import { useSession } from '@/lib/session';
 import { EmptyState, ErrorState, LoadingState, PageFrame, PageHead, SectionTitle, demoSource, statusLabel, useText, BlockError } from '@/components/common';
 import { TeamSection } from '@/components/workspace';
 import { HoldButton } from '@/components/motion';
+import { InlineStatus } from '@/components/ui';
 
 const needsUrl = (kind: ConnectionKind) => kind === 'REDSTAT_MCP' || kind === 'CUSTOM_MCP';
 const canSync = (kind: ConnectionKind) => kind === 'KASPI_API' || kind === 'MOYSKLAD';
@@ -53,7 +54,7 @@ function ConnectionCard({ connection }: { connection: Connection }) {
       <form className="connection-form" onSubmit={(event) => { event.preventDefault(); submit(); }}>
         {needsUrl(kind) && <div className="field"><label htmlFor={`url-${kind}`}>{t('conn.url')}</label><input id={`url-${kind}`} type="url" inputMode="url" placeholder="https://" value={url} maxLength={500} onChange={(event) => setUrl(event.target.value)} {...invalid} data-testid={`input-url-${kind.toLowerCase()}`} /></div>}
         <div className="field"><label htmlFor={`secret-${kind}`}>{t('conn.secret')}</label><input id={`secret-${kind}`} type="password" autoComplete="off" value={secret} maxLength={4096} onChange={(event) => setSecret(event.target.value)} placeholder={connection.secretHint ?? ''} {...invalid} aria-describedby={[connection.secretHint ? hintId : '', error ? errorId : ''].filter(Boolean).join(' ') || undefined} data-testid={`input-secret-${kind.toLowerCase()}`} />{connection.secretHint && <small className="hint-text" id={hintId} data-testid={`hint-secret-${kind.toLowerCase()}`}>{text('conn.secret.saved', { hint: connection.secretHint })}</small>}</div>
-        {error && <p className="form-error" id={errorId} role="alert" data-testid={`error-connection-${kind.toLowerCase()}`}>{error}</p>}
+        <InlineStatus tone="error" compact id={errorId} testId={`error-connection-${kind.toLowerCase()}`}>{error}</InlineStatus>
         <div className="connection-actions">
           <button type="submit" className={showSync ? 'btn secondary' : 'btn'} disabled={busy} data-testid={`button-save-${kind.toLowerCase()}`}>{save.isPending ? t('conn.saving') : t('conn.save')}</button>
           {showSync && <button type="button" className="btn" disabled={busy} onClick={() => sync.mutate({ kind }, { onSuccess: () => void queryClient.invalidateQueries({ queryKey: getGetIntegrationsQueryKey() }) })} data-testid={`button-sync-${kind.toLowerCase()}`}><RefreshCw size={14} className={syncing ? 'spin' : undefined} /> {syncing || sync.isPending ? t('conn.syncing') : t('conn.sync')}</button>}

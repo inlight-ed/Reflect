@@ -5,6 +5,7 @@ import { ApiError, useLoginAccount, useRegisterAccount } from '@workspace/api-cl
 import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { nextPath } from '@/lib/next-path';
+import { InlineStatus } from '@/components/ui';
 
 function errorMessage(error: unknown, t: (key: string) => string) {
   if (error instanceof ApiError) {
@@ -51,7 +52,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         <div className="field"><label htmlFor="auth-email">{t('auth.email')}</label><input id="auth-email" type="email" required value={email} autoComplete="email" inputMode="email" onChange={(event) => setEmail(event.target.value)} data-testid="input-email" /></div>
         <div className="field"><label htmlFor="auth-password">{t('auth.password')}</label><input id="auth-password" type="password" required minLength={isRegister ? 8 : 1} value={password} autoComplete={isRegister ? 'new-password' : 'current-password'} onChange={(event) => setPassword(event.target.value)} aria-describedby={isRegister ? 'password-hint' : undefined} data-testid="input-password" />{isRegister && <small id="password-hint" className="hint-text">{t('auth.password.hint')}</small>}</div>
         {!isRegister && <Link href="/forgot-password" className="auth-forgot" data-testid="link-forgot-password">{t('auth.forgot')}</Link>}
-        {error && <p className="form-error" role="alert" data-testid="auth-error">{error}</p>}
+        <InlineStatus tone="error" testId="auth-error">{error}</InlineStatus>
         <button type="submit" className="btn auth-submit" disabled={pending || !email || !password} data-testid="button-auth-submit">{pending ? t('auth.pending') : t(isRegister ? 'auth.submit.register' : 'auth.submit.login')}</button>
         <Link href={`${isRegister ? '/login' : '/register'}${window.location.search}`} className="auth-switch">{t(isRegister ? 'auth.switch.toLogin' : 'auth.switch.toRegister')}</Link>
       </form>

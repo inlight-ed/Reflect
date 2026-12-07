@@ -16,7 +16,7 @@ Status keys: **OK** works and is consistent · **Gap** works, but is inconsisten
 | 6 | Drawer | Mobile menu | OK | Uses the shared `useFocusTrap` (I-2, done) |
 | 7 | Popovers | Term hints, workspace switcher | OK | Rule recorded |
 | 8 | Confirming destructive actions | Settings, team | OK | D-I1 decided: hold to confirm stays; visible hint added (I-3) |
-| 9 | Feedback after an action | 6 places, 4 different ways | Gap | Shared inline status and one toast (I-4) |
+| 9 | Feedback after an action | 6 places | OK | Shared `InlineStatus` and one `Toast` (I-4, done) |
 | 10 | Keyboard and focus | Everywhere | OK, two gaps | Visible focus on the "Needs attention" row link; the External media campaign row (I-6) |
 | 11 | Remembering choices | Language, period, demo, sales file, selections | OK | Rule below; I-5 done |
 | 12 | Native form controls | 7 raw `<select>`, raw inputs in 10 screens | Gap | Phase 8, screen by screen (the shell language and comparison pickers are done in I-1) |
@@ -105,20 +105,34 @@ The mobile menu (`components/shell.tsx`) traps focus, closes on Escape, returns 
 
 ## 9. Feedback after an action
 
-| Where | After | How now |
+- **Before I-4.** Six places, four different ways:
+
+| Where | After | How before I-4 |
 |---|---|---|
-| External media | campaign added | fixed toast at the bottom right, hides itself |
+| External media | campaign added | fixed toast at the bottom right (`.toast-note`, own colours), hid itself after 3.5 s on an uncleared timer |
 | Product economics | costs saved | inline "Saved" text next to the button |
-| Team | invitation link copied | button icon and text change to "Copied" |
-| Overview, sales file | file loaded or removed | paragraph above the chart |
-| Action cards | verdict sent | button state changes |
-| All forms | error | inline `role="alert"` text |
+| Team | invitation link copied | button icon and text changed to "Copied"; a failed copy said nothing |
+| Overview, sales file | file loaded, removed or failed | paragraph above the chart, `role="status"` even for the error |
+| Action cards | verdict sent | button state changes; a failed save quietly undid the choice |
+| All forms | error | inline `role="alert"` text (`.form-error`, `.campaign-form-error`, `.report-notice.error`, plain `.negative`) |
+
+- **Done (I-4).** One inline component and one toast (`components/ui`, API in `ui-components.md`):
+
+| Where | After | Now |
+|---|---|---|
+| External media | campaign added | `Toast` success, only after the API confirms and the dialog has closed; key `campaign-created`, so one operation gives one toast. Validation and request errors stay inside the dialog as `InlineStatus` error; Cancel, × and a pending save give no toast |
+| Product economics | costs saved / not saved | `InlineStatus` compact next to Save: success (`status`) or error (`alert`); a new save clears the last result first |
+| Team | link copied / not copied | `InlineStatus` compact next to Copy: "Copied" (`status`), or an error asking to copy by hand (`alert`, new text); the button keeps its label |
+| Overview, sales file | file loaded / removed / failed | `InlineStatus` above the chart: success, info, or error (`alert`); a new upload clears the last result first |
+| Action cards | verdict sent / not sent | the pressed button still shows the answer; after the API confirms, "Answer saved" (`status`), after a failure an error (`alert`, new text) next to the buttons |
+| Forms | error | `InlineStatus` error (`role="alert"`): sign-in and sign-up, password reset, invitation link, connections in Settings (still tied to the field with `aria-describedby`), onboarding token, workspace create and team, media plan create, data import, campaign dialog |
 
 - **Rule.**
-  - **Default:** an inline status next to the control that caused it (`role="status"`, success tone), which stays until the next change.
-  - **Toast:** only when that control is gone, for example a dialog that closed after saving. One shared `Toast`, `role="status"`, hiding itself after about 4 s, never for errors.
-  - **Errors:** always inline, next to what failed, with `role="alert"`; never only in a toast.
-- **Fix.** I-4 adds the shared inline status and `Toast` and moves the six places onto them. The External media toast is the one legitimate toast today.
+  - **Default:** an `InlineStatus` next to the control that caused it (`role="status"`, success tone), which stays until the next change. It never hides on a timer.
+  - **Toast:** only when that control is gone, for example a dialog that closed after saving, and only after the success is confirmed. One shared `Toast`, `role="status"`, hiding itself after about 4 s; it has no error tone.
+  - **Errors:** always inline, next to what failed, with `role="alert"`; never only in a toast. A field's own message (e.g. the error under a cell in a table) counts as inline.
+  - **Current state** (connection status, data notes) is an inline `info` or `warning`, not a success.
+- **Left as they are (follow-ups).** Load failures keep their shared `ErrorState` / `BlockError` (already built on the inline component). The per-row messages in tables (a media plan fact, a file in the Data import list) and the assistant's error bubble stay as the field's or message's own text.
 
 ## 10. Keyboard and focus
 
@@ -168,7 +182,7 @@ One PR each. None changes the API, the data or the calculations.
 | I-1 | Language and comparison pickers use the shared `Select` — done | — |
 | I-2 | Shared `Dialog` (focus trap, focus return, scroll lock); the campaign modal moves to it — done | — |
 | I-3 | Hold-to-confirm: visible "Hold" after a short press; the button keeps its width while held; D-I1 recorded in C01 | D-I1 |
-| I-4 | Shared inline status and `Toast`; the six feedback places move to them | I-2 |
+| I-4 | Shared inline status and `Toast`; the six feedback places move to them — done | I-2 |
 | I-5 | Content keeps the picked product in the URL — done | — |
 | I-6 | Visible focus on the "Needs attention" row link; the External media campaign row uses a button | — |
 

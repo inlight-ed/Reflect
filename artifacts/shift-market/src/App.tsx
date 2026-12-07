@@ -5,7 +5,8 @@ import type { ReactNode } from 'react';
 import { ErrorBoundary, type ErrorFallbackProps } from '@/components/error-boundary';
 import { ErrorState, LoadingState } from '@/components/common';
 import { Shell } from '@/components/shell';
-import { I18nProvider } from '@/lib/i18n';
+import { I18nProvider, useI18n } from '@/lib/i18n';
+import { ToastProvider } from '@/components/ui';
 import { PeriodProvider } from '@/lib/period';
 import { SessionProvider, useSession } from '@/lib/session';
 import { nextPath } from '@/lib/next-path';
@@ -87,8 +88,14 @@ function Router() {
   </Switch></Suspense>;
 }
 
+/** The one toast region of the app, with its close button named in the current language. */
+function Toasts({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
+  return <ToastProvider closeLabel={t('toast.close')}>{children}</ToastProvider>;
+}
+
 function App() {
-  return <QueryClientProvider client={queryClient}><I18nProvider><SessionProvider><PeriodProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><Router /></WouterRouter></PeriodProvider></SessionProvider></I18nProvider></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><I18nProvider><Toasts><SessionProvider><PeriodProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><Router /></WouterRouter></PeriodProvider></SessionProvider></Toasts></I18nProvider></QueryClientProvider>;
 }
 
 export default App;

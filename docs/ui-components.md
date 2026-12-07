@@ -3,7 +3,7 @@
 Код: `artifacts/shift-market/src/components/ui/`, стили: `src/styles/ui.css` (классы `rf-*`, значения только из `styles/tokens.css`).
 
 ```tsx
-import { Button, IconButton, TextField, Select, Badge, Card, InlineNotice, Dialog, SkeletonText, SkeletonCard, SkeletonMetric } from '@/components/ui';
+import { Button, IconButton, TextField, Select, Badge, Card, InlineStatus, Dialog, ToastProvider, useToast, SkeletonText, SkeletonCard, SkeletonMetric } from '@/components/ui';
 ```
 
 Компоненты зависят только от React, lucide-react и `cn` из `@/lib/utils`. Импортировать `@/components/common` или страницы из них нельзя, иначе появятся циклы.
@@ -16,7 +16,8 @@ import { Button, IconButton, TextField, Select, Badge, Card, InlineNotice, Dialo
 | `Select` | выбор из списка | Нативный `<select>` (на телефоне системный выбор). `options`, необязательный `placeholder` с пустым значением. `size="sm"` — компактный 32 px для панелей и оболочки (как `Button size="sm"`). `hideLabel` — подпись только для экранного диктора, когда назначение видно из контекста; подпись при этом обязательна. |
 | `Badge` | короткий статус | `tone`: `neutral`, `success`, `warning`, `danger`, `info`. Текст обязателен, цвет и точка декоративные. `description` — пояснение для скринридера и подсказки. |
 | `Card` | поверхность для группы | `padding` обязателен: `"default"` для содержимого, `"none"` для таблицы или списка во всю ширину. Без него код не компилируется. `as="section"`, если внутри свой заголовок. |
-| `InlineNotice` | сообщение внутри страницы | `tone` со своей иконкой, `title`, одно `action`. Объявление: `danger` — `alert`, остальные — `status`. `announce="none"` для сообщений, которые есть с первой отрисовки. |
+| `InlineStatus` | обратная связь внутри страницы: подтверждённый успех, ошибка, предупреждение, текущее состояние | `tone`: `success`, `error`, `warning`, `info` (по умолчанию), у каждого своя иконка и цвет из `--rf-color-*`. `title`, одно `action` — только если случаю оно нужно. `compact` — иконка и текст без рамки, рядом с кнопкой в ряду контролов. `id` — для `aria-describedby` поля. Объявление: `error` — `alert`, остальные — `status`; `announce="none"` для сообщений, которые есть с первой отрисовки, `announce="alert"` для срочного предупреждения. Без текста ничего не рисует, поэтому уходит из DOM вместе со своим состоянием. Таймера нет: держится до следующей смены состояния. Длинный текст переносится. Заменил `InlineNotice` (I-4); второго inline-компонента нет. |
+| `Toast` | короткое подтверждение, когда контрол, вызвавший действие, исчез (диалог закрылся после сохранения) | `ToastProvider` один раз в корне приложения (`App.tsx`, `closeLabel` — переведённое «Закрыть уведомление»). В коде: `const toast = useToast(); toast.success(t('…'), { key, duration, testId })`, ещё `info`, `warning`, `dismiss(id)`. **Тона `error` нет**: ошибки — только `InlineStatus`. Скрывается примерно через 4 с (`duration: null` — висит до закрытия), пауза пока курсор или фокус внутри, крестик с переведённым именем, работает с клавиатуры. Тот же `key` заменяет тост на экране, а не добавляет второй; на экране не больше трёх. Живая область `role="status"` есть в DOM до первого сообщения; тост никогда не забирает фокус. Справа внизу, на телефоне — во всю ширину над нижней навигацией. Без анимации при reduced motion. Состояние в React (`useReducer` в провайдере), без глобальных переменных и шины событий; таймеры очищаются при закрытии и размонтировании. |
 | `Dialog` | короткая задача, которая прерывает экран (форма) | Управляемый: `open` и `onClose` (Escape, клик по подложке, ×). `title` обязателен (`aria-labelledby`), `description` — `aria-describedby`. `closeLabel` — переведённое имя кнопки ×; без него кнопки нет. `children` — содержимое, прокручивается внутри; `actions` — кнопки внизу справа: вторичная первой, главная последней. `pending` — Escape и подложка не закрывают, `aria-busy`. `initialFocus` — что получает фокус первым (по умолчанию первый контрол содержимого). Фокус, возврат фокуса и блокировка прокрутки — из `useFocusTrap`, правила — в `interaction-patterns.md`, раздел 5. Кнопка отправки формы в `actions` связывается с формой через `form={id}`. Опасные действия подтверждаются `HoldButton`, а не диалогом (D-I1). |
 | `SkeletonText` / `SkeletonCard` / `SkeletonMetric` | пока данные грузятся | Скрыты от скринридера. Сам загружающийся блок помечается `aria-busy="true"`. |
 
@@ -34,11 +35,14 @@ import { Button, IconButton, TextField, Select, Badge, Card, InlineNotice, Dialo
 | `.status-tag.tag-*` | `Badge` (подписи решений и источников — в PR со статусами; `.source-pill` удалён в C01 PR5) |
 | `.card` (без внутренних отступов) | `Card padding="none"` |
 | `.card.card-pad` (отступ 20 px) | `Card padding="default"` (отступ 24 px, на мобильном 16 px) |
-| `.report-notice`, `.assumption-note`, `.advertising-note`, `.form-error` | `InlineNotice` |
+| `.report-notice`, `.assumption-note`, `.advertising-note`, `.form-error` | `InlineStatus` (`.report-notice` и `.form-error` удалены в I-4) |
+| `.toast-note` | `Toast` (удалён в I-4) |
 | `.skeleton` в `LoadingState` | `Skeleton*` |
 
 **Карточки при переносе.** `padding` у `Card` обязателен, поэтому плотность всегда выбирается явно: `.card` без `.card-pad` — это `padding="none"`, с ним — `padding="default"`. Даже при правильном варианте вид немного меняется: отступ 20 → 24 px, радиус 6 → 12 px, рамка `#252b35` → `border-strong`. Это плановое изменение, его сверяют скриншотами экрана.
 
 `useFocusTrap` (`components/ui/use-focus-trap.ts`) — общий модальный фокус для `Dialog` и мобильного меню: фокус внутрь, Tab по кругу, Escape, возврат фокуса к открывшему элементу, блокировка прокрутки страницы со счётчиком открытых слоёв. Новые слои с фокусом используют его, а не свой код.
+
+Правило выбора между `InlineStatus` и `Toast` — в `interaction-patterns.md`, раздел 9.
 
 Уже есть и не дублируются: `ProgressBar` и `HoldButton` в `components/motion.tsx`, подсказка `Hint` в `components/common.tsx`.

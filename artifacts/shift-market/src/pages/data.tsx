@@ -7,7 +7,7 @@ import { buildRows, FIELDS, missingRequired, readFile, remap, type Dataset, type
 import { useSession } from '@/lib/session';
 import { downloadTemplate } from '@/lib/template';
 import { BlockError, EmptyState, PageFrame, PageHead, SectionTitle, useText } from '@/components/common';
-import { SkeletonMetric } from '@/components/ui';
+import { InlineStatus, SkeletonMetric } from '@/components/ui';
 import { useShownError } from '@/lib/query-state';
 import { ProgressBar } from '@/components/motion';
 
@@ -107,7 +107,7 @@ export default function DataPage() {
         <input ref={input} type="file" multiple accept=".csv,.xlsx,.xls,.txt" className="visually-hidden-input" onChange={(event) => { if (event.target.files) void addFiles(event.target.files); event.currentTarget.value = ''; }} data-testid="input-data-file" />
         <p className="dropzone-hint">{t('data.template.hint')}</p>
       </div>
-      {error && <div className="report-notice error" role="alert">{error}</div>}
+      <InlineStatus tone="error" className="import-error">{error}</InlineStatus>
       {reading.map((entry) => <div className="card card-pad import-reading" role="status" key={entry.id} data-testid="import-reading"><Loader2 size={16} className="spin" aria-hidden /><span>{text('data.reading', { name: entry.name })}</span></div>)}
 
       {items.filter((item) => item.state === 'ready' && item.candidate.dataset && !missingRequired(item.candidate).length).length > 1 && (

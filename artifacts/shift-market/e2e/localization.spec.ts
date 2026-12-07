@@ -1174,6 +1174,44 @@ test('colour: a seller\'s own source and a connected integration are neutral, no
   await expect(status).not.toHaveCSS('color', success);
 });
 
+// I-1: the comparison and language pickers are the shared Select. Same values, same storage, a proper name.
+test('shared Select: comparison is named, works from the keyboard, persists and is the same on every screen', async ({ page }) => {
+  test.skip(!process.env.FAKE_KASPI, 'needs the fake Kaspi API (FAKE_KASPI=1, see e2e/fake-kaspi.mjs)');
+  await page.goto('/register');
+  await page.getByTestId('input-email').fill(`compare-${Date.now()}@example.kz`);
+  await page.getByTestId('input-password').fill('password-123');
+  await page.getByTestId('button-auth-submit').click();
+  await page.getByTestId('input-onboarding-kaspi_api').fill('test-kaspi-token');
+  await page.getByTestId('onboarding-connect-kaspi_api').getByRole('button').click();
+  await expect(page.getByTestId('revenue-chart')).toBeVisible({ timeout: 30_000 });
+
+  const compare = page.getByRole('combobox', { name: 'Сравнение' });
+  await expect(compare).toHaveValue('previous');
+  await expect(compare.locator('option')).toHaveText(['к прошлому периоду', 'к прошлому году']);
+  await compare.focus();
+  await expect(compare).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(compare).toHaveValue('year');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('reflect-period') ?? '{}').compare)).toBe('year');
+
+  await page.reload();
+  await expect(page.getByTestId('select-compare')).toHaveValue('year');
+  for (const route of ['/products', '/attention', '/advertising']) {
+    await page.goto(route);
+    await expect(page.getByTestId('select-compare'), route).toHaveValue('year');
+  }
+
+  // The language picker in the sidebar keeps its visible label; on a phone the top bar one is named for screen readers.
+  await expect(page.getByRole('combobox', { name: 'Язык' })).toHaveValue('ru');
+  await page.setViewportSize({ width: 375, height: 812 });
+  const mobile = page.getByRole('combobox', { name: 'Язык интерфейса' });
+  await expect(mobile).toBeVisible();
+  await mobile.selectOption('kk');
+  await expect(page.getByRole('combobox', { name: 'Салыстыру' })).toHaveValue('year');
+  await page.reload();
+  await expect(page.getByTestId('select-language-mobile')).toHaveValue('kk');
+});
+
 // Destructive actions are confirmed by holding the button. A short press does nothing, but says to hold:
 // on a phone there is no tooltip to explain it.
 test('hold to confirm: a short press shows "Hold" and does nothing', async ({ page }) => {

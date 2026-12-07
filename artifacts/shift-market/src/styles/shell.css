@@ -47,8 +47,9 @@
 .rf-source-dot { width: 6px; height: 6px; border-radius: var(--rf-radius-pill); background: var(--rf-color-warning); }
 .rf-source-mini--offline strong { color: var(--rf-color-danger-text); }
 .rf-source-mini--offline .rf-source-dot { background: var(--rf-color-danger); }
-.rf-language { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--rf-space-2); padding: 0 var(--rf-space-1); color: var(--rf-color-text-muted); font-size: var(--rf-text-sm); }
-.rf-language-select { min-width: 0; min-height: 32px; padding: 0 var(--rf-space-2); color: var(--rf-color-text); background: var(--rf-color-surface-raised); border: 1px solid var(--rf-color-border-control); border-radius: var(--rf-radius-md); font: var(--rf-text-sm) var(--rf-font-sans); }
+/* The shared Select, laid out label-beside-control to fit the sidebar foot. */
+.rf-language { grid-template-columns: auto 1fr; align-items: center; gap: var(--rf-space-2); padding: 0 var(--rf-space-1); }
+.rf-language .rf-field__label { color: var(--rf-color-text-muted); font-size: var(--rf-text-sm); font-weight: var(--rf-weight-regular); }
 .rf-version { padding: 0 var(--rf-space-1); color: var(--rf-color-text-subtle); font: var(--rf-text-xs) var(--rf-font-mono); }
 
 /* ---- Workspace area and top bar ---- */
@@ -126,7 +127,8 @@
   .rf-sidebar .rf-nav-badge { position: absolute; top: 2px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; line-height: 16px; font-size: 10px; }
   .rf-sidebar .rf-nav-item.active::before { left: -8px; }
   .rf-topbar { padding: 0 var(--rf-space-5) 0 var(--rf-space-3); }
-  .rf-menu-toggle, .rf-topbar-language { display: inline-flex; }
+  .rf-menu-toggle { display: inline-flex; }
+  .rf-topbar-language { display: grid; }
   .rf-banner { padding-left: var(--rf-space-5); padding-right: var(--rf-space-5); }
 }
 

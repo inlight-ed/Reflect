@@ -9,7 +9,7 @@ import { useSession } from '@/lib/session';
 import { axisTick, chartColors, gridProps, tooltipProps } from '@/lib/chart-theme';
 import { downloadTemplate } from '@/lib/template';
 import { EmptyState, SectionTitle, useText } from './common';
-import { InlineNotice } from '@/components/ui';
+import { InlineNotice, Select } from '@/components/ui';
 import { BlockError, MissingValue } from '@/components/states';
 import { useShownError } from '@/lib/query-state';
 
@@ -23,10 +23,8 @@ export function PeriodBar() {
           <button type="button" key={value} className={period === value ? 'active' : ''} aria-pressed={period === value} onClick={() => setPeriod(value)} data-testid={`period-${value}`}>{t(`period.${value}`)}</button>
         ))}
       </div>
-      <select value={compare} onChange={(event) => setCompare(event.target.value as CompareValue)} aria-label={t('period.label')} data-testid="select-compare">
-        <option value="previous">{t('compare.previous')}</option>
-        <option value="year">{t('compare.year')}</option>
-      </select>
+      {/* Named "Comparison", not "Period" like the group around it, so a screen reader says what it changes. */}
+      <Select className="period-compare" label={t('compare.label')} hideLabel size="sm" value={compare} onChange={(event) => setCompare(event.target.value as CompareValue)} options={[{ value: 'previous', label: t('compare.previous') }, { value: 'year', label: t('compare.year') }]} data-testid="select-compare" />
     </div>
   );
 }

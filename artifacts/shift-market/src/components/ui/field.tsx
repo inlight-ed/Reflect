@@ -19,10 +19,10 @@ export function fieldIds(base: string, hasDescription: boolean, hasError: boolea
   return { descriptionId, errorId, describedBy };
 }
 
-function FieldShell({ id, label, description, error, required, descriptionId, errorId, className, children }: FieldText & { id: string; required?: boolean; descriptionId: string; errorId: string; className?: string; children: ReactNode }) {
+function FieldShell({ id, label, hideLabel, description, error, required, descriptionId, errorId, className, children }: FieldText & { id: string; hideLabel?: boolean; required?: boolean; descriptionId: string; errorId: string; className?: string; children: ReactNode }) {
   return (
     <div className={cn('rf-field', className)}>
-      <label className="rf-field__label" htmlFor={id}>
+      <label className={cn('rf-field__label', hideLabel && 'visually-hidden')} htmlFor={id}>
         {label}
         {required && <span className="rf-field__required" aria-hidden> *</span>}
       </label>
@@ -53,8 +53,12 @@ export function TextField({ label, description, error, id, className, required, 
 
 export type SelectOption = { value: string; label: string; disabled?: boolean };
 
-export type SelectProps = FieldText & Omit<SelectHTMLAttributes<HTMLSelectElement>, 'className' | 'children' | 'multiple'> & {
+export type SelectProps = FieldText & Omit<SelectHTMLAttributes<HTMLSelectElement>, 'className' | 'children' | 'multiple' | 'size'> & {
   options: SelectOption[];
+  /** `sm` is the compact 32 px control for toolbars and the shell, like `Button size="sm"`. */
+  size?: 'md' | 'sm';
+  /** Keeps the label for screen readers only, where the context already shows what the control is. */
+  hideLabel?: boolean;
   /** Optional first option with an empty value, e.g. "Not selected". */
   placeholder?: string;
   className?: string;
@@ -62,13 +66,13 @@ export type SelectProps = FieldText & Omit<SelectHTMLAttributes<HTMLSelectElemen
 };
 
 /** A labelled native select: keeps the platform picker on phones and full keyboard support. */
-export function Select({ label, description, error, id, className, required, options, placeholder, ref, 'aria-describedby': extra, ...select }: SelectProps) {
+export function Select({ label, description, error, id, className, required, options, placeholder, size = 'md', hideLabel, ref, 'aria-describedby': extra, ...select }: SelectProps) {
   const generated = useId();
   const controlId = id ?? generated;
   const ids = fieldIds(controlId, Boolean(description), Boolean(error), extra);
   return (
-    <FieldShell id={controlId} label={label} description={description} error={error} required={required} descriptionId={ids.descriptionId} errorId={ids.errorId} className={className}>
-      <div className="rf-select">
+    <FieldShell id={controlId} label={label} hideLabel={hideLabel} description={description} error={error} required={required} descriptionId={ids.descriptionId} errorId={ids.errorId} className={className}>
+      <div className={cn('rf-select', size === 'sm' && 'rf-select--sm')}>
         <select {...select} ref={ref} id={controlId} required={required} className="rf-field__control" aria-invalid={error ? true : undefined} aria-describedby={ids.describedBy}>
           {placeholder !== undefined && <option value="">{placeholder}</option>}
           {options.map((option) => <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>)}

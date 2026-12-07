@@ -45,6 +45,7 @@ export const analytics: Catalog = {
   "period.7": ["7 дней", "7 күн", "7 days"],
   "period.30": ["30 дней", "30 күн", "30 days"],
   "period.90": ["90 дней", "90 күн", "90 days"],
+  "compare.label": ["Сравнение", "Салыстыру", "Comparison"],
   "compare.previous": ["к прошлому периоду", "өткен кезеңмен", "vs previous period"],
   "compare.year": ["к прошлому году", "өткен жылмен", "vs last year"],
   "metric.revenue": ["Выручка", "Түсім", "Revenue"],

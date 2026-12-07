@@ -8,7 +8,7 @@ Status keys: **OK** works and is consistent · **Gap** works, but is inconsisten
 
 | # | Pattern | Where | Status | Fix |
 |---|---|---|---|---|
-| 1 | Period and comparison | Overview, Attention, Products, Advertising | OK, one gap | Comparison picker moves to the shared `Select` (I-1) |
+| 1 | Period and comparison | Overview, Attention, Products, Advertising | OK | Comparison picker uses the shared `Select` (I-1, done) |
 | 2 | Filters inside a screen | Products | OK | Rule recorded; no change |
 | 3 | Picking one item (product, client) | Products, Content, Media plans, Data | Gap | Same rule for keeping the choice in the URL (I-5) |
 | 4 | Search, sorting, bulk actions | — | Not used | Not added: no screen needs them today |
@@ -19,13 +19,13 @@ Status keys: **OK** works and is consistent · **Gap** works, but is inconsisten
 | 9 | Feedback after an action | 6 places, 4 different ways | Gap | Shared inline status and one toast (I-4) |
 | 10 | Keyboard and focus | Everywhere | OK, two gaps | Visible focus on the "Needs attention" row link; the External media campaign row (I-6) |
 | 11 | Remembering choices | Language, period, demo, sales file, selections | Gap | Rule below; I-5 |
-| 12 | Native form controls | 9 `<select>`, raw inputs in 10 screens | Gap | Phase 8, screen by screen; the shell language picker first (I-1) |
+| 12 | Native form controls | 7 raw `<select>`, raw inputs in 10 screens | Gap | Phase 8, screen by screen (the shell language and comparison pickers are done in I-1) |
 
 ## 1. Period and comparison
 
 - **Now.** `PeriodBar` (`components/seller.tsx`) is a segmented control: buttons with `aria-pressed`, plus a native `<select>` for the comparison. The choice is stored in `localStorage` (`lib/period.tsx`), so it is the same on every screen and survives a reload.
 - **Rule.** One period for the whole app, changed only by `PeriodBar`. Screens that do not depend on the period (Competitors, Content, Media plans, External media, Assistant, Data, Settings) do not show it.
-- **Gap.** The comparison is a native `<select>`, which looks different from the rest of the controls. Fixed by I-1.
+- **Done (I-1).** The comparison picker is the shared `Select` (`size="sm"`, label kept for screen readers only). Its accessible name is now "Comparison"; before, it repeated the group's name "Period", so a screen reader did not say what it changes.
 
 ## 2. Filters inside a screen
 
@@ -143,14 +143,13 @@ The mobile menu (`components/shell.tsx`) traps focus, closes on Escape, returns 
 
 ## 12. Native form controls
 
-There are 9 native `<select>` elements:
-- language in the shell and on the landing page;
-- comparison;
+The shell language picker (sidebar and phone top bar) and the comparison picker use the shared `Select` (I-1). Seven raw `<select>` elements remain:
+- language on the landing page;
 - Content product and event type;
 - Data import (two);
 - team role and invitation role.
 
-Raw `<input>` elements appear in 10 screens. The shared `TextField` and `Select` already exist (`components/ui/field.tsx`). Moving them is part of each screen's Phase 8 PR. The shell language picker and the comparison are the most visible and go first (I-1).
+Raw `<input>` elements appear in 10 screens. Moving them to `TextField` and `Select` (`components/ui/field.tsx`) is part of each screen's Phase 8 PR.
 
 ## Phase 4 work, in order
 
@@ -158,7 +157,7 @@ One PR each. None changes the API, the data or the calculations.
 
 | ID | PR | Depends on |
 |---|---|---|
-| I-1 | Language and comparison pickers use the shared `Select` | — |
+| I-1 | Language and comparison pickers use the shared `Select` — done | — |
 | I-2 | Shared `Dialog` (focus trap, focus return, scroll lock); the campaign modal moves to it | — |
 | I-3 | Hold-to-confirm: visible "Hold" after a short press; the button keeps its width while held; D-I1 recorded in C01 | D-I1 |
 | I-4 | Shared inline status and `Toast`; the six feedback places move to them | I-2 |

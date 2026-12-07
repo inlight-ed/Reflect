@@ -412,7 +412,6 @@ a.btn { text-decoration:none; }
 .segmented { display:inline-flex; padding:3px; background:var(--rf-color-surface-raised); border:1px solid var(--rf-color-border); border-radius:6px; }
 .segmented button { padding:6px 10px; color:var(--rf-color-text-secondary); background:transparent; border:0; border-radius:4px; font:500 12px var(--app-font-sans); }
 .segmented button.active { color:var(--rf-color-text-on-accent); background:var(--app-accent); }
-.period-bar select { padding:7px 9px; color:var(--rf-color-text); background:var(--rf-color-surface-raised); border:1px solid var(--rf-color-border); border-radius:6px; font-size:12px; }
 
 .revenue-chart .chart-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
 .revenue-chart .chart-body { height:300px; margin-top:12px; }

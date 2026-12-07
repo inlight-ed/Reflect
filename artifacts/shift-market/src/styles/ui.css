@@ -76,6 +76,8 @@
 .rf-select { position: relative; }
 .rf-select .rf-field__control { padding-right: 36px; appearance: none; cursor: pointer; }
 .rf-select__chevron { position: absolute; top: 50%; right: var(--rf-space-3); width: 16px; height: 16px; color: var(--rf-color-text-muted); transform: translateY(-50%); pointer-events: none; }
+.rf-select--sm .rf-field__control { min-height: 32px; padding: 0 28px 0 var(--rf-space-2); font-size: var(--rf-text-sm); }
+.rf-select--sm .rf-select__chevron { right: var(--rf-space-2); width: 14px; height: 14px; }
 
 /* ---- Badge ---- */
 .rf-badge {

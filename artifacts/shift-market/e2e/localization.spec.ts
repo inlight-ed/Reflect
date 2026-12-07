@@ -1211,3 +1211,34 @@ test('shared Select: comparison is named, works from the keyboard, persists and 
   await page.reload();
   await expect(page.getByTestId('select-language-mobile')).toHaveValue('kk');
 });
+
+// Destructive actions are confirmed by holding the button. A short press does nothing, but says to hold:
+// on a phone there is no tooltip to explain it.
+test('hold to confirm: a short press shows "Hold" and does nothing', async ({ page }) => {
+  await page.goto('/register');
+  await page.getByTestId('input-email').fill(`hold-${Date.now()}@example.kz`);
+  await page.getByTestId('input-password').fill('password-123');
+  await page.getByTestId('button-auth-submit').click();
+  await expect(page.getByTestId('onboarding')).toBeVisible();
+  await page.goto('/settings');
+  const button = page.getByTestId('button-logout-all');
+  const name = button.getByText('Выйти на всех устройствах', { exact: true });
+  const hint = button.getByText('Удерживайте', { exact: true });
+  const width = (await button.boundingBox())!.width;
+  await button.click();
+  await expect(hint).toBeVisible();
+  await expect(name).toBeHidden();
+  expect((await button.boundingBox())!.width).toBe(width);
+  await expect(name).toBeVisible({ timeout: 5_000 });
+  await expect(hint).toBeHidden();
+  await page.reload();
+  await expect(page.getByTestId('button-logout-all')).toBeVisible();
+
+  // A real hold confirms, wherever on the button it starts: the button does not shrink under the pointer.
+  const box = (await page.getByTestId('button-logout-all').boundingBox())!;
+  await page.mouse.move(box.x + box.width - 6, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(1_600);
+  await page.mouse.up();
+  await expect(page).not.toHaveURL(/\/settings$/);
+});

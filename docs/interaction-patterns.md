@@ -12,8 +12,8 @@ Status keys: **OK** works and is consistent · **Gap** works, but is inconsisten
 | 2 | Filters inside a screen | Products | OK | Rule recorded; no change |
 | 3 | Picking one item (product, client) | Products, Content, Media plans, Data | Gap | Same rule for keeping the choice in the URL (I-5) |
 | 4 | Search, sorting, bulk actions | — | Not used | Not added: no screen needs them today |
-| 5 | Modal dialog | External media (new campaign) | Gap | Shared `Dialog` with a focus trap and focus return (I-2) |
-| 6 | Drawer | Mobile menu | OK | Its focus trap becomes the shared one (I-2) |
+| 5 | Modal dialog | External media (new campaign) | OK | Shared `Dialog` with a focus trap, focus return and scroll lock (I-2, done) |
+| 6 | Drawer | Mobile menu | OK | Uses the shared `useFocusTrap` (I-2, done) |
 | 7 | Popovers | Term hints, workspace switcher | OK | Rule recorded |
 | 8 | Confirming destructive actions | Settings, team | OK | D-I1 decided: hold to confirm stays; visible hint added (I-3) |
 | 9 | Feedback after an action | 6 places, 4 different ways | Gap | Shared inline status and one toast (I-4) |
@@ -53,21 +53,22 @@ None of the screens has search, sortable columns or bulk selection; the only che
 
 ## 5. Modal dialog
 
-- **Now.** There is one modal, "Add campaign event" on External media. It has `role="dialog"`, `aria-modal`, a title, Escape and backdrop-click closing, and focus on the first field.
-- **Gaps.**
-  - Tab can leave the dialog and reach the page behind it.
-  - Focus does not return to the "Add campaign" button on close.
-  - The page behind can still scroll.
-  - The styles are separate from `components/ui` (own radius, colours and title font).
-- **Rule.** Every dialog uses one shared `Dialog`:
-  - focus moves into it, Tab stays inside, and Escape and the backdrop close it;
-  - focus returns to the opener, and the page behind does not scroll;
-  - it has a title (`aria-labelledby`), and the actions sit at the bottom right: secondary first, primary last.
-- **Fix.** I-2 builds `Dialog` on the mobile drawer's existing `useFocusTrap` and moves the campaign modal onto it.
+- **Before I-2.** One modal, "Add campaign event" on External media, with its own overlay: Tab could leave it, focus did not return to "Add campaign", the page behind still scrolled, and its styles were separate from `components/ui`.
+- **Done (I-2).** Every dialog uses the shared `Dialog` (`components/ui/dialog.tsx`); its API is in `ui-components.md`. The page keeps form state, validation and requests; `Dialog` does only the overlay:
+  - **Focus.** On open, focus moves to the first control in the content (or `initialFocus`), else the first control at all, else the panel itself (`tabIndex=-1`). Tab and Shift+Tab wrap inside. If focus is lost to the page (a focused button was disabled or removed), the next Tab or Escape still lands in the dialog. On close or unmount, focus returns to the element that opened it, if that element is still in the document.
+  - **Closing.** Escape, a click that starts and ends on the backdrop itself (a drag out of a field does not close), the × button (`closeLabel`, translated by the page) and the page's own Cancel. While `pending` (e.g. saving), Escape and the backdrop are ignored so the dialog is not closed halfway; × and Cancel stay as deliberate exits.
+  - **Keys.** Keys typed in the dialog do not reach listeners of the page behind it. Listeners are removed on close and on unmount.
+  - **Scroll.** Page scroll is locked while it is open. The lock is counted across overlays: the first saves `body.style.overflow`, the last puts back exactly that value, also when an overlay unmounts without closing.
+  - **Semantics.** `role="dialog"`, `aria-modal="true"`, `aria-labelledby` on the title, `aria-describedby` on the description when there is one (ids from `useId`), `aria-busy` while pending.
+  - **Look.** `surface-raised`, `border`, `radius-xl`, `shadow-2`, `--rf-overlay`; title 20 px semibold sans. At most 520 px wide, never wider or taller than the screen, inside the phone's safe areas; the content scrolls, the header and actions stay in view. Rendered into `<body>`, so page layout cannot clip it.
+  - **Actions.** Bottom right: secondary first, primary last. On a phone (≤ 760 px) the buttons share the row and wrap to full width when they do not fit.
+  - **Motion.** A short fade and rise on `--rf-duration` / `--rf-ease-out`; none with reduced motion.
+- **Campaign dialog.** "Add campaign event" now uses `Dialog`. Unchanged: the title and description, the six fields and their labels, the native form submit (the submit button sits in the actions and is tied to the form with `form`), the required-fields and date checks, the request, no double submit while saving, the error inside the dialog (`role="alert"`), Cancel and ×, and on success: close, select the new campaign, refresh the list, show the confirmation. The buttons are now the shared `Button` (the primary shows a spinner and `aria-busy` while saving).
+- **Rule.** Every dialog uses `Dialog`: a title, the actions at the bottom right (secondary first, primary last), no own overlay or focus code. Avoid a dialog on top of a dialog (Blueprint 6.3); the scroll lock and the trap stack allow it, but only the newest dialog handles keys that land outside both.
 
 ## 6. Drawer
 
-The mobile menu (`components/shell.tsx`) traps focus, closes on Escape, returns focus to the menu button and locks page scroll. This is the reference behaviour that I-2 extracts for `Dialog`.
+The mobile menu (`components/shell.tsx`) traps focus, closes on Escape, returns focus to the menu button and locks page scroll. Since I-2 it does this through the same `useFocusTrap` as `Dialog` (`components/ui/use-focus-trap.ts`); its behaviour is unchanged, and keys typed in it no longer reach listeners of the page behind it.
 
 ## 7. Popovers
 
@@ -158,7 +159,7 @@ One PR each. None changes the API, the data or the calculations.
 | ID | PR | Depends on |
 |---|---|---|
 | I-1 | Language and comparison pickers use the shared `Select` — done | — |
-| I-2 | Shared `Dialog` (focus trap, focus return, scroll lock); the campaign modal moves to it | — |
+| I-2 | Shared `Dialog` (focus trap, focus return, scroll lock); the campaign modal moves to it — done | — |
 | I-3 | Hold-to-confirm: visible "Hold" after a short press; the button keeps its width while held; D-I1 recorded in C01 | D-I1 |
 | I-4 | Shared inline status and `Toast`; the six feedback places move to them | I-2 |
 | I-5 | Content keeps the picked product in the URL | — |

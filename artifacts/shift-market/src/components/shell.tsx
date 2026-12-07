@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useIsFetching, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpRight, BellDot, ClipboardList, Database, Eye, FileText, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquareText, Package, Radio, RefreshCw, Settings2, Users, X, type LucideIcon } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 import { useGetAttention, useHealthCheck } from '@workspace/api-client-react';
 import { fill, localeOptions, useI18n, type Locale } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
-import { Button, IconButton, Select } from '@/components/ui';
+import { Button, IconButton, Select, useFocusTrap } from '@/components/ui';
 import { WorkspaceSwitcher } from '@/components/workspace';
 
 type NavItem = { href: string; label: string; icon: LucideIcon };
@@ -71,40 +71,6 @@ function NavList({ items, isActive, urgent, variant, testIdFor }: NavListProps) 
   );
 }
 
-/**
- * Focus stays inside an open dialog-like panel: Tab from the last control wraps to the first and back.
- * The panel gets focus when it opens; the opener gets it back when it closes.
- */
-function useFocusTrap(open: boolean, panel: RefObject<HTMLElement | null>, onClose: () => void) {
-  const opener = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    if (!open) return;
-    opener.current = document.activeElement as HTMLElement | null;
-    const node = panel.current;
-    const focusables = () => Array.from(node?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), select, input, [tabindex]:not([tabindex="-1"])') ?? []).filter((element) => element.offsetParent !== null);
-    focusables()[0]?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.preventDefault(); onClose(); return; }
-      if (event.key !== 'Tab') return;
-      const items = focusables();
-      if (!items.length) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-    };
-    document.addEventListener('keydown', onKey);
-    const { overflow } = document.body.style;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = overflow;
-      // Back to the button that opened the menu, unless navigation already moved focus elsewhere on purpose.
-      if (opener.current && document.contains(opener.current)) opener.current.focus({ preventScroll: true });
-    };
-  }, [open, panel, onClose]);
-}
-
 export function Shell({ children }: { children: ReactNode }) {
   const [location, navigate] = useLocation();
   const health = useHealthCheck();
@@ -128,7 +94,8 @@ export function Shell({ children }: { children: ReactNode }) {
 
   useEffect(() => { document.title = `Reflect — ${currentName}`; }, [currentName]);
   useEffect(() => { setMenuOpen(false); }, [location]);
-  useFocusTrap(menuOpen, drawer, closeMenu);
+  // Shared with Dialog: focus moves in, Tab wraps, Escape closes, focus returns to the menu button, page scroll is locked.
+  const onDrawerKeyDown = useFocusTrap({ open: menuOpen, container: drawer, onEscape: closeMenu });
 
   const isActive = (href: string) => location === href || (href === '/media-plans' && location.startsWith('/media-plans/'));
   const moreActive = menuOpen || !bottomItems.some((item) => isActive(item.href));
@@ -199,7 +166,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
     {menuOpen && <div className="rf-drawer-backdrop" onClick={closeMenu} data-testid="menu-backdrop" />}
     {menuOpen && (
-      <div className="rf-drawer" id="mobile-menu" ref={drawer} role="dialog" aria-modal="true" aria-label={t('nav.main')}>
+      <div className="rf-drawer" id="mobile-menu" ref={drawer} role="dialog" aria-modal="true" aria-label={t('nav.main')} onKeyDown={onDrawerKeyDown}>
         <div className="rf-drawer-head">
           <span className="rf-brand-name">Reflect</span>
           <IconButton label={t('Закрыть меню')} icon={<X />} onClick={closeMenu} className="rf-drawer-close" />

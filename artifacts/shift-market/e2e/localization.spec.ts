@@ -1313,3 +1313,223 @@ test('content: the picked product is kept in the address', async ({ page }) => {
   await page.waitForTimeout(1_500);
   expect(analysisRequests).toBe(settled);
 });
+
+// Shared Dialog (I-2), shown through the one dialog in the app: "Add campaign event" on External media.
+async function openCampaignPage(page: Page, prefix: string) {
+  await page.goto('/register');
+  await page.getByTestId('input-email').fill(`${prefix}-${Date.now()}@example.kz`);
+  await page.getByTestId('input-password').fill('password-123');
+  await page.getByTestId('button-auth-submit').click();
+  await expect(page.getByTestId('onboarding')).toBeVisible();
+  await page.goto('/external-media');
+  await expect(page.getByTestId('button-add-campaign')).toBeVisible();
+}
+
+const bodyOverflow = (page: Page) => page.evaluate(() => document.body.style.overflow);
+
+test('dialog: focus moves in and wraps, Escape and the backdrop close it, focus and page scroll come back', async ({ page }) => {
+  await openCampaignPage(page, 'dialog');
+  const add = page.getByTestId('button-add-campaign');
+  const dialog = page.getByRole('dialog', { name: 'Добавить событие кампании' });
+  // A value of its own on <body>, so the test sees that exactly this value comes back.
+  await page.evaluate(() => { document.body.style.overflow = 'clip'; });
+
+  await add.focus();
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveAttribute('aria-modal', 'true');
+  await expect(dialog).toHaveAccessibleDescription('Зафиксируйте момент, когда внешний спрос вошёл в рынок.');
+  await expect(page.getByTestId('input-campaign-name')).toBeFocused();
+  expect(await bodyOverflow(page)).toBe('hidden');
+
+  // Keys typed in the dialog do not reach listeners of the page behind it.
+  await page.evaluate(() => { (window as unknown as { pageKeys: number }).pageKeys = 0; document.addEventListener('keydown', () => { (window as unknown as { pageKeys: number }).pageKeys += 1; }); });
+  await page.keyboard.type('abc');
+  await expect(page.getByTestId('input-campaign-name')).toHaveValue('abc');
+  expect(await page.evaluate(() => (window as unknown as { pageKeys: number }).pageKeys)).toBe(0);
+
+  // Shift+Tab from the first field reaches the × button, then wraps to the last action; Tab wraps back.
+  const close = page.getByTestId('button-close-campaign-modal');
+  await expect(close).toHaveAccessibleName('Закрыть');
+  await page.keyboard.press('Shift+Tab');
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByTestId('button-submit-campaign')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
+  for (let step = 0; step < 12; step += 1) {
+    await page.keyboard.press('Tab');
+    expect(await dialog.evaluate((node) => node.contains(document.activeElement)), `Tab ${step + 1} stays inside`).toBe(true);
+  }
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(add).toBeFocused();
+  expect(await bodyOverflow(page)).toBe('clip');
+
+  // A click inside does not close, nor does a drag that starts in a field and ends on the backdrop.
+  await add.click();
+  await expect(dialog).toBeVisible();
+  await page.getByText('Зафиксируйте момент, когда внешний спрос вошёл в рынок.').click();
+  await expect(dialog).toBeVisible();
+  const field = (await page.getByTestId('input-campaign-name').boundingBox())!;
+  await page.mouse.move(field.x + 10, field.y + field.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(4, 4);
+  await page.mouse.up();
+  await expect(dialog).toBeVisible();
+
+  // A click on the backdrop itself closes it.
+  await page.mouse.click(4, 4);
+  await expect(dialog).toBeHidden();
+  await expect(add).toBeFocused();
+  expect(await bodyOverflow(page)).toBe('clip');
+});
+
+test('dialog: the campaign form validates, submits once, keeps errors inside and selects the new campaign', async ({ page }) => {
+  await openCampaignPage(page, 'campaign');
+  const add = page.getByTestId('button-add-campaign');
+  const dialog = page.getByTestId('dialog-campaign');
+  const error = dialog.getByRole('alert');
+
+  // Cancel and × close without saving.
+  await add.click();
+  await page.getByTestId('button-cancel-campaign').click();
+  await expect(dialog).toBeHidden();
+  await add.click();
+  await page.getByTestId('button-close-campaign-modal').click();
+  await expect(dialog).toBeHidden();
+
+  await add.click();
+  for (const label of ['Название кампании', 'Канал', 'Цель', 'Дата начала', 'Дата окончания', 'Бюджет']) {
+    await expect(dialog.getByLabel(label, { exact: true }), label).toBeVisible();
+  }
+  // Actions: the secondary first, the primary last.
+  await expect(dialog.locator('.rf-dialog__actions button')).toHaveText(['Отмена', 'Добавить кампанию']);
+
+  await page.getByTestId('button-submit-campaign').click();
+  await expect(error).toHaveText('Заполните все поля перед добавлением кампании.');
+
+  const name = `Кампания ${Date.now()}`;
+  await page.getByTestId('input-campaign-name').fill(name);
+  await page.getByTestId('input-campaign-channel').fill('Telegram');
+  await page.getByTestId('input-campaign-objective').fill('Захват спроса');
+  await page.getByTestId('input-campaign-start').fill('2026-09-10');
+  await page.getByTestId('input-campaign-end').fill('2026-09-01');
+  await page.getByTestId('input-campaign-budget').fill('150000');
+  // The end field's min stops the browser from submitting; the page's own check says the same when it runs.
+  await page.getByTestId('input-campaign-end').evaluate((input) => input.removeAttribute('min'));
+  await page.getByTestId('button-submit-campaign').click();
+  await expect(error).toHaveText('Дата окончания не может быть раньше даты начала.');
+  await page.getByTestId('input-campaign-end').fill('2026-09-20');
+
+  // A failed request keeps the dialog and the form, and says so inside the dialog.
+  let requests = 0;
+  await page.route('**/api/shift-market/external-media/campaigns', async (route) => {
+    requests += 1;
+    await route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"boom"}' });
+  });
+  await page.getByTestId('button-submit-campaign').click();
+  await expect(error).toHaveText('Не удалось добавить кампанию. Проверьте подключение и повторите попытку.');
+  await expect(dialog).toBeVisible();
+  await expect(page.getByTestId('input-campaign-name')).toHaveValue(name);
+  expect(requests).toBe(1);
+  await page.unroute('**/api/shift-market/external-media/campaigns');
+
+  // While saving: one request only, and neither Escape nor the backdrop closes the dialog.
+  requests = 0;
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/api/shift-market/external-media/campaigns', async (route) => {
+    requests += 1;
+    await held;
+    await route.continue();
+  });
+  const submit = page.getByTestId('button-submit-campaign');
+  await page.getByTestId('input-campaign-budget').focus();
+  await page.keyboard.press('Enter');
+  await expect(submit).toBeDisabled();
+  await expect(submit).toHaveAttribute('aria-busy', 'true');
+  await expect(submit).toHaveText('Добавляем…');
+  await page.getByTestId('input-campaign-budget').focus();
+  await page.keyboard.press('Enter');
+  await submit.click({ force: true });
+  await page.keyboard.press('Escape');
+  await page.mouse.click(4, 4);
+  await expect(dialog).toBeVisible();
+  release();
+
+  await expect(dialog).toBeHidden();
+  expect(requests).toBe(1);
+  await expect(page.getByTestId('status-campaign-created')).toHaveText('Кампания добавлена в ленту медиа.');
+  const row = page.locator('tr', { hasText: name });
+  await expect(row).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('heading', { name: new RegExp(`Разбор эффекта / ${name}`) })).toBeVisible();
+  await expect(add).toBeFocused();
+  expect(await bodyOverflow(page)).toBe('');
+});
+
+test('dialog: fits a phone and a desktop, scrolls its body and keeps the actions in view', async ({ page }) => {
+  await openCampaignPage(page, 'dialog-size');
+  for (const [width, height] of [[375, 667], [390, 844], [430, 932], [768, 1024], [1280, 800], [1440, 900], [375, 420]]) {
+    await page.setViewportSize({ width, height });
+    await page.getByTestId('button-add-campaign').click();
+    const dialog = page.getByTestId('dialog-campaign');
+    await expect(dialog).toBeVisible();
+    const box = (await dialog.boundingBox())!;
+    expect(box.x, `${width}×${height} left`).toBeGreaterThanOrEqual(0);
+    expect(box.y, `${width}×${height} top`).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, `${width}×${height} right`).toBeLessThanOrEqual(width);
+    expect(box.y + box.height, `${width}×${height} bottom`).toBeLessThanOrEqual(height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width} no sideways scroll`).toBeLessThanOrEqual(width);
+    expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth), `${width} nothing sticks out`).toBe(true);
+    await expect(page.getByTestId('button-submit-campaign')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByTestId('button-cancel-campaign')).toBeInViewport({ ratio: 1 });
+    if (height < 500) {
+      // A short screen: the content scrolls inside the dialog, the last field is reachable.
+      expect(await dialog.locator('.rf-dialog__body').evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
+      await page.getByTestId('input-campaign-budget').focus();
+      await expect(page.getByTestId('input-campaign-budget')).toBeInViewport();
+    }
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  }
+});
+
+test('drawer: the mobile menu keeps the same focus trap, Escape, focus return and scroll lock', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/overview');
+  const more = page.getByTestId('mobile-nav-more');
+  const drawer = page.locator('#mobile-menu');
+  await more.focus();
+  await page.keyboard.press('Enter');
+  await expect(drawer).toBeVisible();
+  const close = drawer.getByRole('button', { name: 'Закрыть меню' });
+  await expect(close).toBeFocused();
+  expect(await bodyOverflow(page)).toBe('hidden');
+
+  await page.keyboard.press('Shift+Tab');
+  expect(await drawer.evaluate((node) => node.contains(document.activeElement) && document.activeElement !== node.querySelector('button'))).toBe(true);
+  await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
+  for (let step = 0; step < 25; step += 1) {
+    await page.keyboard.press('Tab');
+    expect(await drawer.evaluate((node) => node.contains(document.activeElement)), `Tab ${step + 1} stays inside`).toBe(true);
+  }
+
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
+  await expect(more).toBeFocused();
+  expect(await bodyOverflow(page)).toBe('');
+
+  // The backdrop still closes it, and a link inside navigates and closes it.
+  await more.click();
+  await expect(drawer).toBeVisible();
+  await page.getByTestId('menu-backdrop').click({ position: { x: 360, y: 400 } });
+  await expect(drawer).toBeHidden();
+  expect(await bodyOverflow(page)).toBe('');
+  await more.click();
+  await drawer.getByRole('link').last().click();
+  await expect(drawer).toBeHidden();
+  expect(await bodyOverflow(page)).toBe('');
+});

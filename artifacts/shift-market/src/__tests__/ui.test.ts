@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 // The test runner compiles JSX with the classic transform (Vite does the app build), which expects a global React.
 (globalThis as { React?: typeof React }).React = React;
-const { Badge, Button, Card, IconButton, InlineNotice, Select, SkeletonMetric, SkeletonText, TextField, fieldIds } = await import('../components/ui');
+const { Badge, Button, Card, Dialog, IconButton, InlineNotice, Select, SkeletonMetric, SkeletonText, TextField, fieldIds } = await import('../components/ui');
 const h = React.createElement;
 
 const html = (node: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(node);
@@ -120,5 +120,50 @@ describe('Card and skeletons', () => {
   it('skeletons are hidden from assistive tech', () => {
     assert.match(html(h(SkeletonText, { lines: 2 })), /^<span class="rf-skeleton-text" aria-hidden="true">(<span class="rf-skeleton rf-skeleton--line"><\/span>){2}<\/span>$/);
     assert.match(html(h(SkeletonMetric)), /aria-hidden="true"/);
+  });
+});
+
+describe('Dialog', () => {
+  const noop = () => {};
+  const props = { onClose: noop, title: 'Добавить событие', description: 'Короткое пояснение', closeLabel: 'Закрыть' };
+
+  it('renders nothing while closed', () => {
+    assert.equal(html(h(Dialog, { ...props, open: false }, 'Содержимое')), '');
+  });
+
+  it('is a modal dialog named by its title and described by its description', () => {
+    const markup = html(h(Dialog, { ...props, open: true }, 'Содержимое'));
+    assert.doesNotMatch(markup.match(/^<div[^>]*>/)?.[0] ?? '', /role=/, 'the backdrop has no role');
+    assert.match(markup, /<div[^>]*role="dialog"[^>]*aria-modal="true"/);
+    const labelledBy = markup.match(/role="dialog"[^>]*aria-labelledby="([^"]+)"/)?.[1];
+    const describedBy = markup.match(/role="dialog"[^>]*aria-describedby="([^"]+)"/)?.[1];
+    assert.ok(labelledBy && describedBy);
+    assert.match(markup, new RegExp(`<h2[^>]*id="${labelledBy}"[^>]*>Добавить событие</h2>`));
+    assert.match(markup, new RegExp(`<p[^>]*id="${describedBy}"[^>]*>Короткое пояснение</p>`));
+    assert.match(markup, /role="dialog"[^>]*tabindex="-1"/, 'the panel can take focus when nothing inside can');
+  });
+
+  it('points to no description when there is none', () => {
+    const markup = html(h(Dialog, { ...props, description: undefined, open: true }, 'Содержимое'));
+    assert.doesNotMatch(markup, /aria-describedby/);
+  });
+
+  it('gives two dialogs different ids', () => {
+    const markup = html(h('div', null, h(Dialog, { ...props, open: true }, 'A'), h(Dialog, { ...props, open: true }, 'B')));
+    const ids = [...markup.matchAll(/aria-labelledby="([^"]+)"/g)].map((match) => match[1]);
+    assert.equal(ids.length, 2);
+    assert.notEqual(ids[0], ids[1]);
+  });
+
+  it('the close button has a translated name; without closeLabel there is none', () => {
+    const markup = html(h(Dialog, { ...props, open: true }, 'Содержимое'));
+    assert.match(markup, /<button[^>]*aria-label="Закрыть"/);
+    assert.doesNotMatch(html(h(Dialog, { ...props, closeLabel: undefined, open: true }, 'Содержимое')), /<button/);
+  });
+
+  it('puts the actions after the content, in the order given, and reports work in progress', () => {
+    const markup = html(h(Dialog, { ...props, open: true, pending: true, actions: [h(Button, { key: 'c', variant: 'secondary' }, 'Отмена'), h(Button, { key: 's', type: 'submit' }, 'Сохранить')] }, 'Содержимое'));
+    assert.match(markup, /rf-dialog__body">Содержимое<\/div><div class="rf-dialog__actions">.*Отмена.*Сохранить/);
+    assert.match(markup, /role="dialog"[^>]*aria-busy="true"/);
   });
 });

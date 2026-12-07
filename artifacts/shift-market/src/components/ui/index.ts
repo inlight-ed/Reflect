@@ -9,3 +9,5 @@ export { Badge, type BadgeProps, type BadgeTone } from './badge';
 export { Card, type CardProps } from './card';
 export { InlineNotice, type InlineNoticeProps, type NoticeTone } from './inline-notice';
 export { SkeletonText, SkeletonCard, SkeletonMetric } from './skeleton';
+export { Dialog, type DialogProps } from './dialog';
+export { useFocusTrap, focusableIn, type FocusTrapOptions } from './use-focus-trap';

@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Check, Plus, X } from 'lucide-react';
+import { Check, Plus } from 'lucide-react';
 import { getGetExternalMediaQueryKey, useCreateExternalCampaign, useGetExternalMedia } from '@workspace/api-client-react';
 import { formatCurrency, formatDate, formatNumber, useI18n } from '@/lib/i18n';
 import { ConfidenceDisclosure, EmptyState, ErrorState, Hint, LoadingState, PageFrame, PageHead, SectionTitle, SummaryCard, demoSource, statusLabel } from '@/components/common';
 import { Link } from 'wouter';
 import { useSession } from '@/lib/session';
+import { Button, Dialog } from '@/components/ui';
 
 type CampaignForm = { name: string; channel: string; startDate: string; endDate: string; budget: string; objective: string };
 const emptyForm: CampaignForm = { name: '', channel: '', startDate: '', endDate: '', budget: '', objective: '' };
@@ -67,33 +68,38 @@ export default function ExternalMediaPage() {
           <div className="card-pad impact-basis"><ConfidenceDisclosure basis={selectedImpact.confidenceBasis} testId="reveal-impact-confidence" /></div>
         </> : <EmptyState label="impact" message={t(selectedCampaign?.status === 'PLANNED' ? 'media.noImpact' : 'Для этой кампании разбор эффекта ещё не рассчитан. Он появится, когда накопятся данные о продажах до, во время и после кампании.')} />}
       </div>
-      {modalOpen && <CampaignModal form={form} setForm={setForm} error={formError} pending={createCampaign.isPending} onClose={closeModal} onSubmit={submitCampaign} />}
+      <CampaignModal open={modalOpen} form={form} setForm={setForm} error={formError} pending={createCampaign.isPending} onClose={closeModal} onSubmit={submitCampaign} />
       {notice && <div className="toast-note" role="status" data-testid="status-campaign-created"><Check size={14} style={{ verticalAlign: 'middle', marginRight: 7 }} />{notice}</div>}
     </PageFrame>
   );
 }
 
-function CampaignModal({ form, setForm, error, pending, onClose, onSubmit }: { form: CampaignForm; setForm: (next: CampaignForm) => void; error: string; pending: boolean; onClose: () => void; onSubmit: () => void }) {
+const CAMPAIGN_FORM_ID = 'campaign-form';
+
+/** The form only: overlay, focus, Escape, scroll lock and look come from the shared Dialog. */
+function CampaignModal({ open, form, setForm, error, pending, onClose, onSubmit }: { open: boolean; form: CampaignForm; setForm: (next: CampaignForm) => void; error: string; pending: boolean; onClose: () => void; onSubmit: () => void }) {
   const { t } = useI18n();
-  const firstField = useRef<HTMLInputElement>(null);
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
   const update = (key: keyof CampaignForm, value: string) => setForm({ ...form, [key]: value });
-  useEffect(() => {
-    firstField.current?.focus();
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') closeRef.current(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, []);
-  return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><div className="modal" role="dialog" aria-modal="true" aria-labelledby="campaign-modal-title">
-    <div className="modal-head"><div><h2 className="modal-title" id="campaign-modal-title">{t('Добавить событие кампании')}</h2><p className="modal-copy">{t('Зафиксируйте момент, когда внешний спрос вошёл в рынок.')}</p></div><button className="modal-close" onClick={onClose} data-testid="button-close-campaign-modal" aria-label={t('Закрыть')}><X size={17} /></button></div>
-    <form className="modal-form" onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
-      <div className="field"><label htmlFor="campaign-name">{t('Название кампании')}</label><input ref={firstField} id="campaign-name" maxLength={120} value={form.name} onChange={(event) => update('name', event.target.value)} placeholder={t('Июньский всплеск продаж')} data-testid="input-campaign-name" /></div>
+  return <Dialog
+    open={open}
+    onClose={onClose}
+    pending={pending}
+    title={t('Добавить событие кампании')}
+    description={t('Зафиксируйте момент, когда внешний спрос вошёл в рынок.')}
+    closeLabel={t('Закрыть')}
+    closeTestId="button-close-campaign-modal"
+    data-testid="dialog-campaign"
+    actions={<>
+      <Button variant="secondary" onClick={onClose} data-testid="button-cancel-campaign">{t('Отмена')}</Button>
+      <Button type="submit" form={CAMPAIGN_FORM_ID} pending={pending} data-testid="button-submit-campaign">{pending ? t('Добавляем…') : t('Добавить кампанию')}</Button>
+    </>}
+  >
+    <form id={CAMPAIGN_FORM_ID} className="campaign-form" onSubmit={(event) => { event.preventDefault(); if (!pending) onSubmit(); }}>
+      <div className="field"><label htmlFor="campaign-name">{t('Название кампании')}</label><input id="campaign-name" maxLength={120} value={form.name} onChange={(event) => update('name', event.target.value)} placeholder={t('Июньский всплеск продаж')} data-testid="input-campaign-name" /></div>
       <div className="grid grid-2"><div className="field"><label htmlFor="campaign-channel">{t('Канал')}</label><input id="campaign-channel" maxLength={60} value={form.channel} onChange={(event) => update('channel', event.target.value)} placeholder="Telegram" data-testid="input-campaign-channel" /></div><div className="field"><label htmlFor="campaign-objective">{t('Цель')}</label><input id="campaign-objective" maxLength={160} value={form.objective} onChange={(event) => update('objective', event.target.value)} placeholder={t('Захват спроса')} data-testid="input-campaign-objective" /></div></div>
       <div className="grid grid-2"><div className="field"><label htmlFor="campaign-start">{t('Дата начала')}</label><input id="campaign-start" type="date" value={form.startDate} onChange={(event) => update('startDate', event.target.value)} data-testid="input-campaign-start" /></div><div className="field"><label htmlFor="campaign-end">{t('Дата окончания')}</label><input id="campaign-end" type="date" min={form.startDate || undefined} value={form.endDate} onChange={(event) => update('endDate', event.target.value)} data-testid="input-campaign-end" /></div></div>
       <div className="field"><label htmlFor="campaign-budget">{t('Бюджет')}</label><input id="campaign-budget" type="number" inputMode="numeric" min="0" step="1000" value={form.budget} onChange={(event) => update('budget', event.target.value)} placeholder="0" data-testid="input-campaign-budget" /></div>
-      {error && <small role="alert">{error}</small>}
-      <div className="form-actions"><button type="button" className="btn secondary" onClick={onClose} data-testid="button-cancel-campaign">{t('Отмена')}</button><button type="submit" className="btn" disabled={pending} data-testid="button-submit-campaign">{pending ? t('Добавляем…') : t('Добавить кампанию')}</button></div>
+      {error && <small role="alert" className="campaign-form-error" data-testid="error-campaign-form">{error}</small>}
     </form>
-  </div></div>;
+  </Dialog>;
 }

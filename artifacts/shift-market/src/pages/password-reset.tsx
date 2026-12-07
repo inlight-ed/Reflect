@@ -4,6 +4,7 @@ import { Link, useLocation, useSearch } from 'wouter';
 import { ApiError, useRequestPasswordReset, useResetPassword } from '@workspace/api-client-react';
 import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
+import { InlineStatus } from '@/components/ui';
 
 function errorMessage(error: unknown, t: (key: string) => string) {
   if (error instanceof ApiError) {
@@ -54,7 +55,7 @@ export function ForgotPasswordPage() {
       <h1>{t('auth.reset.title')}</h1>
       <p className="auth-lead">{t('auth.reset.lead')}</p>
       <div className="field"><label htmlFor="reset-email">{t('auth.email')}</label><input id="reset-email" type="email" required value={email} autoComplete="email" inputMode="email" onChange={(event) => setEmail(event.target.value)} data-testid="input-reset-email" /></div>
-      {error && <p className="form-error" role="alert">{error}</p>}
+      <InlineStatus tone="error">{error}</InlineStatus>
       <button type="submit" className="btn auth-submit" disabled={request.isPending || !email} data-testid="button-reset-request">{request.isPending ? t('auth.pending') : t('auth.reset.submit')}</button>
       <Link href="/login" className="auth-switch">{t('auth.reset.back')}</Link>
     </form>
@@ -88,7 +89,7 @@ export function ResetPasswordPage() {
   if (!token) {
     return <Shell><div className="card auth-card">
       <h1>{t('auth.newPassword.title')}</h1>
-      <p className="form-error" role="alert">{t('auth.error.INVALID_RESET_LINK')}</p>
+      <InlineStatus tone="error">{t('auth.error.INVALID_RESET_LINK')}</InlineStatus>
       <Link href="/forgot-password" className="auth-switch">{t('auth.reset.again')}</Link>
     </div></Shell>;
   }
@@ -96,7 +97,7 @@ export function ResetPasswordPage() {
     <form className="card auth-card" onSubmit={(event) => { event.preventDefault(); void submit(); }} noValidate>
       <h1>{t('auth.newPassword.title')}</h1>
       <div className="field"><label htmlFor="new-password">{t('auth.newPassword.label')}</label><input id="new-password" type="password" required minLength={8} value={password} autoComplete="new-password" onChange={(event) => setPassword(event.target.value)} data-testid="input-new-password" /><small>{t('auth.password.hint')}</small></div>
-      {error && <p className="form-error" role="alert" data-testid="reset-error">{error}</p>}
+      <InlineStatus tone="error" testId="reset-error">{error}</InlineStatus>
       <button type="submit" className="btn auth-submit" disabled={reset.isPending || !password} data-testid="button-reset-submit">{reset.isPending ? t('auth.pending') : t('auth.newPassword.submit')}</button>
       {error && <Link href="/forgot-password" className="auth-switch">{t('auth.reset.again')}</Link>}
     </form>

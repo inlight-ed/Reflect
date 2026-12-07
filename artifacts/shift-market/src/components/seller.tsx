@@ -9,7 +9,7 @@ import { useSession } from '@/lib/session';
 import { axisTick, chartColors, gridProps, tooltipProps } from '@/lib/chart-theme';
 import { downloadTemplate } from '@/lib/template';
 import { EmptyState, SectionTitle, useText } from './common';
-import { InlineNotice, Select } from '@/components/ui';
+import { InlineStatus, Select } from '@/components/ui';
 import { BlockError, MissingValue } from '@/components/states';
 import { useShownError } from '@/lib/query-state';
 
@@ -96,10 +96,10 @@ export function AssumptionsNote({ assumptions }: { assumptions?: Assumptions }) 
   if (!notes.length) return null;
   // Part of the page from the start: no live announcement, just a note next to the figures it qualifies.
   return (
-    <InlineNotice tone="info" title={t('assumption.title')} announce="none" testId="assumptions" className="rf-assumptions"
+    <InlineStatus tone="info" title={t('assumption.title')} announce="none" testId="assumptions" className="rf-assumptions"
       action={<Link href="/data" className="rf-button rf-button--secondary rf-button--sm">{t('assumption.fix')}</Link>}>
       <ul className="rf-assumptions-list">{notes.map((note) => <li key={note}>{note}</li>)}</ul>
-    </InlineNotice>
+    </InlineStatus>
   );
 }
 
@@ -196,7 +196,7 @@ function TokenConnect({ kind }: { kind: 'KASPI_API' | 'MOYSKLAD' }) {
           {phase === 'idle' ? t('onboarding.token.connect') : <><LoaderCircle size={14} className="spin" aria-hidden /> {t(phase === 'checking' ? 'onboarding.token.checking' : kind === 'KASPI_API' ? 'onboarding.token.syncing.kaspi' : 'onboarding.token.syncing.moysklad')}</>}
         </button>
       </div>
-      {error && <p className="form-error" role="alert">{error}</p>}
+      <InlineStatus tone="error" compact>{error}</InlineStatus>
     </form>
   );
 }

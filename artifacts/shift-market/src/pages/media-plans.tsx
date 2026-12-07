@@ -22,6 +22,7 @@ import { parseMatrices } from '@/lib/import-parse';
 import { parseMediaPlan, toNumber, type ParsedMediaPlan } from '@/lib/media-plan';
 import { useSession } from '@/lib/session';
 import { EmptyState, ErrorState, LoadingState, PageFrame, PageHead, SectionTitle } from '@/components/common';
+import { InlineStatus } from '@/components/ui';
 
 const pct = (value: number | null | undefined, locale: Parameters<typeof formatNumber>[1]) => (value == null ? '—' : `${formatNumber(value * 100, locale, 1)}%`);
 const num = (value: number | null | undefined, locale: Parameters<typeof formatNumber>[1]) => (value == null ? '—' : formatNumber(value, locale));
@@ -143,7 +144,7 @@ function Upload({ clients }: { clients: string[] }) {
           <button type="submit" className="btn" disabled={create.isPending || !client.trim()} data-testid="media-save">{t(create.isPending ? 'media.saving' : 'media.save')}</button>
         </form>
       )}
-      {error && <p className="negative" role="alert">{error}</p>}
+      <InlineStatus tone="error" className="media-form-error">{error}</InlineStatus>
     </section>
   );
 }

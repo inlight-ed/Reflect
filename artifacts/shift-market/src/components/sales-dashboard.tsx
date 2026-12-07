@@ -14,6 +14,7 @@ import {
   type SalesSeries,
 } from '@/lib/sales-report';
 import { Reveal, SectionTitle } from './common';
+import { InlineStatus } from '@/components/ui';
 
 // v2: series are read from the file. Reports saved by v1 (fixed distributors) are discarded.
 const salesStorageKey = 'shift-market-sales-report-v2';
@@ -42,8 +43,8 @@ function loadSavedReport(): ImportedSalesReport | null {
 export function SalesDashboard() {
   const { locale, t } = useI18n();
   const [report, setReport] = useState<ImportedSalesReport | null>(loadSavedReport);
-  const [notice, setNotice] = useState('');
-  const [failed, setFailed] = useState(false);
+  // The outcome of the last upload or removal: loaded (success), removed (info) or failed (error).
+  const [notice, setNotice] = useState<{ tone: 'success' | 'info' | 'error'; text: string } | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const activeReport = report ?? demoSalesReport;
   const latest = activeReport.points.at(-1);
@@ -59,23 +60,22 @@ export function SalesDashboard() {
 
   const uploadReport = async (file?: File) => {
     if (!file) return;
+    // A new upload clears the last outcome, so its own result is shown (and announced) afresh.
+    setNotice(null);
     try {
       const parsed = await parseSalesReport(file);
       setReport(parsed);
-      setFailed(false);
       try { window.localStorage.setItem(salesStorageKey, JSON.stringify(parsed)); } catch { /* keep in memory only */ }
-      setNotice(t('Отчёт загружен. Диаграммы построены по вашим данным.'));
+      setNotice({ tone: 'success', text: t('Отчёт загружен. Диаграммы построены по вашим данным.') });
     } catch (error) {
-      setFailed(true);
-      setNotice(error instanceof Error ? t(error.message) : t('Не удалось обработать отчёт. Проверьте формат файла.'));
+      setNotice({ tone: 'error', text: error instanceof Error ? t(error.message) : t('Не удалось обработать отчёт. Проверьте формат файла.') });
     }
   };
 
   const resetReport = () => {
     setReport(null);
-    setFailed(false);
     try { window.localStorage.removeItem(salesStorageKey); } catch { /* nothing stored */ }
-    setNotice(t('Загруженный отчёт удалён. Показаны демонстрационные данные.'));
+    setNotice({ tone: 'info', text: t('Загруженный отчёт удалён. Показаны демонстрационные данные.') });
   };
 
   return <>
@@ -97,7 +97,7 @@ export function SalesDashboard() {
           <span className="privacy-note"><ShieldCheck size={13} /> {t('Файл обрабатывается в браузере и никуда не отправляется.')}</span>
         </div>
       </Reveal>
-      {notice && <div className={`report-notice ${failed ? 'error' : ''}`} role="status" data-testid="status-sales-report">{notice}</div>}
+      {notice && <InlineStatus tone={notice.tone} className="sales-report-status" testId="status-sales-report">{notice.text}</InlineStatus>}
       <div className="sales-summary-strip">
         <div><span>{t('Заказы за последний период')}</span><strong>{formatNumber(latest?.total ?? 0, locale)}</strong></div>
         <div><span>{t('Динамика к прошлому периоду')}</span><strong className={growth >= 0 ? 'positive' : 'negative'}>{growth >= 0 ? '+' : ''}{formatNumber(growth, locale, 1)}%</strong></div>

@@ -105,8 +105,8 @@
 .rf-card--pad { padding: var(--rf-space-5); }
 @media (max-width: 760px) { .rf-card--pad { padding: var(--rf-space-4); } }
 
-/* ---- InlineNotice ---- */
-.rf-notice {
+/* ---- InlineStatus ---- */
+.rf-status {
   display: flex;
   align-items: flex-start;
   gap: var(--rf-space-3);
@@ -118,16 +118,72 @@
   border-radius: var(--rf-radius-md);
   font-size: var(--rf-text-md);
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
-.rf-notice__icon { width: 18px; height: 18px; flex: 0 0 auto; margin-top: 1px; }
-.rf-notice__body { flex: 1; min-width: 0; }
-.rf-notice__title { display: block; margin-bottom: 2px; color: var(--rf-color-text-strong); font-weight: var(--rf-weight-semibold); }
-.rf-notice__action { flex: 0 0 auto; align-self: center; }
-.rf-notice--info { border-left-color: var(--rf-color-info); } .rf-notice--info .rf-notice__icon { color: var(--rf-color-info); }
-.rf-notice--success { border-left-color: var(--rf-color-success); } .rf-notice--success .rf-notice__icon { color: var(--rf-color-success); }
-.rf-notice--warning { border-left-color: var(--rf-color-warning); } .rf-notice--warning .rf-notice__icon { color: var(--rf-color-warning); }
-.rf-notice--danger { border-left-color: var(--rf-color-danger); } .rf-notice--danger .rf-notice__icon { color: var(--rf-color-danger); }
-@media (max-width: 760px) { .rf-notice { flex-wrap: wrap; } .rf-notice__action { flex-basis: 100%; } }
+.rf-status__icon { width: 18px; height: 18px; flex: 0 0 auto; margin-top: 1px; }
+.rf-status__body { flex: 1; min-width: 0; }
+.rf-status__title { display: block; margin-bottom: 2px; color: var(--rf-color-text-strong); font-weight: var(--rf-weight-semibold); }
+.rf-status__action { flex: 0 0 auto; align-self: center; }
+.rf-status--info { border-left-color: var(--rf-color-info); } .rf-status--info .rf-status__icon { color: var(--rf-color-info); }
+.rf-status--success { border-left-color: var(--rf-color-success); } .rf-status--success .rf-status__icon { color: var(--rf-color-success); }
+.rf-status--warning { border-left-color: var(--rf-color-warning); } .rf-status--warning .rf-status__icon { color: var(--rf-color-warning); }
+.rf-status--error { border-left-color: var(--rf-color-danger); } .rf-status--error .rf-status__icon { color: var(--rf-color-danger); }
+/* Compact: icon and text beside the control that caused it, no box. The text keeps the tone for errors and warnings. */
+.rf-status--compact { display: inline-flex; align-items: flex-start; gap: var(--rf-space-2); padding: 0; background: none; border: 0; font-size: var(--rf-text-sm); line-height: 1.4; }
+.rf-status--compact .rf-status__icon { width: 15px; height: 15px; margin-top: 1px; }
+.rf-status--compact.rf-status--error { color: var(--rf-color-danger-text); }
+.rf-status--compact.rf-status--warning { color: var(--rf-color-warning-text); }
+@media (max-width: 760px) { .rf-status { flex-wrap: wrap; } .rf-status__action { flex-basis: 100%; } .rf-status--compact { flex-wrap: nowrap; } }
+
+/* ---- Toast ---- */
+/* The region is always present; empty, it takes no space and lets clicks through. */
+.rf-toasts {
+  position: fixed;
+  z-index: 60;
+  right: var(--rf-space-5);
+  bottom: var(--rf-space-5);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--rf-space-2);
+  width: min(400px, calc(100vw - 2 * var(--rf-space-5)));
+  pointer-events: none;
+}
+.rf-toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--rf-space-3);
+  width: 100%;
+  padding: var(--rf-space-3) var(--rf-space-2) var(--rf-space-3) var(--rf-space-4);
+  color: var(--rf-color-text);
+  background: var(--rf-color-surface-raised);
+  border: 1px solid var(--rf-color-border);
+  border-left-width: 3px;
+  border-radius: var(--rf-radius-md);
+  box-shadow: var(--rf-shadow-2);
+  font-size: var(--rf-text-md);
+  line-height: 1.45;
+  pointer-events: auto;
+  animation: rf-toast-in var(--rf-duration) var(--rf-ease-out);
+}
+.rf-toast__icon { width: 18px; height: 18px; flex: 0 0 auto; margin-top: 7px; }
+.rf-toast__text { flex: 1; min-width: 0; margin: 0; padding-top: 6px; overflow-wrap: anywhere; }
+.rf-toast__close { flex: 0 0 auto; }
+.rf-toast--success { border-left-color: var(--rf-color-success); } .rf-toast--success .rf-toast__icon { color: var(--rf-color-success); }
+.rf-toast--info { border-left-color: var(--rf-color-info); } .rf-toast--info .rf-toast__icon { color: var(--rf-color-info); }
+.rf-toast--warning { border-left-color: var(--rf-color-warning); } .rf-toast--warning .rf-toast__icon { color: var(--rf-color-warning); }
+@keyframes rf-toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .rf-toast { animation: none; } }
+/* Phone: full width above the bottom navigation and the safe area. */
+@media (max-width: 760px) {
+  .rf-toasts {
+    right: max(var(--rf-space-3), env(safe-area-inset-right));
+    left: max(var(--rf-space-3), env(safe-area-inset-left));
+    bottom: calc(var(--rf-bottom-height, 64px) + env(safe-area-inset-bottom) + var(--rf-space-3));
+    width: auto;
+    align-items: stretch;
+  }
+}
 
 /* ---- Skeleton ---- */
 .rf-skeleton {

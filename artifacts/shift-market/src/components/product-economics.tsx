@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import { useUpdateProductCosts, type DataIssue, type Product } from '@workspace/api-client-react';
 import { fill, formatCurrency, formatNumber, useI18n } from '@/lib/i18n';
 import { SectionTitle } from '@/components/common';
+import { InlineStatus } from '@/components/ui';
 
 /**
  * What in the seller's data makes the figures less exact, by the share of revenue it touches.
@@ -78,6 +79,8 @@ export function ProductEconomics({ product, onClose }: { product: Product; onClo
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    // A new attempt clears the previous result, so its outcome is shown (and announced) afresh.
+    setStatus('idle');
     const body: Record<string, number | null | string> = { sku: product.sku };
     for (const { key } of FIELDS) {
       const raw = values[key].replace(/\s/g, '').replace(',', '.');
@@ -125,8 +128,8 @@ export function ProductEconomics({ product, onClose }: { product: Product; onClo
           ))}
           <div className="economics-actions">
             <button type="submit" className="btn" disabled={save.isPending} data-testid="economics-save">{t(save.isPending ? 'economics.saving' : 'economics.save')}</button>
-            {status === 'saved' && <span className="positive" role="status">{t('economics.saved')}</span>}
-            {status === 'error' && <span className="negative" role="alert">{t('economics.error')}</span>}
+            {status === 'saved' && <InlineStatus tone="success" compact testId="economics-status">{t('economics.saved')}</InlineStatus>}
+            {status === 'error' && <InlineStatus tone="error" compact testId="economics-error">{t('economics.error')}</InlineStatus>}
           </div>
         </form>
       </div>

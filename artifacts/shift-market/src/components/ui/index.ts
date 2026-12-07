@@ -7,7 +7,8 @@ export { Button, IconButton, type ButtonProps, type ButtonSize, type ButtonVaria
 export { TextField, Select, fieldIds, type TextFieldProps, type SelectProps, type SelectOption } from './field';
 export { Badge, type BadgeProps, type BadgeTone } from './badge';
 export { Card, type CardProps } from './card';
-export { InlineNotice, type InlineNoticeProps, type NoticeTone } from './inline-notice';
+export { InlineStatus, type InlineStatusProps, type StatusTone } from './inline-status';
+export { ToastProvider, useToast, type ToastApi, type ToastOptions, type ToastProviderProps, type ToastTone } from './toast';
 export { SkeletonText, SkeletonCard, SkeletonMetric } from './skeleton';
 export { Dialog, type DialogProps } from './dialog';
 export { useFocusTrap, focusableIn, type FocusTrapOptions } from './use-focus-trap';

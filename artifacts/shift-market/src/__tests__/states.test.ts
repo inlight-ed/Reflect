@@ -177,7 +177,7 @@ describe('ErrorState', () => {
 describe('BlockError', () => {
   it('names the block that failed and keeps its own retry', () => {
     const markup = render(h(BlockError, { error: apiError(503), onRetry: () => undefined, what: 'Исходы решений', testId: 'outcomes-error' }));
-    assert.match(markup, /rf-notice--danger/);
+    assert.match(markup, /rf-status--error/);
     assert.match(markup, /role="alert"/);
     assert.match(markup, /Не загрузилось: Исходы решений/);
     assert.match(markup, /data-testid="outcomes-error-retry"/);
@@ -185,7 +185,7 @@ describe('BlockError', () => {
 
   it('as a stale warning, says the earlier data is still shown', () => {
     const markup = render(h(BlockError, { error: apiError(503), onRetry: () => undefined, what: 'Пульс бизнеса', stale: true }));
-    assert.match(markup, /rf-notice--warning/);
+    assert.match(markup, /rf-status--warning/);
     assert.match(markup, /role="status"/);
     assert.match(markup, /Показаны прежние данные/);
   });

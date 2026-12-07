@@ -4,7 +4,7 @@ import { Link, useLocation } from 'wouter';
 import { fill, useI18n } from '@/lib/i18n';
 import { canRetry, classifyError, useRetry, type ErrorKind } from '@/lib/query-state';
 import { useSession } from '@/lib/session';
-import { Button, InlineNotice, SkeletonCard, SkeletonMetric, SkeletonText } from '@/components/ui';
+import { Button, InlineStatus, SkeletonCard, SkeletonMetric, SkeletonText } from '@/components/ui';
 import { DataSourceBadge } from '@/components/data-trust';
 
 /*
@@ -126,8 +126,8 @@ export function BlockError({ error, onRetry, what, stale = false, refreshing = f
   const { retry } = retryState;
   const pending = retryState.pending || refreshing;
   return (
-    <InlineNotice
-      tone={stale ? 'warning' : 'danger'}
+    <InlineStatus
+      tone={stale ? 'warning' : 'error'}
       // A failure is announced at once; a warning about older data on screen, politely.
       announce={stale ? 'status' : 'alert'}
       className="rf-block-error"
@@ -136,7 +136,7 @@ export function BlockError({ error, onRetry, what, stale = false, refreshing = f
       action={<RecoveryAction kind={kind} retry={() => void retry()} pending={pending} testId={testId ? `${testId}-retry` : 'button-block-retry'} />}
     >
       {pending ? t('state.refreshing') : `${t(`error.${kind}.title`)}. ${t(`error.${kind}.body`)}`}
-    </InlineNotice>
+    </InlineStatus>
   );
 }
 

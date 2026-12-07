@@ -24,7 +24,7 @@ import { useSession } from '@/lib/session';
 import { SectionTitle } from '@/components/common';
 import { BlockError } from '@/components/states';
 import { useShownError } from '@/lib/query-state';
-import { SkeletonText } from '@/components/ui';
+import { InlineStatus, SkeletonText } from '@/components/ui';
 import { HoldButton } from '@/components/motion';
 
 const ROLES: WorkspaceRole[] = ['OWNER', 'MEMBER', 'VIEWER'];
@@ -100,7 +100,7 @@ export function WorkspaceSwitcher() {
             <form className="ws-create" onSubmit={(event) => void submit(event)}>
               <label htmlFor="ws-new-name">{t(creating === 'AGENCY' ? 'workspace.create.agencyName' : 'workspace.create.shopName')}</label>
               <input id="ws-new-name" autoFocus value={name} maxLength={80} onChange={(event) => setName(event.target.value)} data-testid="workspace-new-name" />
-              {error && <p className="form-error" role="alert">{error}</p>}
+              <InlineStatus tone="error" compact testId="workspace-create-error">{error}</InlineStatus>
               <div className="ws-create-actions">
                 <button type="submit" className="btn btn-small" disabled={!name.trim() || create.isPending} data-testid="workspace-create-submit">{t('workspace.create.submit')}</button>
                 <button type="button" className="btn secondary btn-small" onClick={() => { setCreating(null); setError(''); }}>{t('workspace.cancel')}</button>
@@ -189,7 +189,7 @@ export function TeamSection() {
   const [inviteRole, setInviteRole] = useState<WorkspaceRole>('MEMBER');
   const [inviteClients, setInviteClients] = useState<string[] | null>(null);
   const [link, setLink] = useState<WorkspaceInvite | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [name, setName] = useState(workspace?.name ?? '');
   const [error, setError] = useState('');
   const [, navigate] = useLocation();
@@ -210,7 +210,8 @@ export function TeamSection() {
   };
   const url = link ? `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, '')}/invite/${link.token}` : '';
   const copy = async () => {
-    try { await navigator.clipboard.writeText(url); setCopied(true); } catch { setCopied(false); }
+    setCopied('idle');
+    try { await navigator.clipboard.writeText(url); setCopied('copied'); } catch { setCopied('failed'); }
   };
 
   return (
@@ -249,17 +250,19 @@ export function TeamSection() {
             <label htmlFor="invite-role">{t('workspace.invite.role')}</label>
             <select id="invite-role" value={inviteRole} onChange={(event) => { const role = event.target.value as WorkspaceRole; setInviteRole(role); if (role === 'OWNER') setInviteClients(null); setLink(null); }} data-testid="invite-role">{ROLES.map((role) => <option key={role} value={role}>{t(`workspace.role.${role}`)}</option>)}</select>
             {agency && inviteRole !== 'OWNER' && <ClientPicker clients={clients} value={inviteClients} onChange={(value) => { setInviteClients(value); setLink(null); }} testId="invite-clients" />}
-            <button type="button" className="btn btn-small" disabled={invite.isPending || (inviteClients !== null && inviteClients.length === 0)} onClick={() => void run(async () => { setCopied(false); setLink(await invite.mutateAsync({ data: { role: inviteRole, ...(inviteClients !== null ? { clientIds: inviteClients } : {}) } })); })} data-testid="invite-create"><Link2 size={14} /> {t('workspace.invite.create')}</button>
+            <button type="button" className="btn btn-small" disabled={invite.isPending || (inviteClients !== null && inviteClients.length === 0)} onClick={() => void run(async () => { setCopied('idle'); setLink(await invite.mutateAsync({ data: { role: inviteRole, ...(inviteClients !== null ? { clientIds: inviteClients } : {}) } })); })} data-testid="invite-create"><Link2 size={14} /> {t('workspace.invite.create')}</button>
           </div>
         )}
         {link && (
           <div className="team-link" data-testid="invite-link">
             <input readOnly value={url} aria-label={t('workspace.invite.link')} onFocus={(event) => event.currentTarget.select()} data-testid="invite-url" />
-            <button type="button" className="btn btn-small secondary" onClick={() => void copy()}>{copied ? <Check size={14} /> : <Copy size={14} />} {t(copied ? 'workspace.invite.copied' : 'workspace.invite.copy')}</button>
+            <button type="button" className="btn btn-small secondary" onClick={() => void copy()} data-testid="invite-copy"><Copy size={14} /> {t('workspace.invite.copy')}</button>
+            {copied === 'copied' && <InlineStatus tone="success" compact testId="invite-copy-status">{t('workspace.invite.copied')}</InlineStatus>}
+            {copied === 'failed' && <InlineStatus tone="error" compact testId="invite-copy-error">{t('workspace.invite.copyFailed')}</InlineStatus>}
             <small className="hint-text">{fill(t('workspace.invite.note'), { date: formatDate(link.expiresAt, locale) })}</small>
           </div>
         )}
-        {error && <p className="form-error" role="alert">{error}</p>}
+        <InlineStatus tone="error" testId="team-error">{error}</InlineStatus>
       </div>
     </section>
   );

@@ -8,7 +8,7 @@ import { useSession } from '@/lib/session';
 import type { GlossaryTerm } from '@/lib/i18n';
 import { useAnimatedNumber } from '@/components/motion';
 import { DataFreshness, DataSourceBadge, type SourceStatus } from '@/components/data-trust';
-import { Badge, type BadgeTone } from '@/components/ui';
+import { Badge, InlineStatus, type BadgeTone } from '@/components/ui';
 import { EmptyState } from '@/components/states';
 
 // Common UI states live in components/states; re-exported so existing imports keep working.
@@ -278,15 +278,19 @@ function FeedbackButtons({ action }: { action: DashboardAction }) {
   const queryClient = useQueryClient();
   const create = useCreateFeedback();
   const [saved, setSaved] = useState<Verdict | undefined>(action.verdict);
+  // The outcome of the last answer sent from this card; the pressed button itself shows the current answer.
+  const [result, setResult] = useState<'idle' | 'saved' | 'error'>('idle');
   if (!action.key) return null;
   const send = (verdict: Verdict) => {
     setSaved(verdict);
+    setResult('idle');
     create.mutate({ data: { actionKey: action.key!, actionType: action.type, sku: action.sku, object: action.object, verdict } }, {
       onSuccess: () => {
+        setResult('saved');
         void queryClient.invalidateQueries({ queryKey: getListFeedbackQueryKey() });
         void queryClient.invalidateQueries({ queryKey: getGetDashboardQueryKey().slice(0, 1) });
       },
-      onError: () => setSaved(action.verdict),
+      onError: () => { setSaved(action.verdict); setResult('error'); },
     });
   };
   return (
@@ -297,6 +301,8 @@ function FeedbackButtons({ action }: { action: DashboardAction }) {
           {t(`verdict.${verdict}`)}
         </button>
       ))}
+      {result === 'saved' && <InlineStatus tone="success" compact testId="verdict-status">{t('action.feedback.saved')}</InlineStatus>}
+      {result === 'error' && <InlineStatus tone="error" compact testId="verdict-error">{t('action.feedback.error')}</InlineStatus>}
     </div>
   );
 }

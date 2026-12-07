@@ -10,7 +10,7 @@ Status keys: **OK** works and is consistent · **Gap** works, but is inconsisten
 |---|---|---|---|---|
 | 1 | Period and comparison | Overview, Attention, Products, Advertising | OK | Comparison picker uses the shared `Select` (I-1, done) |
 | 2 | Filters inside a screen | Products | OK | Rule recorded; no change |
-| 3 | Picking one item (product, client) | Products, Content, Media plans, Data | Gap | Same rule for keeping the choice in the URL (I-5) |
+| 3 | Picking one item (product, client) | Products, Content, Media plans, Data | OK | Content keeps the picked product in the URL (I-5, done) |
 | 4 | Search, sorting, bulk actions | — | Not used | Not added: no screen needs them today |
 | 5 | Modal dialog | External media (new campaign) | Gap | Shared `Dialog` with a focus trap and focus return (I-2) |
 | 6 | Drawer | Mobile menu | OK | Its focus trap becomes the shared one (I-2) |
@@ -18,7 +18,7 @@ Status keys: **OK** works and is consistent · **Gap** works, but is inconsisten
 | 8 | Confirming destructive actions | Settings, team | OK | D-I1 decided: hold to confirm stays; visible hint added (I-3) |
 | 9 | Feedback after an action | 6 places, 4 different ways | Gap | Shared inline status and one toast (I-4) |
 | 10 | Keyboard and focus | Everywhere | OK, two gaps | Visible focus on the "Needs attention" row link; the External media campaign row (I-6) |
-| 11 | Remembering choices | Language, period, demo, sales file, selections | Gap | Rule below; I-5 |
+| 11 | Remembering choices | Language, period, demo, sales file, selections | OK | Rule below; I-5 done |
 | 12 | Native form controls | 7 raw `<select>`, raw inputs in 10 screens | Gap | Phase 8, screen by screen (the shell language and comparison pickers are done in I-1) |
 
 ## 1. Period and comparison
@@ -41,11 +41,18 @@ Status keys: **OK** works and is consistent · **Gap** works, but is inconsisten
 |---|---|---|---|
 | Products | product (economics panel) | yes, `?sku=` (links from Needs attention use it) | row link |
 | Media plans | client | yes, `?client=` | native `<select>` |
-| Content | product | no, lost on reload | native `<select>` |
+| Content | product | yes, `?sku=` (I-5) | native `<select>` |
 | Data (import) | file type and column mapping | no (one-off form) | native `<select>` |
 
 - **Rule.** A pick that changes what the whole screen shows goes in the URL, so it survives a reload and can be linked to. Form inputs do not.
-- **Gap.** Content's product pick is not in the URL. Fixed by I-5. This is a small behaviour change, so it gets its own PR.
+- **Done (I-5).** Content keeps the picked product in the URL.
+  - **Format.** `/content?sku=<SKU>`: the product's SKU exactly as the API returns it (`products[].sku`), URL-encoded. Never the name or a list position.
+  - **No id.** The API's default product is shown and the URL is left as it is.
+  - **Restore.** On load and on Back/Forward the page reads `sku` from the URL and asks the API for that product. While it loads, the page shows its loading outline, never the "no products" state.
+  - **Invalid, removed or empty id.** The API answers with its default product. The page drops `sku` from the URL with `replace` (a correction, not a new history entry) and shows that product, the same as with no id. Until the URL is corrected the page keeps the loading outline, so the picker and the URL never disagree.
+  - **History.** A pick in the picker is one `push`. Only the correction above uses `replace`.
+  - **Other parameters.** Changing `sku` keeps every other query parameter (`lib/url-state.ts`).
+  - **Demo.** The demo analysis always answers with its first product, so in demo a pick falls back to it and `sku` is dropped, as before I-5.
 
 ## 4. Search, sorting, bulk actions
 
@@ -132,7 +139,7 @@ The mobile menu (`components/shell.tsx`) traps focus, closes on Escape, returns 
 | Period and comparison | `localStorage` | until changed |
 | Demo mode | `sessionStorage` | the browser tab |
 | Uploaded sales file (Overview) | `localStorage` | until removed |
-| Picked product or client | URL (Products, Media plans) | the link |
+| Picked product or client | URL (Products, Content, Media plans) | the link |
 | Filters inside a screen | memory | the visit |
 
 - **Rule.**
@@ -161,7 +168,7 @@ One PR each. None changes the API, the data or the calculations.
 | I-2 | Shared `Dialog` (focus trap, focus return, scroll lock); the campaign modal moves to it | — |
 | I-3 | Hold-to-confirm: visible "Hold" after a short press; the button keeps its width while held; D-I1 recorded in C01 | D-I1 |
 | I-4 | Shared inline status and `Toast`; the six feedback places move to them | I-2 |
-| I-5 | Content keeps the picked product in the URL | — |
+| I-5 | Content keeps the picked product in the URL — done | — |
 | I-6 | Visible focus on the "Needs attention" row link; the External media campaign row uses a button | — |
 
 Phase 4 is done when I-1 to I-6 are merged and this document is updated to show every row as OK.

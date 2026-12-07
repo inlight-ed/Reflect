@@ -1,12 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, ExternalLink, HelpCircle, Plus, ThumbsDown, ThumbsUp } from 'lucide-react';
-import { Link } from 'wouter';
+import { Link, useLocation, useSearch } from 'wouter';
 import { getGetCardAnalysisQueryKey, useCreateCardEvent, useGetCardAnalysis, type CardEventInputKind, type CheckItem } from '@workspace/api-client-react';
 import { formatCurrency, formatDate, formatNumber, useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { EmptyState, ErrorState, LoadingState, PageFrame, PageHead, SectionTitle, SourcePill, useText } from '@/components/common';
 import { Onboarding } from '@/components/seller';
+import { readParam, withParam } from '@/lib/url-state';
 
 const eventKinds: CardEventInputKind[] = ['PHOTO', 'TITLE', 'DESCRIPTION', 'PRICE', 'OTHER'];
 const marketChecks = new Set(['card.rating', 'card.reviews', 'card.negative', 'card.price', 'card.sellers']);
@@ -47,9 +48,22 @@ export default function ContentPage() {
   const { locale, sourceT, t } = useI18n();
   const text = useText();
   const { signedIn } = useSession();
-  const [sku, setSku] = useState<string>();
+  // The picked product lives in the address (?sku=…), so a reload, a link and Back/Forward show the same product.
+  const [path, navigate] = useLocation();
+  const search = useSearch();
+  const sku = readParam(search, 'sku');
   const query = useGetCardAnalysis(sku ? { sku } : undefined);
-  if (query.isLoading) return <LoadingState />;
+  // The API answers an unknown SKU with its default product. Drop the stale id from the address
+  // (replace: a correction, not a new step in history) so it shows what is on screen, as with no id.
+  const resolvedSku = query.data?.sku;
+  const stale = Boolean(sku) && !query.isLoading && !query.isError && query.data !== undefined && resolvedSku !== sku;
+  useEffect(() => {
+    if (stale) navigate(`${path}${withParam(window.location.search, 'sku', undefined)}`, { replace: true });
+  }, [stale, path, navigate]);
+  // One history entry per pick; every other query parameter is kept.
+  const pick = (next: string) => navigate(`${path}${withParam(window.location.search, 'sku', next)}`);
+  // While the id is being corrected the page waits, so the picker never shows one product and the address another.
+  if (query.isLoading || stale) return <LoadingState />;
   if (query.isError || !query.data) return <ErrorState error={query.error} onRetry={query.refetch} />;
   const data = query.data;
   const head = <PageHead eyebrow={t('card.eyebrow')} title={t('card.title')} subtitle={t('card.subtitle')} source={data.source} mode={data.mode} />;
@@ -61,7 +75,7 @@ export default function ContentPage() {
       {head}
       <div className="card card-pad card-selector">
         <div className="field"><label htmlFor="card-sku">{t('card.select')}</label>
-          <select id="card-sku" value={data.sku} onChange={(event) => setSku(event.target.value)} data-testid="select-card-sku">
+          <select id="card-sku" value={data.sku} onChange={(event) => pick(event.target.value)} data-testid="select-card-sku">
             {data.products.map((product) => <option key={product.sku} value={product.sku}>{product.name} · {product.sku}</option>)}
           </select>
         </div>

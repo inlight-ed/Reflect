@@ -1242,3 +1242,74 @@ test('hold to confirm: a short press shows "Hold" and does nothing', async ({ pa
   await page.mouse.up();
   await expect(page).not.toHaveURL(/\/settings$/);
 });
+
+// I-5: the product picked on Content lives in the address (?sku=…), so a reload, a link and Back/Forward
+// show the same product, and other query parameters are kept.
+test('content: the picked product is kept in the address', async ({ page }) => {
+  await page.goto('/register');
+  await page.getByTestId('input-email').fill(`content-url-${Date.now()}@example.kz`);
+  await page.getByTestId('input-password').fill('password-123');
+  await page.getByTestId('button-auth-submit').click();
+  await page.getByTestId('onboarding-upload').click();
+  await page.getByTestId('input-data-file').setInputFiles([freshOrdersFixture(), new URL('./fixtures/products.csv', import.meta.url).pathname]);
+  await expect(page.getByTestId('import-card')).toHaveCount(2);
+  await page.getByTestId('button-import-all').click();
+  await expect(page.getByText(/Загружено строк/)).toHaveCount(2);
+
+  let analysisRequests = 0;
+  page.on('request', (request) => { if (request.url().includes('/api/content/analysis')) analysisRequests += 1; });
+  const select = page.getByTestId('select-card-sku');
+  const skuInUrl = () => new URL(page.url()).searchParams.get('sku');
+
+  // No id: the default product, and the address stays as it was.
+  await page.goto('/content?from=e2e');
+  await expect(select).toBeVisible();
+  const first = await select.inputValue();
+  const second = first === 'FX-1' ? 'FX-2' : 'FX-1';
+  expect(skuInUrl()).toBeNull();
+  expect(new URL(page.url()).searchParams.get('from')).toBe('e2e');
+
+  // A pick writes the id and keeps the other parameter.
+  await select.selectOption(second);
+  await expect(page).toHaveURL(new RegExp(`[?&]sku=${second}(&|$)`));
+  await expect(select).toHaveValue(second);
+  expect(new URL(page.url()).searchParams.get('from')).toBe('e2e');
+
+  // A reload restores it.
+  await page.reload();
+  await expect(select).toHaveValue(second);
+  expect(skuInUrl()).toBe(second);
+
+  // Back returns to the product before the pick, Forward to the pick: one history entry per pick.
+  await page.goBack();
+  await expect(select).toHaveValue(first);
+  expect(skuInUrl()).toBeNull();
+  await page.goForward();
+  await expect(select).toHaveValue(second);
+  expect(skuInUrl()).toBe(second);
+
+  // A direct link opens with the product picked; while it loads the page shows its outline, never "no products".
+  await page.route('**/api/content/analysis**', async (route) => { await new Promise((done) => setTimeout(done, 800)); await route.continue(); });
+  await page.goto(`/content?sku=${second}`);
+  await expect(page.getByTestId('status-loading')).toBeVisible();
+  await expect(page.getByTestId('empty-products')).toHaveCount(0);
+  await expect(select).toHaveValue(second);
+  await page.unroute('**/api/content/analysis**');
+
+  // An unknown id falls back to the default product, and the address drops it without a new history entry.
+  await page.goto('/overview');
+  await page.goto('/content?sku=NO-SUCH-SKU&from=e2e');
+  await expect(select).toHaveValue(first);
+  await expect(page).not.toHaveURL(/sku=/);
+  expect(new URL(page.url()).searchParams.get('from')).toBe('e2e');
+  await page.goBack();
+  await expect(page).toHaveURL(/\/overview$/);
+
+  // No update or refetch loop: once the page settles, it sends no more requests.
+  await page.goto(`/content?sku=${second}`);
+  await expect(select).toHaveValue(second);
+  await page.waitForTimeout(1_000);
+  const settled = analysisRequests;
+  await page.waitForTimeout(1_500);
+  expect(analysisRequests).toBe(settled);
+});

@@ -69,7 +69,11 @@ export function ProductEconomics({ product, onClose }: { product: Product; onClo
   const save = useUpdateProductCosts();
   const [values, setValues] = useState(() => initial(product));
   const [status, setStatus] = useState<'idle' | 'saved' | 'error'>('idle');
-  useEffect(() => { setValues(initial(product)); setStatus('idle'); }, [product]);
+  useEffect(() => { setValues(initial(product)); }, [product]);
+  // The result belongs to this product: it resets when another product opens, not when a save refetches this one
+  // (that refetch brings a new object, which used to wipe "Saved" right after it was set).
+  const [statusSku, setStatusSku] = useState(product.sku);
+  if (statusSku !== product.sku) { setStatusSku(product.sku); setStatus('idle'); }
 
   const price = product.avgPrice ?? null;
   const commissionPct = product.commissionPct ?? 12;

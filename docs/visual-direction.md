@@ -190,7 +190,7 @@ H1 — название раздела. Слоган/маркетинговая 
 - Фокус видим при keyboard navigation.
 - Disabled, pending, error, success и empty states должны быть различимы.
 - Ошибка поля имеет отдельный цвет и `aria-invalid`; обычная helper text не окрашивается как ошибка.
-- Опасное действие — объясняющий `ConfirmDialog`, а не только удержание кнопки.
+- Опасное действие подтверждается удержанием кнопки (`HoldButton`). Кнопка называет действие, описание для экранного диктора объясняет последствия, а короткое нажатие показывает «Удерживайте» вместо названия. Решение владельца D-I1 от 2026-12-02 (см. `interaction-patterns.md`); заменяет прежнее правило про `ConfirmDialog`.
 - Dialog должен поддерживать фокус, Escape и возврат фокуса.
 
 ### П8. Consistent components
@@ -317,7 +317,7 @@ Priority definitions:
 | C01-11 | P2 | Touch targets 15×15 and 10×10 px | Increase hit area to ≥24×24 | ✅ #29 |
 | C01-12 | P2 | Zero delta appears as green upward arrow | Neutral zero state | ✅ #29 |
 | C01-13 | P2 | Chart colors hardcoded/order-dependent | Stable categorical palette separate from semantic status colors (Phase 5) | ⏳ Phase 5 |
-| C01-14 | P2 | No shared Dialog/ConfirmDialog; HoldButton used 4 places | Shared Dialog and ConfirmDialog in Phase 4 | ⏳ Phase 4 (#33, 6.2) |
+| C01-14 | P2 | No shared Dialog/ConfirmDialog; HoldButton used 4 places | Shared Dialog in Phase 4 (I-2). HoldButton stays as the confirmation pattern (owner decision D-I1), with a visible hint after a short press | ⏳ Dialog: Phase 4 (I-2); hold hint ✅ |
 | C01-15 | P3 | `border-strong` semantics inverted | Correct value or rename | ✅ #31 (`border-strong` удалён) |
 | C01-16 | P3 | “Your data” badge uses success color | Decided (D3): neutral source badges; PR 4 | ✅ #31 |
 | C01-17 | P3 | Unused Tooltip/Toaster/shadcn theme mounted | Remove only after dependency check | ✅ #32 |
@@ -466,8 +466,7 @@ Do not rename already merged PRs to force a numbering scheme. Use this mapping i
 ## 10. Future Blueprint work (not part of immediate C01 PRs)
 
 ### Phase 4 — Interaction system
-- shared `Dialog` and `ConfirmDialog`;
-- replace four `HoldButton` usages;
+- shared `Dialog` (I-2); `HoldButton` stays for destructive actions (D-I1), no `ConfirmDialog`;
 - unify single-select/segmented/filter patterns (C01-14, C01-18).
 
 ### Phase 5 — Tables and charts

@@ -26,11 +26,11 @@ Four Recharts charts in three files (`components/seller.tsx`, `sales-dashboard.t
 
 | ID | Area | Finding | Where | Priority |
 |---|---|---|---|---|
-| AN-01 | Change | **A missing comparison is shown as growth.** With no previous period (or a zero one) the sales summary shows "+0%" in green. | `sales-dashboard.tsx:52,103` | P1 |
-| AN-02 | Change | **Zero change is painted as success.** "≥ 0 → positive" is re-implemented in six places; five of them make 0 green, against C01-12 (zero is neutral, no arrow, no colour). `MetricCards` already follows C01-12 through `metricChangeTone`. | `sales-dashboard.tsx:103`, `content.tsx:84,113`, `external-media.tsx:68`, `market.tsx:45`, `seller.tsx:133` | P1 |
-| AN-03 | Change | A missing change in Content events is coloured as positive (`changePct ?? 0`). | `content.tsx:113` | P1 |
-| AN-04 | Format | Percent is built by hand (`formatNumber(x)` + `"%"`) on 18 lines across 11 files; `formatPercent` (takes a fraction) is used in one. The sign prefix `x > 0 ? '+' : ''` is repeated in 8 places. | see grep in PR AN-1 | P2 |
-| AN-05 | Format | `formatCompactCurrency` formats Kazakh with Russian compact words ("1,2 тыс. ₸"), unlike `formatCurrency`, which has a Kazakh branch; Kazakh needs "мың" for thousands. | `lib/i18n.ts:138` | P2 |
+| AN-01 | Change | **A missing comparison is shown as growth.** With no previous period (or a zero one) the sales summary shows "+0%" in green. | `sales-dashboard.tsx:52,103` | P1 · ✅ AN-2 |
+| AN-02 | Change | **Zero change is painted as success.** "≥ 0 → positive" is re-implemented in six places; five of them make 0 green, against C01-12 (zero is neutral, no arrow, no colour). `MetricCards` already follows C01-12 through `metricChangeTone`. | `sales-dashboard.tsx:103`, `content.tsx:84,113`, `external-media.tsx:68`, `market.tsx:45`, `seller.tsx:133` | P1 · ✅ AN-2 |
+| AN-03 | Change | A missing change in Content events is coloured as positive (`changePct ?? 0`). | `content.tsx:113` | P1 · ✅ AN-2 |
+| AN-04 | Format | Percent is built by hand (`formatNumber(x)` + `"%"`) on 18 lines across 11 files; `formatPercent` (takes a fraction) is used in one. The sign prefix `x > 0 ? '+' : ''` is repeated in 8 places. | see grep in PR AN-1 | P2 · ✅ AN-1 (#49) |
+| AN-05 | Format | `formatCompactCurrency` formats Kazakh with Russian compact words ("1,2 тыс. ₸"), unlike `formatCurrency`, which has a Kazakh branch; Kazakh needs "мың" for thousands. | `lib/i18n.ts:138` | P2 · ✅ AN-1 (#49) |
 | AN-06 | Missing | A value that is not there is a bare `'—'` in 33 places across 10 files; `MissingValue` (reason for screen readers and tooltip) is used in 2 components. | 10 files | P2 |
 | AN-07 | KPI | Three KPI patterns: `MetricCards`, hand-built `.metric-card` (Products, Data), `.sales-summary-strip`, plus ad-hoc totals in External media and Media plans. Estimated / missing / partial states exist only in `MetricCards`. | | P2 |
 | AN-08 | Chart | Chart colours are hex copies of tokens (`chart-theme.ts`), and the distributor series palette is a hex list picked **by position**, so a distributor changes colour when the list order changes (C01-13). | `chart-theme.ts:7`, `sales-dashboard.tsx:28` | P2 |
@@ -46,13 +46,14 @@ What already works and stays: `metricChangeTone` (C01-12), estimate badge on KPI
 
 ### 2.1 Numbers and formats
 
-One module for display formatting (`lib/format.ts`, re-exported from `i18n.ts` so imports keep working):
+One module for display formatting, `lib/format.ts` (money, counts and dates stay in `i18n.ts`):
 
 | Value | Function | ru | kk | en |
 |---|---|---|---|---|
 | Money | `formatCurrency` | 1 234 567 ₸ | 1 234 567 ₸ | ₸1,234,567 |
 | Money, compact (KPI, axis) | `formatCompactCurrency` | 1,2 млн ₸ | 1,2 млн ₸ (мың for thousands) | ₸1.2M |
 | Count | `formatNumber` | 1 234 | 1 234 | 1,234 |
+| Percent value | `formatPercentValue(pct)` | 12,5% | 12,5% | 12.5% |
 | Share (a part of a whole) | `formatShare(fraction)` | 12,5% | 12,5% | 12.5% |
 | Change | `formatChange(pct)` | +12,5% / −3,0% / 0% | same | +12.5% / −3.0% / 0% |
 | Percentage points | `formatPoints(pp)` | +1,2 п.п. | +1,2 п.т. | +1.2 pp |
@@ -66,7 +67,7 @@ One module for display formatting (`lib/format.ts`, re-exported from `i18n.ts` s
 
 ### 2.2 Change and tone
 
-- One component, `Delta`, shows every change: value, sign, arrow and tone.
+- One component, `Delta` (`components/delta.tsx`), shows every change: value, sign, arrow and tone; `changeTone` and `percentChange` are the shared rule and base check. `MetricCards` keeps its own arrow by the API's verdict until it moves to `KpiTile` (AN-3).
 - Tone comes from one function (`metricChangeTone` generalised): what is "good" is the API's verdict (`positive`) or, for plain growth, the sign; **a change that rounds to zero is neutral**; a missing change is `MissingValue`, neutral.
 - No comparison base (no previous period, previous is 0, months not comparable) → no change at all: `MissingValue reason="notCalculable"`, never 0.
 - Colour is never the only cue: the arrow and the sign carry the direction.
@@ -110,8 +111,8 @@ One PR each, in this order. Each PR: screenshots before / after for the screens 
 
 | PR | Scope | Fixes | Depends on |
 |---|---|---|---|
-| AN-1 | `lib/format.ts`: `formatShare`, `formatChange`, `formatPoints`, `formatMultiplier`; Kazakh compact money; replace the hand-built percents and signs; unit tests for every format in three locales | AN-04, AN-05 | — |
-| AN-2 | `Delta` + one tone rule; fix the six "≥ 0 → positive" places, the "+0%" sales summary and the missing Content change; e2e: zero is neutral, no base is "—" | AN-01, AN-02, AN-03 | AN-1 |
+| AN-1 ✅ #49 | `lib/format.ts`: `formatShare`, `formatChange`, `formatPoints`, `formatMultiplier`; Kazakh compact money; replace the hand-built percents and signs; unit tests for every format in three locales | AN-04, AN-05 | — |
+| AN-2 ✅ | `Delta` + one tone rule; fix the six "≥ 0 → positive" places, the "+0%" sales summary and the missing Content change; e2e: zero is neutral, no base is "—" | AN-01, AN-02, AN-03 | AN-1 |
 | AN-3 | `KpiTile` / `KpiGrid`; `MetricCards`, Products, Data, the sales strip and the totals move to it; partial state | AN-07 | AN-2 |
 | AN-4 | Chart tokens and palette, `chart-theme.ts` on tokens, stable colours by key, `ChartCard` with states and text alternative; the four charts move to it | AN-08, AN-09, AN-10, C01-13 | AN-1 |
 | AN-5 | Tables: `.num` alignment, cell colours on tokens, `MissingValue` instead of bare "—" in tables and KPI; table rule written into `ui-components.md` | AN-06, AN-11, AN-12 | AN-1 |

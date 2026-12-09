@@ -28,7 +28,7 @@ const metric = (change: Partial<Metric>): Metric => ({ label: 'metric.revenue', 
 const changeLine = (markup: string) => {
   const line = markup.match(/<div class="metric-change ([a-z]+)" data-testid="metric-change-0">(.*?)<\/div>/);
   assert.ok(line, 'change line rendered');
-  return { tone: line[1], arrow: line[2].includes('<svg'), text: line[2].replace(/<[^>]+>/g, '').trim() };
+  return { tone: line[1], arrow: line[2].includes('<svg'), text: line[2].replace(/<span class="visually-hidden">.*?<\/span>/g, '').replace(/<[^>]+>/g, '').trim(), missing: line[2].includes('data-testid="missing-value"') };
 };
 
 describe('metricChangeTone (C01-12)', () => {
@@ -56,19 +56,19 @@ describe('metricChangeTone (C01-12)', () => {
 
 describe('MetricCards (C01-12)', () => {
   it('draws a rise with its colour and arrow', () => {
-    assert.deepEqual(changeLine(render([metric({ change: '+12.4%', changePct: 12.4, positive: true })])), { tone: 'positive', arrow: true, text: '+12,4%' });
+    assert.deepEqual(changeLine(render([metric({ change: '+12.4%', changePct: 12.4, positive: true })])), { tone: 'positive', arrow: true, text: '+12,4%', missing: false });
   });
 
   it('draws a fall with its colour and arrow', () => {
-    assert.deepEqual(changeLine(render([metric({ change: '-11.2%', changePct: -11.2, positive: false })])), { tone: 'negative', arrow: true, text: '\u2212' + '11,2%' });
+    assert.deepEqual(changeLine(render([metric({ change: '-11.2%', changePct: -11.2, positive: false })])), { tone: 'negative', arrow: true, text: '\u2212' + '11,2%', missing: false });
   });
 
   it('draws zero without colour or arrow, and with the same number as before', () => {
-    assert.deepEqual(changeLine(render([metric({ change: '0%', changePct: 0, positive: true })])), { tone: 'neutral', arrow: false, text: '0%' });
-    assert.deepEqual(changeLine(render([metric({ change: '0%', changePct: undefined, positive: true })])), { tone: 'neutral', arrow: false, text: '0%' });
+    assert.deepEqual(changeLine(render([metric({ change: '0%', changePct: 0, positive: true })])), { tone: 'neutral', arrow: false, text: '0%', missing: false });
+    assert.deepEqual(changeLine(render([metric({ change: '0%', changePct: undefined, positive: true })])), { tone: 'neutral', arrow: false, text: '0%', missing: false });
   });
 
   it('shows a dash, not zero, when there is no comparison', () => {
-    assert.deepEqual(changeLine(render([metric({ change: '—', changePct: null })])), { tone: 'neutral', arrow: false, text: '—' });
+    assert.deepEqual(changeLine(render([metric({ change: '—', changePct: null })])), { tone: 'neutral', arrow: false, text: '—', missing: true });
   });
 });

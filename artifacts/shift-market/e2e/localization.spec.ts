@@ -1613,6 +1613,39 @@ test('toast: sits above the phone bottom bar, at the bottom right on a desktop, 
   expect(await toast.evaluate((element) => getComputedStyle(element).animationName)).toBe('none');
 });
 
+// AN-2: a change needs a base. One period or a zero previous period is "—" with its reason, never "+0%";
+// a change that rounds to zero is neutral, not green (C01-12).
+test('change: the sales summary shows no growth without a base and no colour for zero', async ({ page }) => {
+  await page.goto('/overview');
+  await expect(page.getByTestId('sales-dashboard')).toBeVisible();
+  const change = page.getByTestId('sales-summary-change');
+  const dir = mkdtempSync(join(tmpdir(), 'reflect-sales-'));
+  const upload = async (name: string, rows: string) => {
+    const file = join(dir, name);
+    writeFileSync(file, `период,заказы\n${rows}\n`);
+    await page.getByTestId('input-sales-report').setInputFiles(file);
+    await expect(page.getByTestId('status-sales-report')).toHaveClass(/rf-status--success/);
+  };
+
+  await upload('one.csv', '2026-07-01,120');
+  await expect(change).toHaveAttribute('data-tone', 'neutral');
+  await expect(change.getByTestId('missing-value')).toBeVisible();
+  await expect(change).not.toContainText('%');
+
+  await upload('zero-base.csv', '2026-06-01,0\n2026-07-01,50');
+  await expect(change).toHaveAttribute('data-tone', 'neutral');
+  await expect(change.getByTestId('missing-value')).toBeVisible();
+
+  await upload('flat.csv', '2026-06-01,100\n2026-07-01,100');
+  await expect(change).toHaveAttribute('data-tone', 'neutral');
+  await expect(change).toHaveText('0%');
+  await expect(change).not.toHaveClass(/positive/);
+
+  await upload('fall.csv', '2026-06-01,100\n2026-07-01,97');
+  await expect(change).toHaveAttribute('data-tone', 'negative');
+  await expect(change).toHaveText('\u22123%');
+});
+
 test('inline status: a failed sales file is an inline alert that stays, never a toast', async ({ page }) => {
   await page.goto('/overview');
   await expect(page.getByTestId('sales-dashboard')).toBeVisible();

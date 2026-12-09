@@ -316,14 +316,14 @@ Priority definitions:
 | C01-10 | P2 | Settings has 5 primary buttons | One primary action per section/card; rest secondary | ✅ #29 |
 | C01-11 | P2 | Touch targets 15×15 and 10×10 px | Increase hit area to ≥24×24 | ✅ #29 |
 | C01-12 | P2 | Zero delta appears as green upward arrow | Neutral zero state | ✅ #29 |
-| C01-13 | P2 | Chart colors hardcoded/order-dependent | Stable categorical palette separate from semantic status colors (Phase 5) | ⏳ Phase 5 |
-| C01-14 | P2 | No shared Dialog/ConfirmDialog; HoldButton used 4 places | Shared Dialog in Phase 4 (I-2). HoldButton stays as the confirmation pattern (owner decision D-I1), with a visible hint after a short press | ⏳ Dialog: Phase 4 (I-2); hold hint ✅ |
+| C01-13 | P2 | Chart colors hardcoded/order-dependent | Stable categorical palette separate from semantic status colors (Phase 5) | ⏳ Phase 5, PR AN-4 (`analytics-ui.md`) |
+| C01-14 | P2 | No shared Dialog/ConfirmDialog; HoldButton used 4 places | Shared Dialog in Phase 4 (I-2). HoldButton stays as the confirmation pattern (owner decision D-I1), with a visible hint after a short press | ✅ Dialog (I-2, #42); hold hint (I-3, #40) |
 | C01-15 | P3 | `border-strong` semantics inverted | Correct value or rename | ✅ #31 (`border-strong` удалён) |
 | C01-16 | P3 | “Your data” badge uses success color | Decided (D3): neutral source badges; PR 4 | ✅ #31 |
 | C01-17 | P3 | Unused Tooltip/Toaster/shadcn theme mounted | Remove only after dependency check | ✅ #32 |
-| C01-18 | P3 | Two single-select patterns | Unify in Phase 4 | ⏳ Phase 4 |
+| C01-18 | P3 | Two single-select patterns | Unify in Phase 4 | ✅ Phase 4: patterns audited, rules recorded (`interaction-patterns.md`, rows 1–3) |
 | C01-19 | P3 | 22/24 empty states legacy; CloudOff used universally | Migrate with each screen; use semantic icons | ⏳ Phase 8 |
-| C01-20 | P3 | H1 slogans on 8/11 routes | Decided (D4): H1 = page name; slogan → subtitle; applied in screen migration | ◐ решено (D4), не применено — #33, 3.1 |
+| C01-20 | P3 | H1 slogans on 8/11 routes | Decided (D4): H1 = page name; slogan → subtitle | ✅ #34 |
 | C01-21 | P3 | Nested borders and gradients in Overview demo / Advertising | Simplify during screen migration | ⏳ Phase 8 |
 | C01-22 | P3 | Breakpoints include undocumented 900/640/420 | Normalize during screen migration | ⏳ Phase 8 |
 | C01-23 | P3 | Some request errors replace page and discard previous data | Separate logic task; outside C01 | ⏳ отдельная задача |
@@ -497,10 +497,10 @@ Each screen migration should address, where applicable:
 
 | Item | Status | Reason |
 |---|---|---|
-| C01-13 chart palette | Deferred to Phase 5 | Requires chart standard |
-| C01-14 dialog | Deferred to Phase 4 | Interaction system |
-| C01-18 single-select patterns | Deferred to Phase 4 | Interaction system |
-| C01-20 H1 naming | Decided (D4), applied in screen migration | Content change per screen |
+| C01-13 chart palette | Phase 5, PR AN-4 | Chart standard in `analytics-ui.md` |
+| C01-14 dialog | ✅ Phase 4 (I-2) | Shared `Dialog` |
+| C01-18 single-select patterns | ✅ Phase 4 | Rules in `interaction-patterns.md` |
+| C01-20 H1 naming | ✅ #34 | H1 = page name, slogan in subtitle |
 | C01-23 stale data retained after request error | Separate task | Changes request behavior and logic |
 | Navigation grouping | Phase 7 | Requires route/user scenario inventory |
 | Full legacy CSS migration | Phase 8 | Screen-by-screen; not global rewrite |
@@ -631,7 +631,7 @@ PR 1–5 слиты в `main`, CI зелёный на каждом слияни�
 | #31 | Warning отделён от accent (`#f29b4c`, утверждён); источники и «Подключено» нейтральные; `border-strong` удалён | C01-06, C01-15, C01-16 |
 | #32 | Удалены Toaster/Tooltip, тема shadcn, плагин typography и 65 правил CSS для классов, которых нет в интерфейсе; без визуальных изменений | C01-17 |
 
-Закрыто: 13 пунктов из 25 (C01-01, 02, 05–12, 15–17). Частично: 3 — C01-04, C01-20 (решено D4, не применено), C01-25. Отложено по фазам Blueprint: C01-03, C01-13, C01-14, C01-18, C01-19, C01-21, C01-22, C01-23, C01-24.
+Закрыто: 16 пунктов из 25 (C01-01, 02, 05–12, 14–18, 20). Частично: 2 — C01-04, C01-25. Отложено по фазам Blueprint: C01-03, C01-19, C01-21, C01-22, C01-24 (Phase 8), C01-13 (Phase 5, `analytics-ui.md`), C01-23 (отдельная задача). Обновлено 09.12.2026 после Phase 4.
 
 Дальнейшие исправления и перенос экранов ведутся по плану в issue #33.
 

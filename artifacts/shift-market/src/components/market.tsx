@@ -4,8 +4,8 @@ import type { MarketContext, MarketPoint } from '@workspace/api-client-react';
 import { axisTick, chartColors, formatMonthShort, gridProps, tooltipProps } from '@/lib/chart-theme';
 import { fill, formatCompactCurrency, formatCurrency, formatMonthYear, formatNumber, useI18n } from '@/lib/i18n';
 import { Reveal, SectionTitle } from '@/components/common';
+import { formatChange, formatPercentValue } from '@/lib/format';
 
-const pctText = (value: number, locale: Parameters<typeof formatNumber>[1]) => `${formatNumber(value, locale, 1)}%`;
 
 /**
  * The card in its market, from RedStat: the card's own month, the niche split into price
@@ -42,7 +42,7 @@ export function MarketSection({ market }: { market: MarketContext }) {
             {product.revenue != null && <div><dt>{t('market.revenue')}</dt><dd>{formatCompactCurrency(product.revenue, locale)}</dd></div>}
             {product.sellerCount != null && <div><dt>{t('market.sellers')}</dt><dd>{formatNumber(product.sellerCount, locale)}</dd></div>}
             {product.rating != null && <div><dt>{t('market.rating')}</dt><dd>{formatNumber(product.rating, locale, 1)}{product.reviews != null && <small>{fill(t('market.reviews'), { count: formatNumber(product.reviews, locale) })}</small>}</dd></div>}
-            <div data-testid="market-change"><dt>{t('market.change')}</dt><dd className={product.revenueChangePct == null ? 'neutral' : product.revenueChangePct >= 0 ? 'positive' : 'negative'}>{product.revenueChangePct == null ? <small>{t('market.change.none')}</small> : `${product.revenueChangePct > 0 ? '+' : ''}${pctText(product.revenueChangePct, locale)}`}</dd></div>
+            <div data-testid="market-change"><dt>{t('market.change')}</dt><dd className={product.revenueChangePct == null ? 'neutral' : product.revenueChangePct >= 0 ? 'positive' : 'negative'}>{product.revenueChangePct == null ? <small>{t('market.change.none')}</small> : formatChange(product.revenueChangePct, locale)}</dd></div>
           </dl>
           {(product.segment || product.branded !== undefined) && (
             <p className="market-tags">
@@ -69,9 +69,9 @@ export function MarketSection({ market }: { market: MarketContext }) {
                     <tr key={segment.index} className={yours ? 'yours' : undefined}>
                       <td>{segment.name}{yours && <span className="market-yours">{t('market.segments.yours')}</span>}</td>
                       <td>{formatCurrency(segment.minPrice, locale)} – {formatCurrency(segment.maxPrice, locale)}</td>
-                      <td><span className="share-bar" aria-hidden><i style={{ width: `${Math.min(100, segment.revenueSharePct)}%` }} /></span>{pctText(segment.revenueSharePct, locale)}</td>
+                      <td><span className="share-bar" aria-hidden><i style={{ width: `${Math.min(100, segment.revenueSharePct)}%` }} /></span>{formatPercentValue(segment.revenueSharePct, locale)}</td>
                       <td>{segment.avgSellers == null ? '—' : formatNumber(segment.avgSellers, locale, 1)}</td>
-                      <td>{segment.noBrandPct == null ? '—' : pctText(segment.noBrandPct, locale)}</td>
+                      <td>{segment.noBrandPct == null ? '—' : formatPercentValue(segment.noBrandPct, locale)}</td>
                     </tr>
                   );
                 })}

@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, Hint, LoadingState, PageFrame, PageHead, Sectio
 import { Onboarding, PeriodBar } from '@/components/seller';
 import { DataIssues, ProductEconomics } from '@/components/product-economics';
 import { Button } from '@/components/ui';
+import { formatChange, formatMultiplier } from '@/lib/format';
 
 type Filter = 'ALL' | 'SCALE' | 'FIX' | 'DEFEND' | 'STOP' | 'WATCH';
 
@@ -90,8 +91,8 @@ export default function ProductsPage() {
         <div className="matrix-caption" aria-live="polite" data-testid="matrix-selection">
           {selected
             ? <><strong>{selected.name}</strong> · {selected.sku} · {seller
-              ? <>{t('products.col.margin')} {selected.marginPct === null || selected.marginPct === undefined ? '—' : formatPercent(selected.marginPct, locale)} · {t('рост спроса')} {selected.trendPct === null || selected.trendPct === undefined ? '—' : `${selected.trendPct > 0 ? '+' : ''}${formatNumber(selected.trendPct, locale, 1)}%`}</>
-              : <>ROAS {formatNumber(selected.roas ?? 0, locale, 1)}x · {t('рост спроса')} +{selected.trend}%</>} · <span className={`status-tag tag-${selected.opportunity.toLowerCase()}`}>{t(statusLabel(selected.opportunity))}</span></>
+              ? <>{t('products.col.margin')} {selected.marginPct === null || selected.marginPct === undefined ? '—' : formatPercent(selected.marginPct, locale)} · {t('рост спроса')} {selected.trendPct === null || selected.trendPct === undefined ? '—' : formatChange(selected.trendPct, locale)}</>
+              : <>ROAS {formatMultiplier(selected.roas ?? 0, locale, 1)} · {t('рост спроса')} {formatChange(selected.trend ?? 0, locale)}</>} · <span className={`status-tag tag-${selected.opportunity.toLowerCase()}`}>{t(statusLabel(selected.opportunity))}</span></>
             : t('Нажмите на точку, чтобы увидеть товар.')}
         </div>
         <div className="matrix-legend"><span><i className="legend-dot green" />{t('Масштабировать')}</span><span><i className="legend-dot" />{t('Исправить / защищать')}</span><span><i className="legend-dot red" />{t('Остановить')}</span>{seller && <span><i className="legend-dot grey" />{t('НАБЛЮДАТЬ')}</span>}</div>
@@ -110,7 +111,7 @@ export default function ProductsPage() {
 
 function SellerTable({ products, selectedSku, onPick }: { products: Product[]; selectedSku?: string; onPick: (sku: string) => void }) {
   const { locale, t } = useI18n();
-  const pct = (value: number | null | undefined) => (value === null || value === undefined ? '—' : `${value > 0 ? '+' : ''}${formatNumber(value, locale, 1)}%`);
+  const pct = (value: number | null | undefined) => (value === null || value === undefined ? '—' : formatChange(value, locale));
   return <table className="data-table"><thead><tr>
     <th className="col-wrap"><Hint term="SKU">{t('SKU / товар')}</Hint></th>
     <th>{t('Выручка')}</th>
@@ -147,7 +148,7 @@ function DemoTable({ products }: { products: Product[] }) {
       <td>{formatNumber(product.orders, locale)}</td>
       <td>{formatPercent(product.conversion ?? 0, locale)}</td>
       <td>{formatCurrency(product.spend ?? 0, locale)}</td>
-      <td className={(product.roas ?? 0) >= 5 ? 'positive' : 'neutral'}>{formatNumber(product.roas ?? 0, locale, 1)}x</td>
+      <td className={(product.roas ?? 0) >= 5 ? 'positive' : 'neutral'}>{formatMultiplier(product.roas ?? 0, locale, 1)}</td>
       <td className={(product.stockCoverDays ?? 99) < 7 ? 'negative' : 'neutral'}>{formatNumber(product.stock ?? 0, locale)}<span className="table-sub">{fill(t('{days} дн.'), { days: product.stockCoverDays ?? 0 })}</span></td>
       <td className="col-decision"><span className={`status-tag tag-${product.opportunity.toLowerCase()}`}>{t(statusLabel(product.opportunity))}</span></td>
     </tr>

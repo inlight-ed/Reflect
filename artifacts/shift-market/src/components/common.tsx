@@ -10,6 +10,7 @@ import { useAnimatedNumber } from '@/components/motion';
 import { DataFreshness, DataSourceBadge, type SourceStatus } from '@/components/data-trust';
 import { Badge, InlineStatus, type BadgeTone } from '@/components/ui';
 import { EmptyState } from '@/components/states';
+import { formatChange, formatMultiplier } from '@/lib/format';
 
 // Common UI states live in components/states; re-exported so existing imports keep working.
 export { BlockError, EmptyState, ErrorState, LoadingState, MissingValue, PageSkeleton, RefreshingNotice } from '@/components/states';
@@ -147,7 +148,7 @@ function MetricValue({ metric }: { metric: Metric }) {
   if (!numeric) return <>{t(metric.value)}</>;
   const shown = amount === metric.amount ? amount : metric.unit === 'MULTIPLIER' ? amount : Math.round(amount);
   if (metric.unit === 'CURRENCY') return <>{formatCompactCurrency(shown, locale)}</>;
-  if (metric.unit === 'MULTIPLIER') return <>{`${formatNumber(shown, locale, 2)}x`}</>;
+  if (metric.unit === 'MULTIPLIER') return <>{formatMultiplier(shown, locale, 2)}</>;
   if (metric.unit === 'DAYS') return <>{fill(t('metric.days'), { days: formatNumber(shown, locale) })}</>;
   return <>{formatNumber(shown, locale)}</>;
 }
@@ -177,7 +178,7 @@ export function MetricCards({ metrics }: { metrics: Metric[] }) {
             {(() => {
               const tone = metricChangeTone(metric);
               return <div className={`metric-change ${tone}`} data-testid={`metric-change-${index}`}>
-                {metric.changePct === null ? <span className="neutral">—</span> : <>{tone === 'neutral' ? null : metric.positive ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />} {metric.changePct !== undefined ? `${metric.changePct > 0 ? '+' : ''}${formatNumber(metric.changePct, locale, 1)}%` : t(metric.change)}</>}
+                {metric.changePct === null ? <span className="neutral">—</span> : <>{tone === 'neutral' ? null : metric.positive ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />} {metric.changePct !== undefined ? formatChange(metric.changePct, locale) : t(metric.change)}</>}
               </div>;
             })()}
           </div>

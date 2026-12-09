@@ -136,7 +136,9 @@ export function formatLongDate(value: Date, locale: Locale) {
 
 /** Short money for KPI tiles: "144,2 млн ₸" / "₸144.2M". */
 export function formatCompactCurrency(value: number, locale: Locale) {
-  return new Intl.NumberFormat(numberTag(locale), { style: "currency", currency: "KZT", currencyDisplay: "narrowSymbol", notation: "compact", maximumFractionDigits: 1 }).format(value);
+  const formatted = new Intl.NumberFormat(numberTag(locale), { style: "currency", currency: "KZT", currencyDisplay: "narrowSymbol", notation: "compact", maximumFractionDigits: 1 }).format(value);
+  // Kazakh is formatted with ru-RU (see numberTag); млн, млрд and трлн are the same, thousands are "мың".
+  return locale === "kk" ? formatted.replace("тыс.", "мың") : formatted;
 }
 
 /** "окт. 2026" / "қаз. 2026" / "Oct 2026" for chart axes. */

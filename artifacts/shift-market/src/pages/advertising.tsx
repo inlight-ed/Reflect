@@ -9,6 +9,7 @@ import { formatCurrency, formatDate, formatNumber, useI18n } from '@/lib/i18n';
 import { EmptyState, ErrorState, Hint, LoadingState, MetricCards, PageFrame, PageHead, Reveal, SectionTitle, SummaryCard, demoSource } from '@/components/common';
 import { DataSourceBadge } from '@/components/data-trust';
 import { Badge } from '@/components/ui';
+import { formatMultiplier, formatPercentValue } from '@/lib/format';
 
 export default function AdvertisingPage() {
   const { t } = useI18n();
@@ -55,7 +56,7 @@ function AdvertisingChannelCard({ channel }: { channel: AdvertisingChannel }) {
   const metrics: Array<[ReactNode, string]> = [
     [t('Показы'), formatNumber(channel.impressions, locale)],
     [t('Клики'), formatNumber(channel.clicks, locale)],
-    [<Hint term="CTR" key="ctr">CTR</Hint>, `${formatNumber(channel.ctr, locale, 2)}%`],
+    [<Hint term="CTR" key="ctr">CTR</Hint>, formatPercentValue(channel.ctr, locale, 2)],
     [<Hint term="CPC" key="cpc">CPC</Hint>, formatCurrency(channel.cpc, locale, 2)],
     [t('Оценочные заказы'), formatNumber(channel.estimatedOrders, locale)],
   ];
@@ -110,8 +111,8 @@ function SkuAdsTable({ rows }: { rows: SkuAd[] }) {
         <td className="col-wrap">{row.name}<span className="table-sub">{row.sku}</span></td>
         <td>{formatCurrency(row.spend, locale)}</td>
         <td>{formatCurrency(row.revenue, locale)}</td>
-        <td>{row.roas === null || row.roas === undefined ? '—' : `${formatNumber(row.roas, locale, 2)}x`}</td>
-        <td>{row.breakevenRoas === null || row.breakevenRoas === undefined ? '—' : `${formatNumber(row.breakevenRoas, locale, 2)}x`}</td>
+        <td>{row.roas === null || row.roas === undefined ? '—' : formatMultiplier(row.roas, locale, 2)}</td>
+        <td>{row.breakevenRoas === null || row.breakevenRoas === undefined ? '—' : formatMultiplier(row.breakevenRoas, locale, 2)}</td>
         <td className="col-decision"><span className={`status-tag ${verdict === 'ok' ? 'tag-scale' : verdict === 'loss' ? 'tag-stop' : 'tag-keep'}`}>{t(`ads.verdict.${verdict}`)}</span></td>
       </tr>;
     })}</tbody>

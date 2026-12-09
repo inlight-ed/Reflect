@@ -7,6 +7,7 @@ import { ConfidenceDisclosure, EmptyState, ErrorState, Hint, LoadingState, PageF
 import { Link } from 'wouter';
 import { useSession } from '@/lib/session';
 import { Button, Dialog, InlineStatus, useToast } from '@/components/ui';
+import { formatChange } from '@/lib/format';
 
 type CampaignForm = { name: string; channel: string; startDate: string; endDate: string; budget: string; objective: string };
 const emptyForm: CampaignForm = { name: '', channel: '', startDate: '', endDate: '', budget: '', objective: '' };
@@ -65,7 +66,7 @@ export default function ExternalMediaPage() {
       <div className="card">
         {selectedImpact ? <>
           <div className="card-header"><span className="card-title">{t('До / во время / после')}</span><span className="card-kicker">{t('GMV и рост заказов')}</span></div>
-          {Array.isArray(selectedImpact.periods) ? <div className="table-wrap table-scroll"><table className="data-table"><thead><tr><th>{t('Период')}</th><th><Hint term="GMV">GMV</Hint></th><th>{t('Заказы')}</th><th>{t('Единицы')}</th><th><Hint term="AOV">{t('Средний чек')}</Hint></th><th>{t('Рост')}</th></tr></thead><tbody>{selectedImpact.periods.map((period, index) => <tr key={`${period.label}-${index}`}><td>{t(period.label)}</td><td>{formatCurrency(period.gmv, locale)}</td><td>{formatNumber(period.orders, locale)}</td><td>{formatNumber(period.units, locale)}</td><td>{formatCurrency(period.aov, locale, 2)}</td><td className={period.growth >= 0 ? 'positive' : 'negative'}>{period.growth > 0 ? '+' : ''}{formatNumber(period.growth, locale, 1)}%</td></tr>)}</tbody></table></div> : <EmptyState label="breakdown" />}
+          {Array.isArray(selectedImpact.periods) ? <div className="table-wrap table-scroll"><table className="data-table"><thead><tr><th>{t('Период')}</th><th><Hint term="GMV">GMV</Hint></th><th>{t('Заказы')}</th><th>{t('Единицы')}</th><th><Hint term="AOV">{t('Средний чек')}</Hint></th><th>{t('Рост')}</th></tr></thead><tbody>{selectedImpact.periods.map((period, index) => <tr key={`${period.label}-${index}`}><td>{t(period.label)}</td><td>{formatCurrency(period.gmv, locale)}</td><td>{formatNumber(period.orders, locale)}</td><td>{formatNumber(period.units, locale)}</td><td>{formatCurrency(period.aov, locale, 2)}</td><td className={period.growth >= 0 ? 'positive' : 'negative'}>{formatChange(period.growth, locale)}</td></tr>)}</tbody></table></div> : <EmptyState label="breakdown" />}
           <div className="card-pad impact-totals"><div><div className="eyebrow">{t('Базовый GMV')}</div><div className="metric-value">{formatCurrency(selectedImpact.baseline, locale)}</div></div><div><div className="eyebrow">{t('Дополнительный GMV')}</div><div className="metric-value positive">{formatCurrency(selectedImpact.incremental, locale)}</div></div><div><div className="eyebrow"><Hint term="confidence">{t('УВЕРЕННОСТЬ')}</Hint></div><div className="metric-value">{selectedImpact.confidence}%</div></div></div>
           <div className="card-pad impact-basis"><ConfidenceDisclosure basis={selectedImpact.confidenceBasis} testId="reveal-impact-confidence" /></div>
         </> : <EmptyState label="impact" message={t(selectedCampaign?.status === 'PLANNED' ? 'media.noImpact' : 'Для этой кампании разбор эффекта ещё не рассчитан. Он появится, когда накопятся данные о продажах до, во время и после кампании.')} />}

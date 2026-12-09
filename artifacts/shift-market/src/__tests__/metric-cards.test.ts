@@ -60,7 +60,7 @@ describe('MetricCards (C01-12)', () => {
   });
 
   it('draws a fall with its colour and arrow', () => {
-    assert.deepEqual(changeLine(render([metric({ change: '-11.2%', changePct: -11.2, positive: false })])), { tone: 'negative', arrow: true, text: '-11,2%' });
+    assert.deepEqual(changeLine(render([metric({ change: '-11.2%', changePct: -11.2, positive: false })])), { tone: 'negative', arrow: true, text: '\u2212' + '11,2%' });
   });
 
   it('draws zero without colour or arrow, and with the same number as before', () => {

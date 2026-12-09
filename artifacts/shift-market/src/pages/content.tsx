@@ -3,11 +3,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, ExternalLink, HelpCircle, Plus, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { Link, useLocation, useSearch } from 'wouter';
 import { getGetCardAnalysisQueryKey, useCreateCardEvent, useGetCardAnalysis, type CardEventInputKind, type CheckItem } from '@workspace/api-client-react';
-import { formatCurrency, formatDate, formatNumber, useI18n } from '@/lib/i18n';
+import { formatCurrency, formatDate, useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { EmptyState, ErrorState, LoadingState, PageFrame, PageHead, SectionTitle, SourcePill, useText } from '@/components/common';
 import { Onboarding } from '@/components/seller';
 import { readParam, withParam } from '@/lib/url-state';
+import { formatChange } from '@/lib/format';
 
 const eventKinds: CardEventInputKind[] = ['PHOTO', 'TITLE', 'DESCRIPTION', 'PRICE', 'OTHER'];
 const marketChecks = new Set(['card.rating', 'card.reviews', 'card.negative', 'card.price', 'card.sellers']);
@@ -81,7 +82,7 @@ export default function ContentPage() {
         </div>
         <div className="card-facts">
           {data.revenue !== undefined && <span>{t('Выручка')} · {t('period.30')} <strong>{formatCurrency(data.revenue, locale)}</strong></span>}
-          {data.trendPct !== null && data.trendPct !== undefined && <span className={data.trendPct >= 0 ? 'positive' : 'negative'}>{data.trendPct > 0 ? '+' : ''}{formatNumber(data.trendPct, locale, 1)}%</span>}
+          {data.trendPct !== null && data.trendPct !== undefined && <span className={data.trendPct >= 0 ? 'positive' : 'negative'}>{formatChange(data.trendPct, locale)}</span>}
           {data.kaspiUrl && <a href={data.kaspiUrl} target="_blank" rel="noreferrer noopener" className="btn secondary"><ExternalLink size={14} /> {t('card.openKaspi')}</a>}
         </div>
       </div>
@@ -110,7 +111,7 @@ export default function ContentPage() {
             <td>{t(`event.${event.kind}`)}{event.note && <span className="table-sub">{event.note}</span>}</td>
             <td>{event.beforePerDay === null || event.beforePerDay === undefined ? '—' : formatCurrency(event.beforePerDay, locale)}</td>
             <td>{event.afterPerDay === null || event.afterPerDay === undefined ? <span className="neutral">{t('outcomes.waiting')}</span> : <>{formatCurrency(event.afterPerDay, locale)}<span className="table-sub">{text('outcomes.days', { days: event.daysAfter ?? 0 })}</span></>}</td>
-            <td className={(event.changePct ?? 0) >= 0 ? 'positive' : 'negative'}>{event.changePct === null || event.changePct === undefined ? '—' : `${event.changePct > 0 ? '+' : ''}${formatNumber(event.changePct, locale, 1)}%`}</td>
+            <td className={(event.changePct ?? 0) >= 0 ? 'positive' : 'negative'}>{event.changePct === null || event.changePct === undefined ? '—' : formatChange(event.changePct, locale)}</td>
           </tr>)}
         </tbody></table> : <EmptyState label="events" message={t('card.events.empty')} />}
       </div>

@@ -15,6 +15,7 @@ import {
 } from '@/lib/sales-report';
 import { Reveal, SectionTitle } from './common';
 import { InlineStatus } from '@/components/ui';
+import { formatChange } from '@/lib/format';
 
 // v2: series are read from the file. Reports saved by v1 (fixed distributors) are discarded.
 const salesStorageKey = 'shift-market-sales-report-v2';
@@ -100,7 +101,7 @@ export function SalesDashboard() {
       {notice && <InlineStatus tone={notice.tone} className="sales-report-status" testId="status-sales-report">{notice.text}</InlineStatus>}
       <div className="sales-summary-strip">
         <div><span>{t('Заказы за последний период')}</span><strong>{formatNumber(latest?.total ?? 0, locale)}</strong></div>
-        <div><span>{t('Динамика к прошлому периоду')}</span><strong className={growth >= 0 ? 'positive' : 'negative'}>{growth >= 0 ? '+' : ''}{formatNumber(growth, locale, 1)}%</strong></div>
+        <div><span>{t('Динамика к прошлому периоду')}</span><strong className={growth >= 0 ? 'positive' : 'negative'}>{formatChange(growth, locale)}</strong></div>
         <div><span>{t('Периодов в отчёте')}</span><strong>{formatNumber(activeReport.points.length, locale)}</strong></div>
       </div>
       <div className="brand-orders-chart">
@@ -137,7 +138,7 @@ function SeriesChart({ series, label, data, color, max }: { series: SalesSeries;
   return <section className="distributor-chart" data-testid={`chart-distributor-${label.toLowerCase().replace(/\s/g, '-')}`}>
     <div className="distributor-chart-head">
       <div><span className="chart-color" style={{ background: color }} /><strong>{label}</strong></div>
-      <span><b>{formatNumber(latest, locale)}</b> {t('заказов')}{change !== null && <em className={change >= 0 ? 'positive' : 'negative'}>{change >= 0 ? '+' : ''}{formatNumber(change, locale, 1)}%</em>}</span>
+      <span><b>{formatNumber(latest, locale)}</b> {t('заказов')}{change !== null && <em className={change >= 0 ? 'positive' : 'negative'}>{formatChange(change, locale)}</em>}</span>
     </div>
     <ResponsiveContainer width="100%" height={168}>
       <LineChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>

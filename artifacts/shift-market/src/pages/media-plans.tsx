@@ -23,8 +23,9 @@ import { parseMediaPlan, toNumber, type ParsedMediaPlan } from '@/lib/media-plan
 import { useSession } from '@/lib/session';
 import { EmptyState, ErrorState, LoadingState, PageFrame, PageHead, SectionTitle } from '@/components/common';
 import { InlineStatus } from '@/components/ui';
+import { formatShare } from '@/lib/format';
 
-const pct = (value: number | null | undefined, locale: Parameters<typeof formatNumber>[1]) => (value == null ? '—' : `${formatNumber(value * 100, locale, 1)}%`);
+const pct = (value: number | null | undefined, locale: Parameters<typeof formatNumber>[1]) => (value == null ? '—' : formatShare(value, locale));
 const num = (value: number | null | undefined, locale: Parameters<typeof formatNumber>[1]) => (value == null ? '—' : formatNumber(value, locale));
 const money = (value: number | null | undefined, locale: Parameters<typeof formatNumber>[1]) => (value == null ? '—' : formatCurrency(value, locale));
 

@@ -17,7 +17,7 @@ Status keys: **OK** works and is consistent · **Gap** works, but is inconsisten
 | 7 | Popovers | Term hints, workspace switcher | OK | Rule recorded |
 | 8 | Confirming destructive actions | Settings, team | OK | D-I1 decided: hold to confirm stays; visible hint added (I-3) |
 | 9 | Feedback after an action | 6 places | OK | Shared `InlineStatus` and one `Toast` (I-4, done) |
-| 10 | Keyboard and focus | Everywhere | OK, two gaps | Visible focus on the "Needs attention" row link; the External media campaign row (I-6) |
+| 10 | Keyboard and focus | Everywhere | OK | Visible focus on the "Needs attention" row link; the External media campaign opens from a button (I-6, done) |
 | 11 | Remembering choices | Language, period, demo, sales file, selections | OK | Rule below; I-5 done |
 | 12 | Native form controls | 7 raw `<select>`, raw inputs in 10 screens | Gap | Phase 8, screen by screen (the shell language and comparison pickers are done in I-1) |
 
@@ -139,12 +139,12 @@ The mobile menu (`components/shell.tsx`) traps focus, closes on Escape, returns 
 - **OK.**
   - A global `:focus-visible` ring in the accent colour.
   - A skip link to the main content.
-  - Controls are native buttons, links and inputs. The only exceptions are the drawer backdrop (a pointer shortcut; Escape and the close button do the same) and the External media campaign row (below).
+  - Controls are native buttons, links and inputs. The only exception is the drawer backdrop (a pointer shortcut; Escape and the close button do the same).
   - Escape closes every overlay.
-- **Gaps.**
+- **Before I-6.**
   - The "Needs attention" row link (`.attention-go`) removes the outline on focus and only changes its background, which is too faint to see on a dark row.
   - On External media the whole campaign row is clickable (`<tr tabIndex=0>` with Enter and Space). Its `aria-selected` is not valid on a plain table row, so screen readers do not say which campaign is open.
-- **Fix (I-6).** The attention link keeps the standard focus ring. The campaign name becomes a button inside the row, the same way Products opens a product, with `aria-pressed` for the open campaign; a pointer click on the row still works.
+- **Done (I-6).** The attention link keeps the standard focus ring (2 px accent outline) on top of its hover background. The campaign name is a button inside the row (`.row-link`, the same as Products), with `aria-pressed` for the open campaign; the row has no `tabIndex`, key handler or `aria-selected` any more, and a pointer click anywhere on the row still opens the campaign.
 
 ## 11. Remembering choices
 
@@ -181,9 +181,9 @@ One PR each. None changes the API, the data or the calculations.
 |---|---|---|
 | I-1 | Language and comparison pickers use the shared `Select` — done | — |
 | I-2 | Shared `Dialog` (focus trap, focus return, scroll lock); the campaign modal moves to it — done | — |
-| I-3 | Hold-to-confirm: visible "Hold" after a short press; the button keeps its width while held; D-I1 recorded in C01 | D-I1 |
+| I-3 | Hold-to-confirm: visible "Hold" after a short press; the button keeps its width while held; D-I1 recorded in C01 — done | D-I1 |
 | I-4 | Shared inline status and `Toast`; the six feedback places move to them — done | I-2 |
 | I-5 | Content keeps the picked product in the URL — done | — |
-| I-6 | Visible focus on the "Needs attention" row link; the External media campaign row uses a button | — |
+| I-6 | Visible focus on the "Needs attention" row link; the External media campaign row uses a button — done | — |
 
-Phase 4 is done when I-1 to I-6 are merged and this document is updated to show every row as OK.
+Phase 4 is done when I-1 to I-6 are merged and this document is updated to show every row as OK. With I-6 every Phase 4 task is merged; the one row left as a gap, native form controls (row 12), moves screen by screen in Phase 8.

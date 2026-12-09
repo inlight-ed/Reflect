@@ -702,7 +702,8 @@ a.btn { text-decoration:none; }
 .attention-copy span { color:var(--rf-color-text-secondary); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .attention-impact { color:var(--app-text-muted); font:400 var(--rf-text-sm) var(--rf-font-sans); white-space:nowrap; font-variant-numeric:tabular-nums; }
 .attention-go { display:inline-grid; place-items:center; width:40px; height:40px; border-radius:8px; color:#c3c9d1; }
-.attention-go:hover, .attention-go:focus-visible { background:var(--rf-color-surface-2); color:var(--app-accent); outline:none; }
+.attention-go:hover, .attention-go:focus-visible { background:var(--rf-color-surface-2); color:var(--app-accent); }
+.attention-go:focus-visible { outline:2px solid var(--app-accent); outline-offset:2px; } /* the background alone is too faint on a dark row (I-6) */
 .attention-clear { color:var(--rf-color-neutral); font-size:14px; }
 @media (max-width: 640px) {
   .attention-item { grid-template-columns:8px minmax(0,1fr) 40px; }

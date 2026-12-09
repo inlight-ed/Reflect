@@ -673,6 +673,54 @@ test('needs attention: the demo shop shows its list without signing in', async (
   await expect(page.getByTestId('attention-high')).toBeVisible();
 });
 
+// I-6: the row link to a problem shows the standard focus ring, not just a faint background.
+test('keyboard: the "Needs attention" row link shows a visible focus ring', async ({ page }) => {
+  await page.goto('/attention');
+  const go = page.locator('.attention-go').first();
+  await expect(go).toBeVisible();
+  await go.focus();
+  await expect(go).toBeFocused();
+  const ring = await go.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { visible: element.matches(':focus-visible'), style: style.outlineStyle, width: style.outlineWidth };
+  });
+  expect(ring).toEqual({ visible: true, style: 'solid', width: '2px' });
+});
+
+// I-6: a campaign opens from a button with its name; the row itself is not a focus stop and has no aria-selected.
+test('keyboard: external media opens a campaign from its name with Enter and Space, and a click on the row still works', async ({ page }) => {
+  await page.goto('/external-media');
+  const rows = page.locator('[data-testid^="row-campaign-"]');
+  const buttons = page.locator('[data-testid^="button-campaign-"]');
+  await expect(rows.first()).toBeVisible();
+  expect(await buttons.count()).toBeGreaterThan(1);
+  await expect(rows.first()).not.toHaveAttribute('tabindex', /.*/);
+  await expect(rows.first()).not.toHaveAttribute('aria-selected', /.*/);
+  // The first campaign is open on arrival.
+  await expect(buttons.nth(0)).toHaveAttribute('aria-pressed', 'true');
+  await expect(buttons.nth(1)).toHaveAttribute('aria-pressed', 'false');
+
+  await buttons.nth(1).focus();
+  await page.keyboard.press('Enter');
+  await expect(buttons.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await expect(buttons.nth(0)).toHaveAttribute('aria-pressed', 'false');
+  await expect(rows.nth(1)).toHaveClass(/selected-row/);
+  expect(await buttons.nth(1).evaluate((element) => getComputedStyle(element).outlineStyle)).toBe('solid');
+
+  // Tab moves from one campaign name to the next; Space opens it.
+  await page.keyboard.press('Tab');
+  if (await buttons.count() > 2) {
+    await expect(buttons.nth(2)).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(buttons.nth(2)).toHaveAttribute('aria-pressed', 'true');
+  }
+
+  // A pointer click anywhere on the row still opens it.
+  await rows.nth(0).locator('td').nth(2).click();
+  await expect(buttons.nth(0)).toHaveAttribute('aria-pressed', 'true');
+  await expect(rows.nth(0)).toHaveClass(/selected-row/);
+});
+
 test('media plans: the agency file is read as written, its arithmetic checked, and the fact gives delivery', async ({ page }) => {
   await page.goto('/register');
   await page.getByTestId('input-email').fill(`media-${Date.now()}@example.kz`);
@@ -1489,7 +1537,9 @@ test('dialog: the campaign form validates, submits once, keeps errors inside and
   await expect(page.getByTestId('status-campaign-created')).toHaveText('Кампания добавлена в ленту медиа.');
   await expect(toasts.getByTestId('status-campaign-created')).toHaveCount(1);
   const row = page.locator('tr', { hasText: name });
-  await expect(row).toHaveAttribute('aria-selected', 'true');
+  // I-6: the open campaign is marked on the button with its name, not with aria-selected on the row.
+  await expect(row.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
+  await expect(row).toHaveClass(/selected-row/);
   await expect(page.getByRole('heading', { name: new RegExp(`Разбор эффекта / ${name}`) })).toBeVisible();
   await expect(add).toBeFocused();
   expect(await bodyOverflow(page)).toBe('');

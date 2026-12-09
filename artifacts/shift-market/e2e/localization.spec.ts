@@ -1537,7 +1537,9 @@ test('dialog: the campaign form validates, submits once, keeps errors inside and
   await expect(page.getByTestId('status-campaign-created')).toHaveText('Кампания добавлена в ленту медиа.');
   await expect(toasts.getByTestId('status-campaign-created')).toHaveCount(1);
   const row = page.locator('tr', { hasText: name });
-  await expect(row).toHaveAttribute('aria-selected', 'true');
+  // I-6: the open campaign is marked on the button with its name, not with aria-selected on the row.
+  await expect(row.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
+  await expect(row).toHaveClass(/selected-row/);
   await expect(page.getByRole('heading', { name: new RegExp(`Разбор эффекта / ${name}`) })).toBeVisible();
   await expect(add).toBeFocused();
   expect(await bodyOverflow(page)).toBe('');

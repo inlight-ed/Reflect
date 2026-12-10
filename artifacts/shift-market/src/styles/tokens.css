@@ -4,59 +4,62 @@
  * One semantic name per role; components and page rules use these, never raw values.
  * Prefix --rf- keeps them apart from Tailwind's own --color-* / --radius-* theme variables.
  *
- * The colour values are the shades the app already uses, so introducing the tokens changes nothing
- * on screen. Near-duplicate shades that still sit in index.css are listed in docs/design-tokens.md and
- * get folded into these tokens screen by screen, with a visual check each time.
+ * Values follow DESIGN.md (approved look C3, 10.12.2026): a near-black neutral ground, a white
+ * accent, and colour only where it means something (risk, decline, estimate, loss, done, events).
+ * Near-duplicate shades that still sit in index.css are listed in docs/design-tokens.md.
  */
 :root {
   /* ---- Surfaces: page → card → raised / interactive ---- */
-  --rf-color-bg: #0e1117;              /* app background */
-  --rf-color-bg-sunken: #0b0e13;       /* mobile bar, deepest layer */
-  --rf-color-surface-1: #13171f;       /* cards */
-  --rf-color-surface-2: #171c24;       /* hovered card, secondary button */
-  --rf-color-surface-inset: #0f1319;   /* wells inside a card */
-  --rf-color-surface-raised: #151a21;  /* popovers, chart tooltips */
-  --rf-color-surface-control: #202630; /* controls on a card */
+  --rf-color-bg: #09090b;              /* app background */
+  --rf-color-bg-sunken: #060607;       /* mobile bar, deepest layer */
+  --rf-color-surface-1: #111215;       /* cards */
+  --rf-color-surface-2: #17191d;       /* hovered card, secondary button */
+  --rf-color-surface-inset: #0d0e10;   /* wells inside a card */
+  --rf-color-surface-raised: #1a1c21;  /* popovers, chart tooltips */
+  --rf-color-surface-control: #1d1f24; /* controls on a card */
 
   /* ---- Text ---- */
-  --rf-color-text-strong: #eef0f3;     /* headings, key numbers */
-  --rf-color-text: #e7eaf0;            /* body */
-  --rf-color-text-secondary: #9aa3ae;  /* supporting copy */
-  --rf-color-text-muted: #8a94a2;      /* captions, axis labels */
-  --rf-color-text-subtle: #7e8793;     /* least important meta */
-  --rf-color-text-on-accent: #101318;  /* text on the amber button */
+  --rf-color-text-strong: #f2f4f7;     /* headings, key numbers */
+  --rf-color-text: #e3e6eb;            /* body */
+  --rf-color-text-secondary: #a7adb8;  /* supporting copy */
+  --rf-color-text-muted: #868d99;      /* captions, axis labels */
+  --rf-color-text-subtle: #7d8490;     /* least important meta */
+  --rf-color-text-on-accent: #09090b;  /* text on the white button */
 
   /* ---- Borders ---- */
-  --rf-color-border-subtle: #20242b;   /* row dividers */
-  --rf-color-border: #2c3540;          /* cards, inputs */
-  --rf-color-border-control: #5f6a78;  /* input and select outlines: ≥ 3:1 on every surface (WCAG 1.4.11) */
+  --rf-color-border-subtle: #1d1f24;   /* row dividers */
+  --rf-color-border: #2c2f36;          /* cards, inputs */
+  --rf-color-border-control: #666c78;  /* input and select outlines: ≥ 3:1 on every surface (WCAG 1.4.11) */
 
-  /* ---- Accent: one warm amber for action and focus ---- */
-  --rf-color-accent: #e7b24f;
-  --rf-color-accent-hover: #f0c872;
-  --rf-color-accent-text: #f1ca77;     /* amber text on dark controls */
-  --rf-color-accent-border: #725c30;
-  --rf-color-accent-border-focus: #977432;
-  --rf-color-accent-surface: #2a2419;
-  --rf-color-focus-ring: #e7b24f;
+  /* ---- Accent: white, for action, selection and focus (DESIGN.md) ---- */
+  --rf-color-accent: #f2f4f7;
+  --rf-color-accent-hover: #ffffff;
+  --rf-color-accent-text: #f2f4f7;     /* accent text on dark controls */
+  --rf-color-accent-border: #4a4f59;
+  --rf-color-accent-border-focus: #8a909b;
+  --rf-color-accent-surface: #1a1c21;
+  --rf-color-focus-ring: #f2f4f7;
 
   /* ---- Status (always paired with text or an icon, never colour alone) ---- */
-  --rf-color-success: #b9d94b;         /* growth, done */
-  --rf-color-success-surface: #202b16;
-  --rf-color-success-border: #3a4829;
-  /* Warning is its own amber-orange, apart from the gold accent (C01-06): accent = act here, warning = look closer. */
-  --rf-color-warning: #f29b4c;         /* estimate, demo, needs a look */
-  --rf-color-warning-text: #f6b37c;    /* warning text on dark surfaces */
-  --rf-color-warning-surface: #2a1f16; /* warning badge / banner background */
-  --rf-color-warning-border: #5a3f24;
-  --rf-color-danger: #e88479;          /* loss, critical */
-  --rf-color-danger-text: #f0a39a;
-  --rf-color-danger-border: #5a3431;
-  --rf-color-info: #75c7ce;            /* neutral note, FIX decision */
-  --rf-color-neutral: #a3abb6;         /* no data / unknown */
+  --rf-color-success: #9bd88a;         /* growth, done */
+  --rf-color-success-surface: #17221a;
+  --rf-color-success-border: #2d4430;
+  /* Warning = estimate, demo, look closer (amber). Decline = a falling number, a risk (orange). Growth is not green: it is
+     shown by sign and arrow in text colour (DESIGN.md, "Рост без зелёного"); success is for done, not for growth. */
+  --rf-color-warning: #f3d48c;         /* estimate, demo, needs a look */
+  --rf-color-warning-text: #f6dfa6;    /* warning text on dark surfaces */
+  --rf-color-warning-surface: #211c0f; /* warning badge / banner background */
+  --rf-color-warning-border: #4d4021;
+  --rf-color-danger: #f87171;          /* loss, critical */
+  --rf-color-danger-text: #fca5a5;
+  --rf-color-danger-border: #5a2a2a;
+  --rf-color-info: #6cc4ff;
+  --rf-color-decline: #fb9a5a;         /* falling number, risk */
+  --rf-color-decline-surface: #23170f;            /* neutral note, FIX decision */
+  --rf-color-neutral: #a7adb8;         /* no data / unknown */
 
   /* ---- Typography ---- */
-  --rf-font-sans: 'Inter Variable', system-ui, sans-serif;
+  --rf-font-sans: 'Manrope Variable', system-ui, sans-serif;
   --rf-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace; /* SKU, source, sync time only */
   --rf-font-numeric: tabular-nums;
   --rf-text-xs: 11px;

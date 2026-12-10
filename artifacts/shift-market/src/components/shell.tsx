@@ -33,7 +33,7 @@ const pageNames: Record<string, string> = Object.fromEntries([...nav, settingsIt
 const testId = (label: string) => label.toLowerCase().replace(/\s/g, '-');
 const systemTestId = (href: string) => (href === '/settings' ? 'link-nav-settings' : 'link-nav-data');
 
-/** The sidebar shows its label ("Language"); the compact top bar keeps it for screen readers only. */
+/** Both language pickers keep their names for screen readers; one shows from tablet up, the other on a phone. */
 function LanguageSelect({ id, className, label, hideLabel, testIdValue }: { id?: string; className?: string; label: string; hideLabel?: boolean; testIdValue: string }) {
   const { locale, setLocale } = useI18n();
   return <Select id={id} className={className} label={label} hideLabel={hideLabel} size="sm" options={localeOptions} value={locale} onChange={(event) => setLocale(event.target.value as Locale)} data-testid={testIdValue} />;
@@ -105,64 +105,61 @@ export function Shell({ children }: { children: ReactNode }) {
       <span className="rf-account-name" title={session?.user?.email}>{session?.user?.name || session?.user?.email}</span>
       <IconButton label={t('auth.logout')} icon={<LogOut />} size="sm" onClick={() => { void signOut().then(() => navigate('/')); }} data-testid="button-sidebar-logout" />
     </div>
-  ) : (
-    <div className={`rf-source-mini${health.isError ? ' rf-source-mini--offline' : ''}`}><span className="rf-source-dot" aria-hidden /><span>{t('Source mode')}</span><strong>{health.isError ? t('OFFLINE') : t('DEMO DATA')}</strong></div>
-  );
+  ) : null;
+  const sourceMini = <div className={`rf-source-mini${health.isError ? ' rf-source-mini--offline' : ''}`}><span className="rf-source-dot" aria-hidden /><span>{t('Source mode')}</span><strong>{health.isError ? t('OFFLINE') : t('DEMO DATA')}</strong></div>;
 
   return <div className="rf-shell">
     <a className="rf-skip-link" href="#main-content">{t('nav.skip')}</a>
 
-    <aside className="rf-sidebar">
-      <Link href="/overview" className="rf-brand" data-testid="link-brand" aria-label="Reflect">
-        <span className="rf-brand-mark" aria-hidden><ArrowUpRight size={15} /></span><span className="rf-brand-name">Reflect</span>
-      </Link>
-      {signedIn && <div className="rf-sidebar-workspace"><WorkspaceSwitcher /></div>}
-      <nav className="rf-nav-group" aria-labelledby="nav-group-work">
-        <span className="rf-nav-heading" id="nav-group-work">{t('nav.group.work')}</span>
-        <NavList items={navItems} isActive={isActive} urgent={urgent} variant="sidebar" testIdFor={(item) => `link-nav-${testId(item.label)}`} />
-      </nav>
-      <nav className="rf-nav-group" aria-labelledby="nav-group-manage">
-        <span className="rf-nav-heading" id="nav-group-manage">{t('nav.group.manage')}</span>
-        <NavList items={systemItems} isActive={isActive} urgent={0} variant="sidebar" testIdFor={(item) => systemTestId(item.href)} />
-      </nav>
-      <div className="rf-sidebar-foot">
-        {account}
-        <LanguageSelect id="sidebar-language" className="rf-language" label={t('Язык')} testIdValue="select-language" />
-        <div className="rf-version">Reflect v0.14.0</div>
-      </div>
-    </aside>
-
-    <section className="rf-workspace">
-      <header className="rf-topbar">
+    {/* One header for every width (DESIGN.md, Layout): brand and controls on top, sections below. Under 1051px the sections
+        move to the menu and the phone keeps its bottom bar. */}
+    <header className="rf-appbar">
+      <div className="rf-appbar-row">
         <IconButton className="rf-menu-toggle" label={t('Открыть навигацию')} icon={<Menu />} onClick={() => setMenuOpen((open) => !open)} aria-expanded={menuOpen} aria-controls="mobile-menu" data-testid="button-open-navigation" />
+        <Link href="/overview" className="rf-brand" data-testid="link-brand" aria-label="Reflect">
+          <span className="rf-brand-mark" aria-hidden><ArrowUpRight size={15} /></span><span className="rf-brand-name">Reflect</span>
+        </Link>
         <div className="rf-crumb">
           <span className="rf-crumb-workspace" title={workspaceName}>{workspaceName}</span>
           <span className="rf-crumb-sep" aria-hidden>/</span>
           <span className="rf-crumb-page" aria-current="page">{currentName}</span>
         </div>
-        <div className="rf-topbar-actions">
+        <div className="rf-appbar-actions">
+          {signedIn ? <div className="rf-appbar-workspace"><WorkspaceSwitcher /></div> : sourceMini}
+          <LanguageSelect id="sidebar-language" className="rf-language" label={t('Язык')} hideLabel testIdValue="select-language" />
           <LanguageSelect className="rf-topbar-language" label={t('Язык интерфейса')} hideLabel testIdValue="select-language-mobile" />
           {/* While anything is loading, a second press would only queue the same requests again. */}
           <IconButton label={t('Обновить данные')} icon={<RefreshCw className={fetching ? 'rf-refreshing-icon' : undefined} />} pending={false} aria-busy={fetching || undefined} aria-disabled={fetching || undefined} onClick={() => { if (!fetching) void queryClient.invalidateQueries(); }} data-testid="button-refresh-workspace" />
+          {signedIn && <div className="rf-appbar-account">{account}</div>}
         </div>
-      </header>
+      </div>
+      <div className="rf-appnav">
+        <nav className="rf-nav-group" aria-labelledby="nav-group-work">
+          <span className="rf-nav-heading" id="nav-group-work">{t('nav.group.work')}</span>
+          <NavList items={navItems} isActive={isActive} urgent={urgent} variant="sidebar" testIdFor={(item) => `link-nav-${testId(item.label)}`} />
+        </nav>
+        <nav className="rf-nav-group" aria-labelledby="nav-group-manage">
+          <span className="rf-nav-heading" id="nav-group-manage">{t('nav.group.manage')}</span>
+          <NavList items={systemItems} isActive={isActive} urgent={0} variant="sidebar" testIdFor={(item) => systemTestId(item.href)} />
+        </nav>
+      </div>
+    </header>
 
-      {workspace?.role === 'VIEWER' && (
-        <div className="rf-banner rf-banner--viewer" role="note" data-testid="viewer-banner">
-          <Eye className="rf-banner-icon" aria-hidden /><span>{t('workspace.viewer.banner')}</span>
+    {workspace?.role === 'VIEWER' && (
+      <div className="rf-banner rf-banner--viewer" role="note" data-testid="viewer-banner">
+        <Eye className="rf-banner-icon" aria-hidden /><span>{t('workspace.viewer.banner')}</span>
+      </div>
+    )}
+    {demo && (
+      <div className="rf-banner rf-banner--demo" role="note" data-testid="demo-banner">
+        <span className="rf-banner-text">{t('demo.banner')}</span>
+        <div className="rf-banner-actions">
+          <Link href="/register" className="rf-button rf-button--primary rf-button--sm">{t('demo.banner.cta')}</Link>
+          <Button variant="secondary" size="sm" onClick={() => { leaveDemo(); navigate('/'); }}>{t('demo.exit')}</Button>
         </div>
-      )}
-      {demo && (
-        <div className="rf-banner rf-banner--demo" role="note" data-testid="demo-banner">
-          <span className="rf-banner-text">{t('demo.banner')}</span>
-          <div className="rf-banner-actions">
-            <Link href="/register" className="rf-button rf-button--primary rf-button--sm">{t('demo.banner.cta')}</Link>
-            <Button variant="secondary" size="sm" onClick={() => { leaveDemo(); navigate('/'); }}>{t('demo.exit')}</Button>
-          </div>
-        </div>
-      )}
-      <div id="main-content" tabIndex={-1}>{children}</div>
-    </section>
+      </div>
+    )}
+    <div className="rf-workspace" id="main-content" tabIndex={-1}>{children}</div>
 
     {menuOpen && <div className="rf-drawer-backdrop" onClick={closeMenu} data-testid="menu-backdrop" />}
     {menuOpen && (
@@ -180,7 +177,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <span className="rf-nav-heading" id="drawer-group-manage">{t('nav.group.manage')}</span>
           <NavList items={systemItems} isActive={isActive} urgent={0} variant="drawer" testIdFor={(item) => `mobile-link-${testId(item.label)}`} />
         </nav>
-        <div className="rf-drawer-foot">{account}</div>
+        <div className="rf-drawer-foot">{account ?? sourceMini}<div className="rf-version">Reflect v0.14.0</div></div>
       </div>
     )}
 

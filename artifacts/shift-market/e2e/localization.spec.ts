@@ -135,10 +135,10 @@ test.beforeEach(async ({ page }, testInfo) => {
 });
 
 test('keeps the selected interface language after navigation and reload', async ({ page }) => {
-  await expect(page.getByText('Обзор', { exact: true }).first()).toBeVisible();
+  await expect(page.getByTestId('link-nav-обзор')).toHaveText('Обзор');
 
   await chooseLanguage(page, 'kk');
-  await expect(page.getByText('Шолу', { exact: true }).first()).toBeVisible();
+  await expect(page.getByTestId('link-nav-обзор')).toHaveText('Шолу');
   await page.getByTestId('link-nav-реклама').click();
   await expect(page).toHaveURL(/\/advertising$/);
   await expect(page.getByRole('heading', { name: 'Жарнама арналары', exact: true })).toBeVisible();
@@ -156,7 +156,7 @@ test('keeps the selected interface language after navigation and reload', async 
   await expect(page.getByRole('heading', { name: 'What to do today', exact: true })).toBeVisible();
 
   await chooseLanguage(page, 'ru');
-  await expect(page.getByText('Обзор', { exact: true }).first()).toBeVisible();
+  await expect(page.getByTestId('link-nav-обзор')).toHaveText('Обзор');
 });
 
 for (const expected of expectations) {
@@ -991,7 +991,8 @@ test('layout: a wide table scrolls inside its wrapper with pinned columns and a 
     if (start.cue) await expect.poll(async () => (await tableScroll(page, wrapper)).cue, `${label}: cue at start`).toEqual({ start: 0, end: 1 });
 
     // Middle: scrolled by the wheel, the page still does not move, pinned columns stay where they were.
-    await scrollTable(page, wrapper, 120);
+    // Half the overflow, so the middle is a middle whatever the font makes the table width.
+    await scrollTable(page, wrapper, Math.max(1, Math.floor(start.maxScroll / 2)));
     const middle = await tableScroll(page, wrapper);
     expect(middle.scrollLeft, label).toBeLessThan(middle.maxScroll);
     expect(middle.pageOverflow, `${label}: page scrolls sideways`).toBeLessThanOrEqual(0);

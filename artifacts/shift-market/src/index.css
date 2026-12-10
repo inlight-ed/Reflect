@@ -133,7 +133,7 @@ button { cursor: pointer; }
 .section-note { color:var(--app-text-muted); font:var(--rf-text-sm)/1.4 var(--rf-font-sans); font-variant-numeric:tabular-nums; }
 .competitor-query { display:flex; align-items:end; gap:12px; margin-bottom:16px; }
 .competitor-query .field { flex:1; max-width:520px; }
-.competitor-status { margin:16px 0; border-left:2px solid var(--app-accent); }
+.competitor-status { margin:16px 0; }
 .competitor-status strong { color:var(--rf-color-text); font-size:12px; }
 .competitor-status p { margin:8px 0 0; color:var(--rf-color-neutral); font-size:12px; line-height:1.5; }
 @media (max-width:640px) { .competitor-query { align-items:stretch; flex-direction:column; } .competitor-query .field { max-width:none; } .competitor-query .btn { width:100%; } }

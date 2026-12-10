@@ -600,6 +600,16 @@ test('freshness: with seller data, ads and campaigns show no update time the API
   }
 });
 
+test('competitors: the demo card shows who sells it and who pulls the price under the median', async ({ page }) => {
+  await page.goto('/competitors');
+  await expect(page.getByTestId('seller-prices')).toBeVisible();
+  await expect(page.getByTestId('seller-prices-count')).toHaveText('7');
+  await expect(page.getByTestId('seller-prices-undercut')).toHaveText('2');
+  await expect(page.getByTestId('seller-prices')).toContainText('не с РРЦ');
+  // Demo data is never presented as live: the page carries the demo badge.
+  await expect(page.locator('main')).toContainText('Демо-данные');
+});
+
 test('competitors: the card in its market from RedStat, without growth claims across broken months', async ({ page }) => {
   test.skip(!process.env.FAKE_REDSTAT, 'needs the fake RedStat MCP server (FAKE_REDSTAT=1, see e2e/fake-redstat.mjs)');
   await page.goto('/register');

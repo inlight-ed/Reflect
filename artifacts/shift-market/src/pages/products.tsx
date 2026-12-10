@@ -7,7 +7,8 @@ import { EmptyState, ErrorState, Hint, LoadingState, PageFrame, PageHead, Sectio
 import { Onboarding, PeriodBar } from '@/components/seller';
 import { DataIssues, ProductEconomics } from '@/components/product-economics';
 import { Button } from '@/components/ui';
-import { formatChange, formatMultiplier } from '@/lib/format';
+import { formatMultiplier } from '@/lib/format';
+import { Delta } from '@/components/delta';
 
 type Filter = 'ALL' | 'SCALE' | 'FIX' | 'DEFEND' | 'STOP' | 'WATCH';
 
@@ -91,8 +92,8 @@ export default function ProductsPage() {
         <div className="matrix-caption" aria-live="polite" data-testid="matrix-selection">
           {selected
             ? <><strong>{selected.name}</strong> · {selected.sku} · {seller
-              ? <>{t('products.col.margin')} {selected.marginPct === null || selected.marginPct === undefined ? '—' : formatPercent(selected.marginPct, locale)} · {t('рост спроса')} {selected.trendPct === null || selected.trendPct === undefined ? '—' : formatChange(selected.trendPct, locale)}</>
-              : <>ROAS {formatMultiplier(selected.roas ?? 0, locale, 1)} · {t('рост спроса')} {formatChange(selected.trend ?? 0, locale)}</>} · <span className={`status-tag tag-${selected.opportunity.toLowerCase()}`}>{t(statusLabel(selected.opportunity))}</span></>
+              ? <>{t('products.col.margin')} {selected.marginPct === null || selected.marginPct === undefined ? '—' : formatPercent(selected.marginPct, locale)} · {t('рост спроса')} <Delta pct={selected.trendPct} /></>
+              : <>ROAS {formatMultiplier(selected.roas ?? 0, locale, 1)} · {t('рост спроса')} <Delta pct={selected.trend} /></>} · <span className={`status-tag tag-${selected.opportunity.toLowerCase()}`}>{t(statusLabel(selected.opportunity))}</span></>
             : t('Нажмите на точку, чтобы увидеть товар.')}
         </div>
         <div className="matrix-legend"><span><i className="legend-dot green" />{t('Масштабировать')}</span><span><i className="legend-dot" />{t('Исправить / защищать')}</span><span><i className="legend-dot red" />{t('Остановить')}</span>{seller && <span><i className="legend-dot grey" />{t('НАБЛЮДАТЬ')}</span>}</div>
@@ -111,7 +112,6 @@ export default function ProductsPage() {
 
 function SellerTable({ products, selectedSku, onPick }: { products: Product[]; selectedSku?: string; onPick: (sku: string) => void }) {
   const { locale, t } = useI18n();
-  const pct = (value: number | null | undefined) => (value === null || value === undefined ? '—' : formatChange(value, locale));
   return <table className="data-table"><thead><tr>
     <th className="col-wrap"><Hint term="SKU">{t('SKU / товар')}</Hint></th>
     <th>{t('Выручка')}</th>
@@ -126,7 +126,7 @@ function SellerTable({ products, selectedSku, onPick }: { products: Product[]; s
     <tr key={product.sku} data-testid={`row-product-${product.sku}`} className={product.sku === selectedSku ? 'selected' : undefined}>
       <td className="col-wrap"><button type="button" className="row-link" onClick={() => onPick(product.sku)} aria-pressed={product.sku === selectedSku}>{product.name}</button><span className="table-sub">{product.sku}{product.category && product.category !== '—' ? ` · ${product.category}` : ''}</span></td>
       <td>{formatCurrency(product.revenue, locale)}</td>
-      <td className={(product.trendPct ?? 0) >= 0 ? 'positive' : 'negative'}>{pct(product.trendPct)}</td>
+      <td><Delta pct={product.trendPct} /></td>
       <td>{formatNumber(product.units, locale)}</td>
       <td>{product.avgPrice ? formatCurrency(product.avgPrice, locale) : '—'}</td>
       <td className={product.marginPct !== null && product.marginPct !== undefined && product.marginPct < 0.1 ? 'negative' : 'neutral'}>{product.marginPct === null || product.marginPct === undefined ? <span className="neutral">{t('products.noCost')}</span> : formatPercent(product.marginPct, locale)}{product.marginPct != null && (product.missingCosts?.length ?? 0) > 0 && <span className="table-sub">{t('economics.estimate')}</span>}</td>

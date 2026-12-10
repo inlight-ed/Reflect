@@ -12,7 +12,7 @@ import { EmptyState, SectionTitle, useText } from './common';
 import { InlineStatus, Select } from '@/components/ui';
 import { BlockError, MissingValue } from '@/components/states';
 import { useShownError } from '@/lib/query-state';
-import { formatChange } from '@/lib/format';
+import { Delta } from '@/components/delta';
 
 export function PeriodBar() {
   const { t } = useI18n();
@@ -131,7 +131,7 @@ export function Outcomes() {
               <td><span className={`status-tag verdict-tag ${item.verdict.toLowerCase()}`}>{t(`verdict.${item.verdict}`)}</span></td>
               <td>{item.beforePerDay === null || item.beforePerDay === undefined ? <MissingValue reason="notCalculable" /> : formatCurrency(item.beforePerDay, locale)}</td>
               <td>{item.afterPerDay === null || item.afterPerDay === undefined ? <span className="neutral">{t('outcomes.waiting')}</span> : <>{formatCurrency(item.afterPerDay, locale)}<span className="table-sub">{text('outcomes.days', { days: item.daysAfter ?? 0 })}</span></>}</td>
-              <td className={item.changePct === null || item.changePct === undefined ? undefined : item.changePct >= 0 ? 'positive' : 'negative'}>{item.changePct === null || item.changePct === undefined ? <MissingValue reason="notCalculable" /> : formatChange(item.changePct, locale)}</td>
+              <td><Delta pct={item.changePct} /></td>
             </tr>
           ))}</tbody>
         </table>

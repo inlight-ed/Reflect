@@ -15,7 +15,7 @@ import {
 } from '@/lib/sales-report';
 import { Reveal, SectionTitle } from './common';
 import { InlineStatus } from '@/components/ui';
-import { formatChange } from '@/lib/format';
+import { Delta, percentChange } from '@/components/delta';
 
 // v2: series are read from the file. Reports saved by v1 (fixed distributors) are discarded.
 const salesStorageKey = 'shift-market-sales-report-v2';
@@ -50,7 +50,7 @@ export function SalesDashboard() {
   const activeReport = report ?? demoSalesReport;
   const latest = activeReport.points.at(-1);
   const previous = activeReport.points.at(-2);
-  const growth = latest && previous && previous.total > 0 ? ((latest.total - previous.total) / previous.total) * 100 : 0;
+  const growth = percentChange(latest?.total, previous?.total);
   const seriesLabel = (series: SalesSeries) => series.label === TOTAL_SERIES ? t('Всего') : series.label === OTHER_SERIES ? t('Прочие') : series.label;
   const hasBreakdown = !(activeReport.series.length === 1 && activeReport.series[0].label === TOTAL_SERIES);
   const seriesMax = niceCeiling(Math.max(0, ...activeReport.points.flatMap((point) => activeReport.series.map((series) => Number(point[series.key] ?? 0)))));
@@ -101,7 +101,7 @@ export function SalesDashboard() {
       {notice && <InlineStatus tone={notice.tone} className="sales-report-status" testId="status-sales-report">{notice.text}</InlineStatus>}
       <div className="sales-summary-strip">
         <div><span>{t('Заказы за последний период')}</span><strong>{formatNumber(latest?.total ?? 0, locale)}</strong></div>
-        <div><span>{t('Динамика к прошлому периоду')}</span><strong className={growth >= 0 ? 'positive' : 'negative'}>{formatChange(growth, locale)}</strong></div>
+        <div><span>{t('Динамика к прошлому периоду')}</span><strong><Delta pct={growth} testId="sales-summary-change" /></strong></div>
         <div><span>{t('Периодов в отчёте')}</span><strong>{formatNumber(activeReport.points.length, locale)}</strong></div>
       </div>
       <div className="brand-orders-chart">
@@ -138,7 +138,7 @@ function SeriesChart({ series, label, data, color, max }: { series: SalesSeries;
   return <section className="distributor-chart" data-testid={`chart-distributor-${label.toLowerCase().replace(/\s/g, '-')}`}>
     <div className="distributor-chart-head">
       <div><span className="chart-color" style={{ background: color }} /><strong>{label}</strong></div>
-      <span><b>{formatNumber(latest, locale)}</b> {t('заказов')}{change !== null && <em className={change >= 0 ? 'positive' : 'negative'}>{formatChange(change, locale)}</em>}</span>
+      <span><b>{formatNumber(latest, locale)}</b> {t('заказов')}{change !== null && <em><Delta pct={change} /></em>}</span>
     </div>
     <ResponsiveContainer width="100%" height={168}>
       <LineChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>

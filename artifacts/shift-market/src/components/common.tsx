@@ -9,7 +9,8 @@ import type { GlossaryTerm } from '@/lib/i18n';
 import { useAnimatedNumber } from '@/components/motion';
 import { DataFreshness, DataSourceBadge, type SourceStatus } from '@/components/data-trust';
 import { Badge, InlineStatus, type BadgeTone } from '@/components/ui';
-import { EmptyState } from '@/components/states';
+import { EmptyState, MissingValue } from '@/components/states';
+import { changeTone } from '@/components/delta';
 import { formatChange, formatMultiplier } from '@/lib/format';
 
 // Common UI states live in components/states; re-exported so existing imports keep working.
@@ -159,7 +160,9 @@ function MetricValue({ metric }: { metric: Metric }) {
  */
 export function metricChangeTone(metric: Pick<Metric, 'change' | 'changePct' | 'positive'>): 'positive' | 'negative' | 'neutral' {
   if (metric.changePct === null) return 'neutral';
-  const shown = metric.changePct !== undefined ? metric.changePct : Number((metric.change ?? '').replace(/[^\d.,-]/g, '').replace(',', '.').replace(/^-?$/, 'NaN'));
+  // The API gives the verdict; a value that shows as zero is neutral whatever the verdict (shared rule in delta.tsx).
+  if (metric.changePct !== undefined) return changeTone(metric.changePct, metric.positive);
+  const shown = Number((metric.change ?? '').replace(/[^\d.,-]/g, '').replace(',', '.').replace(/^-?$/, 'NaN'));
   if (Number.isFinite(shown) && Math.round(shown * 10) === 0) return 'neutral';
   return metric.positive ? 'positive' : 'negative';
 }
@@ -178,7 +181,7 @@ export function MetricCards({ metrics }: { metrics: Metric[] }) {
             {(() => {
               const tone = metricChangeTone(metric);
               return <div className={`metric-change ${tone}`} data-testid={`metric-change-${index}`}>
-                {metric.changePct === null ? <span className="neutral">—</span> : <>{tone === 'neutral' ? null : metric.positive ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />} {metric.changePct !== undefined ? formatChange(metric.changePct, locale) : t(metric.change)}</>}
+                {metric.changePct === null ? <MissingValue reason="notCalculable" /> : <>{tone === 'neutral' ? null : metric.positive ? <ArrowUpRight size={12} aria-hidden /> : <ArrowDownRight size={12} aria-hidden />} {metric.changePct !== undefined ? formatChange(metric.changePct, locale) : t(metric.change)}</>}
               </div>;
             })()}
           </div>

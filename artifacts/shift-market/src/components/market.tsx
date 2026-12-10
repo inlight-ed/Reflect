@@ -5,6 +5,7 @@ import { axisTick, chartColors, formatMonthShort, gridProps, tooltipProps } from
 import { fill, formatCompactCurrency, formatCurrency, formatMonthYear, formatNumber, useI18n } from '@/lib/i18n';
 import { Reveal, SectionTitle } from '@/components/common';
 import { formatChange, formatPercentValue } from '@/lib/format';
+import { changeTone } from '@/components/delta';
 
 
 /**
@@ -42,7 +43,7 @@ export function MarketSection({ market }: { market: MarketContext }) {
             {product.revenue != null && <div><dt>{t('market.revenue')}</dt><dd>{formatCompactCurrency(product.revenue, locale)}</dd></div>}
             {product.sellerCount != null && <div><dt>{t('market.sellers')}</dt><dd>{formatNumber(product.sellerCount, locale)}</dd></div>}
             {product.rating != null && <div><dt>{t('market.rating')}</dt><dd>{formatNumber(product.rating, locale, 1)}{product.reviews != null && <small>{fill(t('market.reviews'), { count: formatNumber(product.reviews, locale) })}</small>}</dd></div>}
-            <div data-testid="market-change"><dt>{t('market.change')}</dt><dd className={product.revenueChangePct == null ? 'neutral' : product.revenueChangePct >= 0 ? 'positive' : 'negative'}>{product.revenueChangePct == null ? <small>{t('market.change.none')}</small> : formatChange(product.revenueChangePct, locale)}</dd></div>
+            <div data-testid="market-change"><dt>{t('market.change')}</dt><dd className={changeTone(product.revenueChangePct)}>{product.revenueChangePct == null ? <small>{t('market.change.none')}</small> : formatChange(product.revenueChangePct, locale)}</dd></div>
           </dl>
           {(product.segment || product.branded !== undefined) && (
             <p className="market-tags">

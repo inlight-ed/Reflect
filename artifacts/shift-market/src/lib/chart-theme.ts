@@ -5,13 +5,13 @@ import type { Locale } from './i18n';
  * and short month labels that fit on a phone.
  */
 export const chartColors = {
-  accent: '#e7b24f',
-  previous: '#8a94a2',
-  grid: '#29313c',
-  axis: '#8a94a2',
-  surface: '#151a21',
-  border: '#3b4551',
-  text: '#e7eaf0',
+  accent: '#f2f4f7',
+  previous: '#868d99',
+  grid: '#1d1f24',
+  axis: '#868d99',
+  surface: '#111215',
+  border: '#2c2f36',
+  text: '#e3e6eb',
 };
 
 export const axisTick = { fill: chartColors.axis, fontSize: 11 };

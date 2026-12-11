@@ -4,12 +4,17 @@ import { getGetSessionQueryKey, useGetSession, useLogoutAccount, useOpenWorkspac
 
 const DEMO_KEY = 'reflect-demo';
 
+/** A store sees its own orders and ads; a brand that sells through retail chains and resellers sees partners, seller prices and media. */
+export type DemoKind = 'shop' | 'brand';
+
 type SessionContextValue = {
   session: SessionState | undefined;
   loading: boolean;
   signedIn: boolean;
   demo: boolean;
-  enterDemo: () => void;
+  /** Which demo is open; meaningful only while demo is true. */
+  demoKind: DemoKind;
+  enterDemo: (kind?: DemoKind) => void;
   leaveDemo: () => void;
   signOut: () => Promise<void>;
   refresh: () => Promise<void>;
@@ -27,11 +32,13 @@ type SessionContextValue = {
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
-function readDemo() {
+/** '1' is the store demo (the value older tabs stored), 'brand' the brand demo. */
+function readDemo(): DemoKind | null {
   try {
-    return window.sessionStorage.getItem(DEMO_KEY) === '1';
+    const value = window.sessionStorage.getItem(DEMO_KEY);
+    return value === 'brand' ? 'brand' : value === '1' ? 'shop' : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -43,13 +50,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [demoFlag, setDemoFlag] = useState(readDemo);
   const signedIn = Boolean(query.data?.user);
 
-  const enterDemo = useCallback(() => {
-    try { window.sessionStorage.setItem(DEMO_KEY, '1'); } catch { /* memory only */ }
-    setDemoFlag(true);
+  const enterDemo = useCallback((kind: DemoKind = 'shop') => {
+    try { window.sessionStorage.setItem(DEMO_KEY, kind === 'brand' ? 'brand' : '1'); } catch { /* memory only */ }
+    setDemoFlag(kind);
   }, []);
   const leaveDemo = useCallback(() => {
     try { window.sessionStorage.removeItem(DEMO_KEY); } catch { /* nothing stored */ }
-    setDemoFlag(false);
+    setDemoFlag(null);
   }, []);
   const refresh = useCallback(async () => {
     await queryClient.invalidateQueries();
@@ -76,7 +83,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     session: query.data,
     loading: query.isLoading,
     signedIn,
-    demo: !signedIn && demoFlag,
+    demo: !signedIn && demoFlag !== null,
+    demoKind: demoFlag ?? 'shop',
     enterDemo,
     leaveDemo,
     signOut,

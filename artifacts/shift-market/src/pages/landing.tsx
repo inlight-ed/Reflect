@@ -58,6 +58,7 @@ export default function LandingPage() {
           <div className="hero-actions">
             <Link href="/register" className="btn hero-primary" data-testid="link-register">{t('landing.cta.start')}</Link>
             <button type="button" className="btn secondary" onClick={() => { enterDemo(); navigate('/overview'); }} data-testid="button-demo">{t('landing.cta.demo')}</button>
+            <button type="button" className="btn secondary" onClick={() => { enterDemo('brand'); navigate('/overview'); }} data-testid="button-demo-brand">{t('landing.cta.demoBrand')}</button>
           </div>
           <p className="hero-steps">{t('landing.steps')}</p>
         </div>

@@ -79,7 +79,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const drawer = useRef<HTMLDivElement>(null);
   const { t } = useI18n();
-  const { signedIn, demo, session, signOut, leaveDemo, workspace } = useSession();
+  const { signedIn, demo, demoKind, session, signOut, leaveDemo, workspace } = useSession();
   // Someone limited to some clients of an agency works in media plans only; the rest is workspace-wide data.
   const limited = Boolean(workspace?.restricted);
   const navItems = limited ? nav.filter((item) => item.href === '/media-plans') : nav;
@@ -89,7 +89,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const attention = useGetAttention(undefined, { query: { staleTime: 60_000, enabled: !limited } as never });
   const urgent = attention.data?.high ?? 0;
   const currentName = t(pageNames[location] || (location.startsWith('/media-plans/') ? 'nav.media' : 'Обзор'));
-  const workspaceName = workspace?.name ?? (demo ? t('nav.demoWorkspace') : t('Workspace'));
+  const workspaceName = workspace?.name ?? (demo ? t(demoKind === 'brand' ? 'nav.demoBrand' : 'nav.demoWorkspace') : t('Workspace'));
   const closeMenu = useCallback(() => setMenuOpen(false), []);
 
   useEffect(() => { document.title = `Reflect — ${currentName}`; }, [currentName]);
@@ -152,7 +152,7 @@ export function Shell({ children }: { children: ReactNode }) {
     )}
     {demo && (
       <div className="rf-banner rf-banner--demo" role="note" data-testid="demo-banner">
-        <span className="rf-banner-text">{t('demo.banner')}</span>
+        <span className="rf-banner-text">{t(demoKind === 'brand' ? 'demo.banner.brand' : 'demo.banner')}</span>
         <div className="rf-banner-actions">
           <Link href="/register" className="rf-button rf-button--primary rf-button--sm">{t('demo.banner.cta')}</Link>
           <Button variant="secondary" size="sm" onClick={() => { leaveDemo(); navigate('/'); }}>{t('demo.exit')}</Button>

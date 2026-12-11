@@ -5,6 +5,9 @@
  */
 export type PricedSeller = { name: string; price: number };
 
+/** The demo's brand card (api-server lib/demo-competitors.ts): seven anonymous sellers of one L'Oréal SKU. */
+export const DEMO_BRAND_SKU = '11700213';
+
 /** An offer this far under the median, or more, is counted as undercutting. */
 export const UNDERCUT_PCT = 5;
 

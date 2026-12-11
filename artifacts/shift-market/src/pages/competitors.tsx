@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'wouter';
 import { useGetCompetitors } from '@workspace/api-client-react';
-import { fill, formatCurrency, formatNumber, useI18n } from '@/lib/i18n';
+import { formatCurrency, formatNumber, useI18n } from '@/lib/i18n';
 import { formatChange } from '@/lib/format';
-import { UNDERCUT_PCT, summarizeSellerPrices, vsMedian } from '@/lib/seller-prices';
+import { DEMO_BRAND_SKU, UNDERCUT_PCT, summarizeSellerPrices, vsMedian } from '@/lib/seller-prices';
 import { EmptyState, ErrorState, Hint, LoadingState, PageFrame, PageHead, SectionTitle, SummaryCard } from '@/components/common';
 import { MarketSection } from '@/components/market';
+import { SellerPriceTiles } from '@/components/seller-prices';
 
-const DEFAULT_SKU = '11700213';
+const DEFAULT_SKU = DEMO_BRAND_SKU;
 
 export default function CompetitorsPage() {
   const { locale, sourceT, t } = useI18n();
@@ -41,12 +42,7 @@ export default function CompetitorsPage() {
     {data.market && <MarketSection market={data.market} />}
     {prices && <section aria-labelledby="seller-prices-title" data-testid="seller-prices">
       <SectionTitle title={<span id="seller-prices-title">{t('prices.title')}</span>} note={t('prices.note')} />
-      <div className="grid grid-4 seller-price-tiles">
-        <div className="card metric-card"><div className="eyebrow">{t('prices.count')}</div><div className="metric-value" data-testid="seller-prices-count">{formatNumber(prices.count, locale)}</div></div>
-        <div className="card metric-card"><div className="eyebrow">{t('prices.median')}</div><div className="metric-value" data-testid="seller-prices-median">{formatCurrency(prices.median, locale)}</div></div>
-        <div className="card metric-card"><div className="eyebrow">{t('prices.range')}</div><div className="metric-value" data-testid="seller-prices-range">{formatCurrency(prices.min, locale)} – {formatCurrency(prices.max, locale)}</div><div className="metric-change neutral">{fill(t('prices.spread'), { pct: formatChange(prices.spreadPct, locale).replace(/^\+/, '') })}</div></div>
-        <div className="card metric-card"><div className="eyebrow">{fill(t('prices.undercut'), { pct: UNDERCUT_PCT })}</div><div className={`metric-value ${prices.undercutting ? 'negative' : ''}`} data-testid="seller-prices-undercut">{formatNumber(prices.undercutting, locale)}</div><div className="metric-change neutral">{t('prices.undercut.hint')}</div></div>
-      </div>
+      <SellerPriceTiles prices={prices} />
     </section>}
     <SectionTitle title={t('Sellers on this Kaspi card')} note={<>{sellers.length} {t('offers')}</>} />
     <div className="card table-wrap">{sellers.length ? <table className="data-table"><thead><tr><th>{t('Seller')}</th><th>{t('Price')}</th>{prices && <th>{t('prices.vsMedian')}</th>}<th>{t('Rating')}</th><th>{t('Reviews')}</th><th>{t('Availability')}</th></tr></thead><tbody>{sellers.map((seller, index) => <tr key={`${seller.name}-${index}`}><td>{seller.url ? <a href={seller.url} target="_blank" rel="noreferrer noopener">{seller.name}</a> : seller.name}</td><td>{formatCurrency(seller.price, locale, Number.isInteger(seller.price) ? 0 : 2)}</td>{prices && <td>{typeof seller.price === 'number' && seller.price > 0 ? (() => { const pct = vsMedian(seller.price, prices.median); return <span className={pct <= -UNDERCUT_PCT ? 'negative' : undefined}>{formatChange(pct, locale)}</span>; })() : '—'}</td>}<td>{seller.rating == null ? '—' : seller.rating}</td><td>{seller.reviews == null ? '—' : formatNumber(seller.reviews, locale)}</td><td>{seller.availability ?? '—'}</td></tr>)}</tbody></table> : <EmptyState label="seller offers" />}</div>

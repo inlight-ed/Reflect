@@ -62,3 +62,9 @@
   .seller-price-tiles .metric-card { min-height: 0; padding: var(--rf-space-3); }
   .seller-price-tiles .metric-value { font-size: var(--rf-text-lg); overflow-wrap: anywhere; }
 }
+
+/* ---- Brand overview (pages/brand-overview.tsx) ---- */
+.rf-brand-card-name { margin: 0 0 var(--rf-space-3); color: var(--rf-color-text-secondary); font-size: var(--rf-text-md); }
+.rf-brand-more { margin: var(--rf-space-3) 0 0; font-size: var(--rf-text-md); }
+.rf-brand-more a { color: var(--rf-color-text-strong); text-underline-offset: 3px; }
+.rf-brand-campaign { font-size: var(--rf-text-lg); overflow-wrap: anywhere; }

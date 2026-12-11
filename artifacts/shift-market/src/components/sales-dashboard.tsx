@@ -26,7 +26,8 @@ function niceCeiling(value: number) {
   return Math.ceil(value / step) * step;
 }
 
-const seriesColors = ['#e7b24f', '#b9d94b', '#65c6d0', '#d890c8', '#8fa6ff', '#f08f6c', '#7fd6a3', '#9aa3ad'];
+// Categorical: one hue per distributor, from DESIGN.md's event set, so no partner reads as a warning or a success.
+const seriesColors = ['#6cc4ff', '#f0a6ca', '#a8e06c', '#f3d48c', '#c4b5fd', '#fb9a5a', '#7fd6c4', '#a7adb8'];
 
 function loadSavedReport(): ImportedSalesReport | null {
   try {
@@ -107,7 +108,7 @@ export function SalesDashboard() {
       <div className="brand-orders-chart">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={activeReport.points} margin={{ top: 12, right: 20, left: 0, bottom: 0 }}>
-            <defs><linearGradient id="brand-orders-gradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={chartColors.accent} stopOpacity={0.28} /><stop offset="100%" stopColor={chartColors.accent} stopOpacity={0.02} /></linearGradient></defs>
+            <defs><linearGradient id="brand-orders-gradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={chartColors.accent} stopOpacity={0.14} /><stop offset="100%" stopColor={chartColors.accent} stopOpacity={0.02} /></linearGradient></defs>
             <CartesianGrid {...gridProps} />
             <XAxis dataKey="period" tick={axisTick} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={16} tickFormatter={(period) => formatMonthShort(String(period), locale)} />
             <YAxis tick={axisTick} axisLine={false} tickLine={false} width={52} tickFormatter={(value) => formatNumber(Number(value), locale)} />

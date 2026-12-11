@@ -200,9 +200,9 @@ export function getDashboard() {
       severity: "MEDIUM",
     },
     metrics: [
-      { label: "GMV / 30D", value: compactMoney(accountTotals.revenue), amount: accountTotals.revenue, unit: "CURRENCY" as const, change: "+12.4%", positive: true },
-      { label: "ORDERS", value: accountTotals.orders.toLocaleString("en-US"), amount: accountTotals.orders, unit: "COUNT" as const, change: "+8.7%", positive: true },
-      { label: "AD ROAS", value: `${adTotals.roas.toFixed(2)}x`, amount: Number(adTotals.roas.toFixed(2)), unit: "MULTIPLIER" as const, change: "-11.2%", positive: false },
+      { label: "GMV / 30D", value: compactMoney(accountTotals.revenue), amount: accountTotals.revenue, unit: "CURRENCY" as const, change: "+12.4%", changePct: 12.4, positive: true },
+      { label: "ORDERS", value: accountTotals.orders.toLocaleString("en-US"), amount: accountTotals.orders, unit: "COUNT" as const, change: "+8.7%", changePct: 8.7, positive: true },
+      { label: "AD ROAS", value: `${adTotals.roas.toFixed(2)}x`, amount: Number(adTotals.roas.toFixed(2)), unit: "MULTIPLIER" as const, change: "-11.2%", changePct: -11.2, positive: false },
       { label: "STOCK COVER", value: `${accountTotals.stockCoverDays} days`, amount: accountTotals.stockCoverDays, unit: "DAYS" as const, change: "-2 days", positive: false },
     ],
     actions,
@@ -309,9 +309,9 @@ export function getAdvertising() {
     source,
     refreshedAt: demoRefreshedAt(),
     primaryMetrics: [
-      { label: "SPEND", value: compactMoney(adTotals.spend), amount: adTotals.spend, unit: "CURRENCY" as const, change: "+9.2%", positive: false },
-      { label: "AD REVENUE", value: compactMoney(adTotals.revenue), amount: adTotals.revenue, unit: "CURRENCY" as const, change: "+1.6%", positive: true },
-      { label: "ROAS", value: `${adTotals.roas.toFixed(2)}x`, amount: Number(adTotals.roas.toFixed(2)), unit: "MULTIPLIER" as const, change: "-11.2%", positive: false },
+      { label: "SPEND", value: compactMoney(adTotals.spend), amount: adTotals.spend, unit: "CURRENCY" as const, change: "+9.2%", changePct: 9.2, positive: false },
+      { label: "AD REVENUE", value: compactMoney(adTotals.revenue), amount: adTotals.revenue, unit: "CURRENCY" as const, change: "+1.6%", changePct: 1.6, positive: true },
+      { label: "ROAS", value: `${adTotals.roas.toFixed(2)}x`, amount: Number(adTotals.roas.toFixed(2)), unit: "MULTIPLIER" as const, change: "-11.2%", changePct: -11.2, positive: false },
     ],
     secondaryMetrics: [
       { label: "ORDERS", value: adTotals.orders.toLocaleString("en-US"), change: "+4.8%", positive: true },

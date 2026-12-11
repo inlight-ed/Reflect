@@ -26,6 +26,7 @@ import { getCompetitorAnalysis, mcpRedstatConnector } from "../lib/redstat";
 import { askAssistant } from "../lib/assistant";
 import { createUserCampaign, parseCompare, parsePeriod, userAdvertising, userAttention, userDashboard, userExternalMedia, userProducts } from "../lib/workspace";
 import { rateLimit } from "../middlewares/rate-limit";
+import { getDemoCompetitors } from "../lib/demo-competitors";
 
 const router: IRouter = Router();
 
@@ -97,7 +98,8 @@ router.get("/shift-market/competitors", marketLimit, async (req, res): Promise<v
     res.json(GetCompetitorsResponse.parse({ ...data, detail: "connector.redstat.connect_in_settings" }));
     return;
   }
-  res.json(GetCompetitorsResponse.parse(await getCompetitorAnalysis(parsed.data.kaspiSku)));
+  // Demo without sign-in: one card with several sellers, marked as demo; any other code goes to the connector as before.
+  res.json(GetCompetitorsResponse.parse(getDemoCompetitors(parsed.data.kaspiSku) ?? await getCompetitorAnalysis(parsed.data.kaspiSku)));
 });
 
 router.get("/shift-market/content", (_req, res) => {

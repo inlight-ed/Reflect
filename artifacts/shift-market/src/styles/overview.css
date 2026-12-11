@@ -55,3 +55,16 @@
   .rf-overview .forecast-order { grid-column: 1 / -1; }
   .rf-overview .timeline-item { grid-template-columns: 12px 56px minmax(0, 1fr); }
 }
+
+/* ---- Seller prices on a card (pages/competitors.tsx): four figures, two per row on a phone ---- */
+@media (max-width: 760px) {
+  .seller-price-tiles.grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rf-space-3); }
+  .seller-price-tiles .metric-card { min-height: 0; padding: var(--rf-space-3); }
+  .seller-price-tiles .metric-value { font-size: var(--rf-text-lg); overflow-wrap: anywhere; }
+}
+
+/* ---- Brand overview (pages/brand-overview.tsx) ---- */
+.rf-brand-card-name { margin: 0 0 var(--rf-space-3); color: var(--rf-color-text-secondary); font-size: var(--rf-text-md); }
+.rf-brand-more { margin: var(--rf-space-3) 0 0; font-size: var(--rf-text-md); }
+.rf-brand-more a { color: var(--rf-color-text-strong); text-underline-offset: 3px; }
+.rf-brand-campaign { font-size: var(--rf-text-lg); overflow-wrap: anywhere; }

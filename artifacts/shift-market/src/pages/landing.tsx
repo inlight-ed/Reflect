@@ -12,8 +12,8 @@ function HeroAnimation() {
       <div className="orbit orbit-2" />
       <svg viewBox="0 0 520 340" className="hero-chart">
         <defs>
-          <linearGradient id="hero-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#e7b24f" stopOpacity="0.35" /><stop offset="100%" stopColor="#e7b24f" stopOpacity="0" /></linearGradient>
-          <linearGradient id="hero-line" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor="#b9d94b" /><stop offset="100%" stopColor="#e7b24f" /></linearGradient>
+          <linearGradient id="hero-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#f2f4f7" stopOpacity="0.18" /><stop offset="100%" stopColor="#f2f4f7" stopOpacity="0" /></linearGradient>
+          <linearGradient id="hero-line" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor="#a7adb8" /><stop offset="100%" stopColor="#f2f4f7" /></linearGradient>
         </defs>
         {[60, 120, 180, 240].map((y) => <line key={y} x1="20" x2="500" y1={y} y2={y} className="hero-grid" />)}
         <path className="hero-previous" d="M20 250 C 80 240, 120 236, 170 228 S 260 214, 300 206 S 400 196, 500 182" />
@@ -58,6 +58,7 @@ export default function LandingPage() {
           <div className="hero-actions">
             <Link href="/register" className="btn hero-primary" data-testid="link-register">{t('landing.cta.start')}</Link>
             <button type="button" className="btn secondary" onClick={() => { enterDemo(); navigate('/overview'); }} data-testid="button-demo">{t('landing.cta.demo')}</button>
+            <button type="button" className="btn secondary" onClick={() => { enterDemo('brand'); navigate('/overview'); }} data-testid="button-demo-brand">{t('landing.cta.demoBrand')}</button>
           </div>
           <p className="hero-steps">{t('landing.steps')}</p>
         </div>

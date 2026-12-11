@@ -8,6 +8,7 @@ import { useNow } from '@/lib/use-now';
 import { useLastData, useShownError } from '@/lib/query-state';
 import { ActionCard, BlockError, EmptyState, ErrorState, MetricCards, PageFrame, PageHead, PageSkeleton, RefreshingNotice, SectionTitle, SummaryCard, Timeline, demoSource } from '@/components/common';
 import { SalesDashboard } from '@/components/sales-dashboard';
+import BrandOverviewPage from '@/pages/brand-overview';
 import { AssumptionsNote, ForecastList, Onboarding, Outcomes, PeriodBar, RevenueChart } from '@/components/seller';
 
 function greetingKey(now: Date) {
@@ -22,7 +23,13 @@ function greetingKey(now: Date) {
  * then the trend and stock forecast, and below them the market signal, past outcomes and the event log.
  * Every figure, action and date comes from the dashboard response as it is.
  */
+/** The brand demo opens a brand's overview (partners, seller prices, media); everything else, a store's. */
 export default function OverviewPage() {
+  const { demo, demoKind } = useSession();
+  return demo && demoKind === 'brand' ? <BrandOverviewPage /> : <ShopOverview />;
+}
+
+function ShopOverview() {
   const { locale, t } = useI18n();
   const { signedIn } = useSession();
   const { params } = usePeriod();

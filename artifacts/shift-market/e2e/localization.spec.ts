@@ -135,10 +135,10 @@ test.beforeEach(async ({ page }, testInfo) => {
 });
 
 test('keeps the selected interface language after navigation and reload', async ({ page }) => {
-  await expect(page.getByText('Обзор', { exact: true }).first()).toBeVisible();
+  await expect(page.getByTestId('link-nav-обзор')).toHaveText('Обзор');
 
   await chooseLanguage(page, 'kk');
-  await expect(page.getByText('Шолу', { exact: true }).first()).toBeVisible();
+  await expect(page.getByTestId('link-nav-обзор')).toHaveText('Шолу');
   await page.getByTestId('link-nav-реклама').click();
   await expect(page).toHaveURL(/\/advertising$/);
   await expect(page.getByRole('heading', { name: 'Жарнама арналары', exact: true })).toBeVisible();
@@ -156,7 +156,7 @@ test('keeps the selected interface language after navigation and reload', async 
   await expect(page.getByRole('heading', { name: 'What to do today', exact: true })).toBeVisible();
 
   await chooseLanguage(page, 'ru');
-  await expect(page.getByText('Обзор', { exact: true }).first()).toBeVisible();
+  await expect(page.getByTestId('link-nav-обзор')).toHaveText('Обзор');
 });
 
 for (const expected of expectations) {
@@ -600,6 +600,34 @@ test('freshness: with seller data, ads and campaigns show no update time the API
   }
 });
 
+test('brand demo: the overview answers a brand that sells through partners, not a store', async ({ page }) => {
+  await page.evaluate(() => window.sessionStorage.setItem('reflect-demo', 'brand'));
+  await page.goto('/overview');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Обзор бренда');
+  await expect(page.getByTestId('demo-banner')).toContainText('Демо-бренд');
+  // Partners, seller prices and media, each from its own page's data; no store figures.
+  await expect(page.getByText('Динамика по дистрибьюторам')).toBeVisible();
+  await expect(page.getByTestId('brand-prices').getByTestId('seller-prices-undercut')).toHaveText('2');
+  await expect(page.getByTestId('brand-media-incremental')).toBeVisible();
+  await expect(page.getByText('Пульс бизнеса')).toHaveCount(0);
+  await page.getByTestId('link-brand-sellers').click();
+  await expect(page).toHaveURL(/\/competitors$/);
+  // Leaving the demo and opening the store demo shows the store overview again.
+  await page.getByRole('button', { name: 'Выйти из демо' }).click();
+  await page.getByTestId('button-demo').click();
+  await expect(page.getByText('Пульс бизнеса')).toBeVisible();
+});
+
+test('competitors: the demo card shows who sells it and who pulls the price under the median', async ({ page }) => {
+  await page.goto('/competitors');
+  await expect(page.getByTestId('seller-prices')).toBeVisible();
+  await expect(page.getByTestId('seller-prices-count')).toHaveText('7');
+  await expect(page.getByTestId('seller-prices-undercut')).toHaveText('2');
+  await expect(page.getByTestId('seller-prices')).toContainText('не с РРЦ');
+  // Demo data is never presented as live: the page carries the demo badge.
+  await expect(page.locator('main')).toContainText('Демо-данные');
+});
+
 test('competitors: the card in its market from RedStat, without growth claims across broken months', async ({ page }) => {
   test.skip(!process.env.FAKE_REDSTAT, 'needs the fake RedStat MCP server (FAKE_REDSTAT=1, see e2e/fake-redstat.mjs)');
   await page.goto('/register');
@@ -991,7 +1019,8 @@ test('layout: a wide table scrolls inside its wrapper with pinned columns and a 
     if (start.cue) await expect.poll(async () => (await tableScroll(page, wrapper)).cue, `${label}: cue at start`).toEqual({ start: 0, end: 1 });
 
     // Middle: scrolled by the wheel, the page still does not move, pinned columns stay where they were.
-    await scrollTable(page, wrapper, 120);
+    // Half the overflow, so the middle is a middle whatever the font makes the table width.
+    await scrollTable(page, wrapper, Math.max(1, Math.floor(start.maxScroll / 2)));
     const middle = await tableScroll(page, wrapper);
     expect(middle.scrollLeft, label).toBeLessThan(middle.maxScroll);
     expect(middle.pageOverflow, `${label}: page scrolls sideways`).toBeLessThanOrEqual(0);

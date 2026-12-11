@@ -360,7 +360,7 @@ export function Timeline({ events, windowLabel }: { events: TimelineEvent[]; win
       {events.length ? <ol className="timeline">
         {events.map((event) => (
           <li className="timeline-item" key={event.id} data-testid={`timeline-event-${event.id}`}>
-            <span className="timeline-node" aria-hidden />
+            <span className={`timeline-node timeline-node--${event.kind.toLowerCase()}`} aria-hidden />
             <time className="timeline-date" dateTime={event.date}>{formatDate(event.date, locale)}</time>
             <div><div className="timeline-label">{t(event.label)}</div><div className="timeline-detail">{t(event.detail)}</div></div>
           </li>

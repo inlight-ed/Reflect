@@ -9,7 +9,8 @@ import { newToken, sha256 } from "./security";
  * agency's clients and their media plans. People sign in once and open any workspace they are a
  * member of; the session remembers which one is open.
  */
-export type WorkspaceKind = "SHOP" | "AGENCY";
+/** SHOP sells on Kaspi itself; AGENCY runs clients; BRAND sells through retail chains and resellers on their own Kaspi cabinets. */
+export type WorkspaceKind = "SHOP" | "AGENCY" | "BRAND";
 export type WorkspaceRole = "OWNER" | "MEMBER" | "VIEWER";
 /** `restricted`: the person sees only the agency clients assigned to them (see ClientScope). */
 export type CurrentWorkspace = { id: string; kind: WorkspaceKind; name: string; role: WorkspaceRole; restricted: boolean };
@@ -31,7 +32,7 @@ declare global {
   }
 }
 
-export const WORKSPACE_KINDS: WorkspaceKind[] = ["SHOP", "AGENCY"];
+export const WORKSPACE_KINDS: WorkspaceKind[] = ["SHOP", "AGENCY", "BRAND"];
 export const WORKSPACE_ROLES: WorkspaceRole[] = ["OWNER", "MEMBER", "VIEWER"];
 /** A person can create up to this many workspaces; invitations do not count. */
 export const MAX_OWN_WORKSPACES = 20;

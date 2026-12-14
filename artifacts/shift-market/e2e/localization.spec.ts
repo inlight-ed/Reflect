@@ -777,6 +777,34 @@ test('media plans: the agency file is read as written, its arithmetic checked, a
   await expect(page.getByTestId('media-totals')).toContainText('75');
 });
 
+test('brand workspace: created from the switcher, it opens the brand overview and remembers its Kaspi card', async ({ page }) => {
+  const stamp = Date.now();
+  await page.goto('/register');
+  await page.getByTestId('input-email').fill(`brand-owner-${stamp}@example.kz`);
+  await page.getByTestId('input-password').fill('password-123');
+  await page.getByTestId('button-auth-submit').click();
+  await expect(page.getByTestId('workspace-switcher')).toContainText('Магазин');
+
+  await page.getByTestId('workspace-switcher').click();
+  await page.getByTestId('workspace-create-brand').click();
+  await page.getByTestId('workspace-new-name').fill(`Бренд ${stamp}`);
+  await page.getByTestId('workspace-create-submit').click();
+  await expect(page.getByTestId('workspace-switcher')).toContainText('Бренд');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Обзор бренда');
+  // No card yet: the page asks for one instead of showing demo prices.
+  await expect(page.getByTestId('brand-card-empty')).toBeVisible();
+  await page.getByTestId('input-brand-card').fill('11700213');
+  await page.getByTestId('button-brand-card').click();
+  await expect(page.getByTestId('brand-card-empty')).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId('input-brand-card')).toHaveValue('11700213');
+
+  // The shop next to it keeps the store overview.
+  await page.getByTestId('workspace-switcher').click();
+  await page.getByTestId('workspace-option-shop').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Обзор');
+});
+
 test('agency: one sign-in, an agency next to the shop, and a viewer invited by link who can only look', async ({ page, browser }) => {
   const stamp = Date.now();
   await page.goto('/register');

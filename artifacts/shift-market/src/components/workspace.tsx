@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Briefcase, Check, ChevronsUpDown, Copy, Link2, Plus, Store } from 'lucide-react';
+import { Briefcase, Check, ChevronsUpDown, Copy, Link2, Plus, Store, Tag } from 'lucide-react';
 import { useLocation } from 'wouter';
 import {
   ApiError,
@@ -28,12 +28,13 @@ import { InlineStatus, SkeletonText } from '@/components/ui';
 import { HoldButton } from '@/components/motion';
 
 const ROLES: WorkspaceRole[] = ['OWNER', 'MEMBER', 'VIEWER'];
-const KindIcon = ({ kind }: { kind: WorkspaceKind }) => (kind === 'AGENCY' ? <Briefcase size={14} aria-hidden /> : <Store size={14} aria-hidden />);
+const KindIcon = ({ kind }: { kind: WorkspaceKind }) => (kind === 'AGENCY' ? <Briefcase size={14} aria-hidden /> : kind === 'BRAND' ? <Tag size={14} aria-hidden /> : <Store size={14} aria-hidden />);
+const NAME_LABEL: Record<WorkspaceKind, string> = { SHOP: 'workspace.create.shopName', AGENCY: 'workspace.create.agencyName', BRAND: 'workspace.create.brandName' };
 const errorCode = (error: unknown) => (error instanceof ApiError ? (error.data as { error?: string } | undefined)?.error ?? 'generic' : 'generic');
 
 /**
  * The open workspace and the way to the others. Shown above the account in the sidebar; with a
- * single workspace it is just its name, and the list only offers to create an agency or a shop.
+ * single workspace it is just its name, and the list only offers to create an agency, a shop or a brand.
  */
 export function WorkspaceSwitcher() {
   const { t } = useI18n();
@@ -98,7 +99,7 @@ export function WorkspaceSwitcher() {
           <div className="ws-divider" />
           {creating ? (
             <form className="ws-create" onSubmit={(event) => void submit(event)}>
-              <label htmlFor="ws-new-name">{t(creating === 'AGENCY' ? 'workspace.create.agencyName' : 'workspace.create.shopName')}</label>
+              <label htmlFor="ws-new-name">{t(NAME_LABEL[creating])}</label>
               <input id="ws-new-name" autoFocus value={name} maxLength={80} onChange={(event) => setName(event.target.value)} data-testid="workspace-new-name" />
               <InlineStatus tone="error" compact testId="workspace-create-error">{error}</InlineStatus>
               <div className="ws-create-actions">
@@ -110,6 +111,7 @@ export function WorkspaceSwitcher() {
             <>
               <button type="button" className="ws-option" onClick={() => setCreating('AGENCY')} data-testid="workspace-create-agency"><Plus size={14} aria-hidden /><span>{t('workspace.create.agency')}</span></button>
               <button type="button" className="ws-option" onClick={() => setCreating('SHOP')} data-testid="workspace-create-shop"><Plus size={14} aria-hidden /><span>{t('workspace.create.shop')}</span></button>
+              <button type="button" className="ws-option" onClick={() => setCreating('BRAND')} data-testid="workspace-create-brand"><Plus size={14} aria-hidden /><span>{t('workspace.create.brand')}</span></button>
             </>
           )}
         </div>

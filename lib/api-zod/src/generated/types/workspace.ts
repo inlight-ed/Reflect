@@ -10,6 +10,7 @@ import type { WorkspaceRole } from './workspaceRole';
 
 export interface Workspace {
   id: string;
+  /** SHOP sells on Kaspi itself; AGENCY runs clients; BRAND sells through retail chains and resellers */
   kind: WorkspaceKind;
   name: string;
   role: WorkspaceRole;

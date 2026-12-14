@@ -47,6 +47,15 @@ describe("workspaces, members and clients", { skip }, () => {
     assert.deepEqual(all, [{ id: workspaceId, kind: "SHOP", name: "Айгерим", role: "OWNER", restricted: false }]);
   });
 
+  it("a brand is a workspace of its own kind, listed and shared like the others", async () => {
+    const owner = await account("brand-owner");
+    const brand = await createWorkspace(owner.user.id, "BRAND", "L'Oréal Kazakhstan");
+    const listed = (await listWorkspaces(owner.user.id)).find((item) => item.id === brand);
+    assert.deepEqual(listed, { id: brand, kind: "BRAND", name: "L'Oréal Kazakhstan", role: "OWNER", restricted: false });
+    const invite = await createInvite(brand, owner.user.id, "MEMBER");
+    assert.equal((await previewInvite(invite.token)).kind, "BRAND");
+  });
+
   it("an invitation link adds the person with its role, works once, and keeps an existing role", async () => {
     const owner = await account("owner");
     const guest = await account("guest");

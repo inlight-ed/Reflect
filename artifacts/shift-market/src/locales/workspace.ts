@@ -4,6 +4,7 @@ import type { Catalog } from './types';
 export const workspace: Catalog = {
   "workspace.kind.SHOP": ["Магазин", "Дүкен", "Shop"],
   "workspace.kind.AGENCY": ["Агентство", "Агенттік", "Agency"],
+  "workspace.kind.BRAND": ["Бренд", "Бренд", "Brand"],
   "workspace.role.OWNER": ["Владелец", "Иесі", "Owner"],
   "workspace.role.MEMBER": ["Сотрудник", "Қызметкер", "Member"],
   "workspace.role.VIEWER": ["Наблюдатель", "Бақылаушы", "Viewer"],
@@ -13,8 +14,10 @@ export const workspace: Catalog = {
   "workspace.roles.help": ["Владелец приглашает людей и назначает роли. Сотрудник работает с данными. Наблюдатель только смотрит. Удаление данных — только через администратора сервера.", "Иесі адамдарды шақырып, рөл тағайындайды. Қызметкер деректермен жұмыс істейді. Бақылаушы тек қарайды. Деректерді жою — тек сервер әкімшісі арқылы.", "The owner invites people and sets roles. Members work with the data. Viewers only look. Data is deleted only by the server administrator."],
   "workspace.create.agency": ["Создать агентство", "Агенттік құру", "Create an agency"],
   "workspace.create.shop": ["Создать магазин", "Дүкен құру", "Create a shop"],
+  "workspace.create.brand": ["Создать бренд", "Бренд құру", "Create a brand"],
   "workspace.create.agencyName": ["Название агентства", "Агенттік атауы", "Agency name"],
   "workspace.create.shopName": ["Название магазина", "Дүкен атауы", "Shop name"],
+  "workspace.create.brandName": ["Название бренда", "Бренд атауы", "Brand name"],
   "workspace.create.submit": ["Создать", "Құру", "Create"],
   "workspace.cancel": ["Отмена", "Болдырмау", "Cancel"],
   "workspace.team": ["Команда", "Команда", "Team"],

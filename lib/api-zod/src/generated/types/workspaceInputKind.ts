@@ -6,10 +6,14 @@
  * OpenAPI spec version: 0.1.0
  */
 
+/**
+ * SHOP sells on Kaspi itself; AGENCY runs clients; BRAND sells through retail chains and resellers
+ */
 export type WorkspaceInputKind = typeof WorkspaceInputKind[keyof typeof WorkspaceInputKind];
 
 
 export const WorkspaceInputKind = {
   SHOP: 'SHOP',
   AGENCY: 'AGENCY',
+  BRAND: 'BRAND',
 } as const;

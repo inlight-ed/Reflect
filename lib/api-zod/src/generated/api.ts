@@ -127,14 +127,14 @@ export const GetSessionResponse = zod.object({
 }).optional(),
   "workspace": zod.object({
   "id": zod.string(),
-  "kind": zod.enum(['SHOP', 'AGENCY']),
+  "kind": zod.enum(['SHOP', 'AGENCY', 'BRAND']).describe('SHOP sells on Kaspi itself; AGENCY runs clients; BRAND sells through retail chains and resellers'),
   "name": zod.string(),
   "role": zod.enum(['OWNER', 'MEMBER', 'VIEWER']),
   "restricted": zod.boolean().describe('True when the person sees only the clients given to them')
 }).optional(),
   "workspaces": zod.array(zod.object({
   "id": zod.string(),
-  "kind": zod.enum(['SHOP', 'AGENCY']),
+  "kind": zod.enum(['SHOP', 'AGENCY', 'BRAND']).describe('SHOP sells on Kaspi itself; AGENCY runs clients; BRAND sells through retail chains and resellers'),
   "name": zod.string(),
   "role": zod.enum(['OWNER', 'MEMBER', 'VIEWER']),
   "restricted": zod.boolean().describe('True when the person sees only the clients given to them')
@@ -859,7 +859,7 @@ export const GetProductsResponse = zod.object({
  */
 export const GetWorkspacesResponseItem = zod.object({
   "id": zod.string(),
-  "kind": zod.enum(['SHOP', 'AGENCY']),
+  "kind": zod.enum(['SHOP', 'AGENCY', 'BRAND']).describe('SHOP sells on Kaspi itself; AGENCY runs clients; BRAND sells through retail chains and resellers'),
   "name": zod.string(),
   "role": zod.enum(['OWNER', 'MEMBER', 'VIEWER']),
   "restricted": zod.boolean().describe('True when the person sees only the clients given to them')
@@ -875,13 +875,13 @@ export const createWorkspaceBodyNameMax = 80;
 
 
 export const CreateWorkspaceBody = zod.object({
-  "kind": zod.enum(['SHOP', 'AGENCY']),
+  "kind": zod.enum(['SHOP', 'AGENCY', 'BRAND']).describe('SHOP sells on Kaspi itself; AGENCY runs clients; BRAND sells through retail chains and resellers'),
   "name": zod.string().min(1).max(createWorkspaceBodyNameMax)
 })
 
 export const CreateWorkspaceResponse = zod.object({
   "id": zod.string(),
-  "kind": zod.enum(['SHOP', 'AGENCY']),
+  "kind": zod.enum(['SHOP', 'AGENCY', 'BRAND']).describe('SHOP sells on Kaspi itself; AGENCY runs clients; BRAND sells through retail chains and resellers'),
   "name": zod.string(),
   "role": zod.enum(['OWNER', 'MEMBER', 'VIEWER']),
   "restricted": zod.boolean().describe('True when the person sees only the clients given to them')
@@ -897,7 +897,7 @@ export const OpenWorkspaceParams = zod.object({
 
 export const OpenWorkspaceResponse = zod.object({
   "id": zod.string(),
-  "kind": zod.enum(['SHOP', 'AGENCY']),
+  "kind": zod.enum(['SHOP', 'AGENCY', 'BRAND']).describe('SHOP sells on Kaspi itself; AGENCY runs clients; BRAND sells through retail chains and resellers'),
   "name": zod.string(),
   "role": zod.enum(['OWNER', 'MEMBER', 'VIEWER']),
   "restricted": zod.boolean().describe('True when the person sees only the clients given to them')
@@ -917,7 +917,7 @@ export const RenameWorkspaceBody = zod.object({
 
 export const RenameWorkspaceResponse = zod.object({
   "id": zod.string(),
-  "kind": zod.enum(['SHOP', 'AGENCY']),
+  "kind": zod.enum(['SHOP', 'AGENCY', 'BRAND']).describe('SHOP sells on Kaspi itself; AGENCY runs clients; BRAND sells through retail chains and resellers'),
   "name": zod.string(),
   "role": zod.enum(['OWNER', 'MEMBER', 'VIEWER']),
   "restricted": zod.boolean().describe('True when the person sees only the clients given to them')
@@ -1017,7 +1017,7 @@ export const GetInviteParams = zod.object({
 
 export const GetInviteResponse = zod.object({
   "name": zod.string(),
-  "kind": zod.enum(['SHOP', 'AGENCY']),
+  "kind": zod.enum(['SHOP', 'AGENCY', 'BRAND']).describe('SHOP sells on Kaspi itself; AGENCY runs clients; BRAND sells through retail chains and resellers'),
   "role": zod.enum(['OWNER', 'MEMBER', 'VIEWER']),
   "restricted": zod.boolean().describe('The link gives access to some clients only')
 })
@@ -1036,7 +1036,7 @@ export const AcceptInviteParams = zod.object({
 
 export const AcceptInviteResponse = zod.object({
   "id": zod.string(),
-  "kind": zod.enum(['SHOP', 'AGENCY']),
+  "kind": zod.enum(['SHOP', 'AGENCY', 'BRAND']).describe('SHOP sells on Kaspi itself; AGENCY runs clients; BRAND sells through retail chains and resellers'),
   "name": zod.string(),
   "role": zod.enum(['OWNER', 'MEMBER', 'VIEWER']),
   "restricted": zod.boolean().describe('True when the person sees only the clients given to them')

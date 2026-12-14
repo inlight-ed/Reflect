@@ -8,6 +8,7 @@
 import type { WorkspaceInputKind } from './workspaceInputKind';
 
 export interface WorkspaceInput {
+  /** SHOP sells on Kaspi itself; AGENCY runs clients; BRAND sells through retail chains and resellers */
   kind: WorkspaceInputKind;
   /**
      * @minLength 1

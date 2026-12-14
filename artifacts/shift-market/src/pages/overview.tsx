@@ -23,10 +23,12 @@ function greetingKey(now: Date) {
  * then the trend and stock forecast, and below them the market signal, past outcomes and the event log.
  * Every figure, action and date comes from the dashboard response as it is.
  */
-/** The brand demo opens a brand's overview (partners, seller prices, media); everything else, a store's. */
+/** The brand demo and a BRAND workspace open a brand's overview (partners, seller prices, media); everything else, a store's. */
 export default function OverviewPage() {
-  const { demo, demoKind } = useSession();
-  return demo && demoKind === 'brand' ? <BrandOverviewPage /> : <ShopOverview />;
+  const { demo, demoKind, workspace } = useSession();
+  const brand = demo ? demoKind === 'brand' : workspace?.kind === 'BRAND';
+  // A new key per workspace, so switching to another brand reads that brand's card.
+  return brand ? <BrandOverviewPage key={workspace?.id ?? 'demo'} /> : <ShopOverview />;
 }
 
 function ShopOverview() {

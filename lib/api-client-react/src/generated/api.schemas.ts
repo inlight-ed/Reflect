@@ -1200,12 +1200,16 @@ export interface LoginInput {
   password: string;
 }
 
+/**
+ * SHOP sells on Kaspi itself; AGENCY runs clients; BRAND sells through retail chains and resellers
+ */
 export type WorkspaceKind = typeof WorkspaceKind[keyof typeof WorkspaceKind];
 
 
 export const WorkspaceKind = {
   SHOP: 'SHOP',
   AGENCY: 'AGENCY',
+  BRAND: 'BRAND',
 } as const;
 
 export type WorkspaceRole = typeof WorkspaceRole[keyof typeof WorkspaceRole];
@@ -1219,6 +1223,7 @@ export const WorkspaceRole = {
 
 export interface Workspace {
   id: string;
+  /** SHOP sells on Kaspi itself; AGENCY runs clients; BRAND sells through retail chains and resellers */
   kind: WorkspaceKind;
   name: string;
   role: WorkspaceRole;
@@ -1226,15 +1231,20 @@ export interface Workspace {
   restricted: boolean;
 }
 
+/**
+ * SHOP sells on Kaspi itself; AGENCY runs clients; BRAND sells through retail chains and resellers
+ */
 export type WorkspaceInputKind = typeof WorkspaceInputKind[keyof typeof WorkspaceInputKind];
 
 
 export const WorkspaceInputKind = {
   SHOP: 'SHOP',
   AGENCY: 'AGENCY',
+  BRAND: 'BRAND',
 } as const;
 
 export interface WorkspaceInput {
+  /** SHOP sells on Kaspi itself; AGENCY runs clients; BRAND sells through retail chains and resellers */
   kind: WorkspaceInputKind;
   /**
      * @minLength 1
@@ -1334,12 +1344,16 @@ export interface WorkspaceInvite {
   expiresAt: string;
 }
 
+/**
+ * SHOP sells on Kaspi itself; AGENCY runs clients; BRAND sells through retail chains and resellers
+ */
 export type InvitePreviewKind = typeof InvitePreviewKind[keyof typeof InvitePreviewKind];
 
 
 export const InvitePreviewKind = {
   SHOP: 'SHOP',
   AGENCY: 'AGENCY',
+  BRAND: 'BRAND',
 } as const;
 
 export type InvitePreviewRole = typeof InvitePreviewRole[keyof typeof InvitePreviewRole];
@@ -1353,6 +1367,7 @@ export const InvitePreviewRole = {
 
 export interface InvitePreview {
   name: string;
+  /** SHOP sells on Kaspi itself; AGENCY runs clients; BRAND sells through retail chains and resellers */
   kind: InvitePreviewKind;
   role: InvitePreviewRole;
   /** The link gives access to some clients only */

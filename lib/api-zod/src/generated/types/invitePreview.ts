@@ -10,6 +10,7 @@ import type { InvitePreviewRole } from './invitePreviewRole';
 
 export interface InvitePreview {
   name: string;
+  /** SHOP sells on Kaspi itself; AGENCY runs clients; BRAND sells through retail chains and resellers */
   kind: InvitePreviewKind;
   role: InvitePreviewRole;
   /** The link gives access to some clients only */

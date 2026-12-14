@@ -68,3 +68,7 @@
 .rf-brand-more { margin: var(--rf-space-3) 0 0; font-size: var(--rf-text-md); }
 .rf-brand-more a { color: var(--rf-color-text-strong); text-underline-offset: 3px; }
 .rf-brand-campaign { font-size: var(--rf-text-lg); overflow-wrap: anywhere; }
+.rf-brand-card-form { display: flex; align-items: center; flex-wrap: wrap; gap: var(--rf-space-2); margin: 0 0 var(--rf-space-3); }
+.rf-brand-card-form label { color: var(--rf-color-text-secondary); font-size: var(--rf-text-md); }
+.rf-brand-card-form input { width: 160px; }
+.rf-brand-hint { margin: 0; color: var(--rf-color-text-secondary); }

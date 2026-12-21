@@ -7,6 +7,7 @@ import { buildRows, FIELDS, missingRequired, readFile, remap, type Dataset, type
 import { useSession } from '@/lib/session';
 import { downloadTemplate } from '@/lib/template';
 import { BlockError, EmptyState, PageFrame, PageHead, SectionTitle, useText } from '@/components/common';
+import { KpiGrid, KpiTile } from '@/components/kpi';
 import { InlineStatus, SkeletonMetric } from '@/components/ui';
 import { useShownError } from '@/lib/query-state';
 import { ProgressBar } from '@/components/motion';
@@ -121,11 +122,11 @@ export default function DataPage() {
       {statusError ? <BlockError error={statusError} onRetry={status.refetch} what={t('data.summary')} stale={Boolean(summary)} refreshing={status.isFetching} testId="data-summary-error" /> : null}
       {!summary ? !statusError && <div className="grid grid-3" aria-busy="true" data-testid="data-summary-loading"><SkeletonMetric /><SkeletonMetric /><SkeletonMetric /></div>
         : <>
-      <div className="grid grid-3">
-        <div className="card metric-card"><div className="eyebrow">{t('data.kind.ORDERS')}</div><div className="metric-value">{formatNumber(summary.orders, locale)}</div><div className="neutral small-note">{t('data.summary.orders')}</div></div>
-        <div className="card metric-card"><div className="eyebrow">{t('data.kind.PRODUCTS')}</div><div className="metric-value">{formatNumber(summary.products, locale)}</div><div className="neutral small-note">{t('data.summary.products')}</div></div>
-        <div className="card metric-card"><div className="eyebrow">{t('data.kind.ADS')}</div><div className="metric-value">{formatNumber(summary.ads, locale)}</div><div className="neutral small-note">{t('data.summary.ads')}</div></div>
-      </div>
+      <KpiGrid columns={3}>
+        <KpiTile label={t('data.kind.ORDERS')} value={formatNumber(summary.orders, locale)} note={t('data.summary.orders')} />
+        <KpiTile label={t('data.kind.PRODUCTS')} value={formatNumber(summary.products, locale)} note={t('data.summary.products')} />
+        <KpiTile label={t('data.kind.ADS')} value={formatNumber(summary.ads, locale)} note={t('data.summary.ads')} />
+      </KpiGrid>
       {summary.firstOrderAt && summary.lastOrderAt && <p className="section-note standalone">{text('data.summary.range', { from: summary.firstOrderAt.slice(0, 10), to: summary.lastOrderAt.slice(0, 10) })}</p>}
 
       <SectionTitle title={t('data.history')} />

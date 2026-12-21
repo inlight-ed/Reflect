@@ -1,10 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { getGetBrandCardsQueryKey, getGetBrandSignalsQueryKey, getGetCompetitorsQueryKey, useAddBrandCard, useGetBrandCards, useGetCompetitors, useGetDashboard, useGetExternalMedia, useRemoveBrandCard } from '@workspace/api-client-react';
+import { getGetBrandCardsQueryKey, getGetBrandSignalsQueryKey, getGetCompetitorsQueryKey, useAddBrandCard, useGetBrandCards, useGetCompetitors, useGetDashboard, useGetExternalMedia, useImportBrandPrices, useRemoveBrandCard } from '@workspace/api-client-react';
+import { parseMatrices } from '@/lib/import-parse';
+import { readPriceList } from '@/lib/price-list';
+import { InlineStatus } from '@/components/ui';
 import { HoldButton } from '@/components/motion';
 import { Link } from 'wouter';
 import { fill, formatCurrency, formatLongDate, useI18n } from '@/lib/i18n';
-import { summarizeSellerPrices, DEMO_BRAND_SKU } from '@/lib/seller-prices';
+import { summarizeSellerPrices } from '@/lib/seller-prices';
 import { useSession } from '@/lib/session';
 import { useNow } from '@/lib/use-now';
 import { BlockError, EmptyState, PageFrame, PageHead, SectionTitle, Timeline, demoSource } from '@/components/common';
@@ -25,13 +28,41 @@ export default function BrandOverviewPage() {
   const { demo, workspace } = useSession();
   const queryClient = useQueryClient();
   const writer = !demo && workspace?.role !== 'VIEWER';
-  const cardsQuery = useGetBrandCards({ query: { queryKey: getGetBrandCardsQueryKey(), enabled: !demo } });
-  const cards = demo ? [] : cardsQuery.data ?? [];
+  // The brand demo's one example card comes from the same API as a brand workspace's list.
+  const cardsQuery = useGetBrandCards({ query: { queryKey: getGetBrandCardsQueryKey() } });
+  const cards = cardsQuery.data ?? [];
   const [picked, setPicked] = useState<string | null>(null);
   const [cardInput, setCardInput] = useState('');
-  const kaspiSku = demo ? DEMO_BRAND_SKU : (cards.some((card) => card.kaspiSku === picked) ? picked! : cards[0]?.kaspiSku ?? '');
+  const [rrpInput, setRrpInput] = useState<string | null>(null);
+  const [importNote, setImportNote] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+  const kaspiSku = cards.some((card) => card.kaspiSku === picked) ? picked! : cards[0]?.kaspiSku ?? '';
+  const openCard = cards.find((card) => card.kaspiSku === kaspiSku);
   const refreshCards = () => Promise.all([queryClient.invalidateQueries({ queryKey: getGetBrandCardsQueryKey() }), queryClient.invalidateQueries({ queryKey: getGetBrandSignalsQueryKey() })]);
-  const add = useAddBrandCard({ mutation: { onSuccess: async (card) => { setPicked(card.kaspiSku); setCardInput(''); await refreshCards(); } } });
+  const add = useAddBrandCard({ mutation: { onSuccess: async (card) => { setPicked(card.kaspiSku); setCardInput(''); setRrpInput(null); await refreshCards(); } } });
+  const importPrices = useImportBrandPrices();
+  const rrpValue = (rrpInput ?? (openCard?.rrp ? String(openCard.rrp) : '')).replace(/\s/g, '').replace(',', '.');
+  const validRrp = /^\d+(\.\d+)?$/.test(rrpValue) && Number(rrpValue) > 0;
+  const saveRrp = (event: FormEvent) => {
+    event.preventDefault();
+    if (openCard && validRrp) add.mutate({ data: { kaspiSku: openCard.kaspiSku, rrp: Number(rrpValue) } });
+  };
+  const uploadPriceList = async (file: File | undefined) => {
+    if (!file) return;
+    setImportNote(null);
+    try {
+      const list = readPriceList(await parseMatrices(file));
+      if (!list || !list.rows.length) {
+        setImportNote({ tone: 'error', text: t('brand.priceList.notFound') });
+        return;
+      }
+      const result = await importPrices.mutateAsync({ data: { rows: list.rows.slice(0, 500) } });
+      await refreshCards();
+      setRrpInput(null);
+      setImportNote({ tone: 'success', text: fill(t('brand.priceList.done'), { updated: result.updated, added: result.added, skipped: result.skipped + list.skipped }) });
+    } catch {
+      setImportNote({ tone: 'error', text: t('brand.priceList.failed') });
+    }
+  };
   const remove = useRemoveBrandCard({ mutation: { onSuccess: async () => { setPicked(null); await refreshCards(); } } });
   const validInput = /^\d{5,12}$/.test(cardInput.trim());
   const chooseCard = (event: FormEvent) => {
@@ -43,7 +74,7 @@ export default function BrandOverviewPage() {
   const media = useGetExternalMedia();
   const dashboard = useGetDashboard();
   const sellers = Array.isArray(competitors.data?.sellers) ? competitors.data.sellers : [];
-  const prices = summarizeSellerPrices(sellers);
+  const prices = summarizeSellerPrices(sellers, openCard?.rrp);
   const impacts = Array.isArray(media.data?.impacts) ? media.data.impacts : [];
   const campaigns = Array.isArray(media.data?.campaigns) ? media.data.campaigns : [];
   // The campaign with the largest estimated extra GMV is the one worth a sentence on the overview.
@@ -61,7 +92,7 @@ export default function BrandOverviewPage() {
       </section>
 
       <section className="rf-overview-section" aria-labelledby="brand-prices" data-testid="brand-prices">
-        <SectionTitle title={<span id="brand-prices">{t('brand.prices')}</span>} note={t('prices.note')} />
+        <SectionTitle title={<span id="brand-prices">{t('brand.prices')}</span>} note={t(prices?.reference === 'RRP' ? 'prices.noteRrp' : 'prices.note')} />
         {cards.length > 0 && <div className="rf-brand-cards" role="group" aria-label={t('brand.cards')} data-testid="brand-cards">
           {cards.map((card) => <button type="button" key={card.kaspiSku} className={`rf-brand-chip ${card.kaspiSku === kaspiSku ? 'active' : ''}`} aria-pressed={card.kaspiSku === kaspiSku} onClick={() => setPicked(card.kaspiSku)} data-testid={`brand-card-${card.kaspiSku}`}>{card.name ?? card.kaspiSku}</button>)}
         </div>}
@@ -71,6 +102,18 @@ export default function BrandOverviewPage() {
           <button type="submit" className="btn secondary btn-small" disabled={!validInput || add.isPending} data-testid="button-brand-card">{t('brand.card.add')}</button>
           {kaspiSku && <HoldButton className="btn-small secondary danger" description={fill(t('brand.card.remove.confirm'), { sku: kaspiSku })} onConfirm={() => remove.mutate({ kaspiSku })} testId="button-brand-card-remove">{t('brand.card.remove')}</HoldButton>}
         </form>}
+        {writer && openCard && <form className="rf-brand-card-form" onSubmit={saveRrp}>
+          <label htmlFor="brand-rrp">{fill(t('brand.rrp.label'), { sku: openCard.name ?? openCard.kaspiSku })}</label>
+          <input id="brand-rrp" inputMode="decimal" value={rrpInput ?? (openCard.rrp ? String(openCard.rrp) : '')} onChange={(event) => setRrpInput(event.target.value)} placeholder="6990" data-testid="input-brand-rrp" />
+          <button type="submit" className="btn secondary btn-small" disabled={!validRrp || add.isPending || Number(rrpValue) === openCard.rrp} data-testid="button-brand-rrp">{t('brand.rrp.save')}</button>
+          {openCard.rrp && <button type="button" className="btn secondary btn-small" onClick={() => { setRrpInput(''); add.mutate({ data: { kaspiSku: openCard.kaspiSku, clearRrp: true } }); }} data-testid="button-brand-rrp-clear">{t('brand.rrp.clear')}</button>}
+        </form>}
+        {writer && <div className="rf-brand-card-form">
+          <label className="btn secondary btn-small" htmlFor="brand-price-list">{t('brand.priceList.upload')}</label>
+          <input id="brand-price-list" className="visually-hidden" type="file" accept=".xlsx,.xls,.csv" onChange={(event) => { void uploadPriceList(event.target.files?.[0]); event.target.value = ''; }} data-testid="input-brand-price-list" />
+          <span className="rf-brand-hint">{t('brand.priceList.hint')}</span>
+          <InlineStatus tone={importNote?.tone ?? 'success'} compact testId="brand-price-list-status">{importNote?.text ?? ''}</InlineStatus>
+        </div>}
         {!kaspiSku
           ? <div className="card"><p className="rf-brand-hint" data-testid="brand-card-empty">{t('brand.card.empty')}</p></div>
           : competitors.isError

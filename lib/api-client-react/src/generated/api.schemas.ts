@@ -9,6 +9,8 @@ export interface BrandCard {
   kaspiSku: string;
   /** The brand's own label for the card */
   name?: string;
+  /** The brand's recommended retail price, tenge */
+  rrp?: number;
   addedAt: string;
 }
 
@@ -17,10 +19,37 @@ export interface BrandCardInput {
   kaspiSku: string;
   /** @maxLength 120 */
   name?: string;
+  /**
+     * Leave out to keep the current RRP; send with clearRrp to remove it
+     * @maximum 100000000
+     * @exclusiveMinimum 0
+     */
+  rrp?: number;
+  clearRrp?: boolean;
+}
+
+export type BrandPriceListRowsItem = {
+  /** @pattern ^[0-9]{5,12}$ */
+  kaspiSku: string;
+  /**
+     * @maximum 100000000
+     * @exclusiveMinimum 0
+     */
+  rrp: number;
+  /** @maxLength 120 */
+  name?: string;
+};
+
+export interface BrandPriceList {
+  /**
+     * @minItems 1
+     * @maxItems 500
+     */
+  rows: BrandPriceListRowsItem[];
 }
 
 /**
- * UNDERCUT: at least one seller 5% or more under the median; NO_SELLERS: nobody sells the card now; UNAVAILABLE: RedStat did not answer
+ * UNDERCUT: at least one seller 5% or more under the RRP, or under the median when no RRP is set; NO_SELLERS: nobody sells the card now; UNAVAILABLE: RedStat did not answer
  */
 export type BrandSignalStatus = typeof BrandSignalStatus[keyof typeof BrandSignalStatus];
 
@@ -32,11 +61,25 @@ export const BrandSignalStatus = {
   UNAVAILABLE: 'UNAVAILABLE',
 } as const;
 
+/**
+ * What the sellers were compared with
+ */
+export type BrandSignalReference = typeof BrandSignalReference[keyof typeof BrandSignalReference];
+
+
+export const BrandSignalReference = {
+  RRP: 'RRP',
+  MEDIAN: 'MEDIAN',
+} as const;
+
 export interface BrandSignal {
   kaspiSku: string;
   name?: string;
-  /** UNDERCUT: at least one seller 5% or more under the median; NO_SELLERS: nobody sells the card now; UNAVAILABLE: RedStat did not answer */
+  /** UNDERCUT: at least one seller 5% or more under the RRP, or under the median when no RRP is set; NO_SELLERS: nobody sells the card now; UNAVAILABLE: RedStat did not answer */
   status: BrandSignalStatus;
+  /** What the sellers were compared with */
+  reference?: BrandSignalReference;
+  rrp?: number;
   /** Sellers with a price */
   sellers?: number;
   undercutting?: number;
@@ -1979,6 +2022,15 @@ export const AddBrandCard400Error = {
 
 export type AddBrandCard400 = {
   error: AddBrandCard400Error;
+};
+
+export type ImportBrandPrices200 = {
+  /** Cards already watched that got the RRP */
+  updated: number;
+  /** New cards added with the RRP */
+  added: number;
+  /** Rows over the card limit */
+  skipped: number;
 };
 
 export type AskAssistant400Error = typeof AskAssistant400Error[keyof typeof AskAssistant400Error];

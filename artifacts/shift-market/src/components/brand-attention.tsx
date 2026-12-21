@@ -11,13 +11,14 @@ const ORDER: Record<BrandSignal['status'], number> = { UNDERCUT: 0, NO_SELLERS: 
 function Row({ signal }: { signal: BrandSignal }) {
   const { locale, t } = useI18n();
   const serious = signal.status === 'UNDERCUT' || signal.status === 'NO_SELLERS';
-  const params = { count: formatNumber(signal.undercutting ?? 0, locale), sellers: formatNumber(signal.sellers ?? 0, locale), pct: UNDERCUT_PCT, median: formatCurrency(signal.median ?? 0, locale), min: formatCurrency(signal.min ?? 0, locale) };
+  const params = { count: formatNumber(signal.undercutting ?? 0, locale), sellers: formatNumber(signal.sellers ?? 0, locale), pct: UNDERCUT_PCT, median: formatCurrency(signal.median ?? 0, locale), min: formatCurrency(signal.min ?? 0, locale), rrp: formatCurrency(signal.rrp ?? 0, locale) };
+  const rrp = signal.reference === 'RRP';
   return (
     <li className={`attention-item ${serious ? 'high' : ''}`} data-testid={`brand-signal-${signal.kaspiSku}`}>
       <span className="attention-mark" aria-hidden />
       <div className="attention-copy">
-        <strong>{fill(t(`brandSignal.${signal.status}`), params)}</strong>
-        <span>{signal.name ? `${signal.name} · ` : ''}{t('brand.prices.card')} {signal.kaspiSku}{signal.status === 'UNDERCUT' ? ` · ${fill(t('brandSignal.UNDERCUT.detail'), params)}` : ''}</span>
+        <strong>{fill(t(signal.status === 'UNDERCUT' && rrp ? 'brandSignal.UNDERCUT.rrp' : `brandSignal.${signal.status}`), params)}</strong>
+        <span>{signal.name ? `${signal.name} · ` : ''}{t('brand.prices.card')} {signal.kaspiSku}{signal.status === 'UNDERCUT' ? ` · ${fill(t(rrp ? 'brandSignal.UNDERCUT.rrpDetail' : 'brandSignal.UNDERCUT.detail'), params)}` : ''}</span>
       </div>
       <Link href={`/competitors?sku=${encodeURIComponent(signal.kaspiSku)}`} className="attention-go" aria-label={t('attention.open')}><ArrowRight size={16} aria-hidden /></Link>
     </li>

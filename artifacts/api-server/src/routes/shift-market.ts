@@ -4,6 +4,7 @@ import {
   AskAssistantBody,
   GetBrandCardsResponse,
   GetBrandSignalsResponse,
+  ImportBrandPricesBody,
   RemoveBrandCardParams,
   GetCardAnalysisQueryParams,
   GetCompetitorsQueryParams,
@@ -31,7 +32,7 @@ import { askAssistant } from "../lib/assistant";
 import { createUserCampaign, parseCompare, parsePeriod, userAdvertising, userAttention, userDashboard, userExternalMedia, userProducts } from "../lib/workspace";
 import { rateLimit } from "../middlewares/rate-limit";
 import { getDemoCompetitors } from "../lib/demo-competitors";
-import { BrandCardError, addBrandCard, brandSignals, demoBrandSignals, listBrandCards, removeBrandCard } from "../lib/brand";
+import { BrandCardError, addBrandCard, brandSignals, demoBrandCards, demoBrandSignals, importBrandPrices, listBrandCards, removeBrandCard } from "../lib/brand";
 
 const router: IRouter = Router();
 
@@ -127,7 +128,8 @@ function brandWriter(req: Request, res: Response) {
 }
 
 router.get("/shift-market/brand-cards", async (req, res) => {
-  res.json(GetBrandCardsResponse.parse(req.workspace?.kind === "BRAND" ? await listBrandCards(req.workspace.id) : []));
+  // The brand demo shows its one example card; a store or an agency has none.
+  res.json(GetBrandCardsResponse.parse(!req.workspace ? demoBrandCards() : req.workspace.kind === "BRAND" ? await listBrandCards(req.workspace.id) : []));
 });
 
 router.post("/shift-market/brand-cards", writeLimit, async (req, res): Promise<void> => {
@@ -138,7 +140,26 @@ router.post("/shift-market/brand-cards", writeLimit, async (req, res): Promise<v
     return;
   }
   try {
-    res.json(await addBrandCard(req.workspace!.id, parsed.data.kaspiSku, parsed.data.name));
+    const { kaspiSku, name, rrp, clearRrp } = parsed.data;
+    res.json(await addBrandCard(req.workspace!.id, kaspiSku, { ...(name !== undefined ? { name } : {}), ...(clearRrp ? { rrp: null } : rrp !== undefined ? { rrp } : {}) }));
+  } catch (error) {
+    if (error instanceof BrandCardError) {
+      res.status(400).json({ error: error.code });
+      return;
+    }
+    throw error;
+  }
+});
+
+router.post("/shift-market/brand-cards/import", writeLimit, async (req, res): Promise<void> => {
+  if (!brandWriter(req, res)) return;
+  const parsed = ImportBrandPricesBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "INVALID_PRICE_LIST" });
+    return;
+  }
+  try {
+    res.json(await importBrandPrices(req.workspace!.id, parsed.data.rows));
   } catch (error) {
     if (error instanceof BrandCardError) {
       res.status(400).json({ error: error.code });

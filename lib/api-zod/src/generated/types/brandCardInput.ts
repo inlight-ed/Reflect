@@ -11,4 +11,11 @@ export interface BrandCardInput {
   kaspiSku: string;
   /** @maxLength 120 */
   name?: string;
+  /**
+     * Leave out to keep the current RRP; send with clearRrp to remove it
+     * @maximum 100000000
+     * @exclusiveMinimum 0
+     */
+  rrp?: number;
+  clearRrp?: boolean;
 }

@@ -166,7 +166,7 @@ function PlanView({ planId }: { planId: string }) {
   return (
     <PageFrame>
       <Link href="/media-plans" className="media-back"><ArrowLeft size={14} aria-hidden />{t('media.back')}</Link>
-      <PageHead eyebrow={plan.client} title={plan.title} subtitle={plan.fileName ?? ''} />
+      <PageHead context={plan.client} title={plan.title} subtitle={plan.fileName ?? ''} />
       {plan.variants.length > 1 && (
         <div className="segmented media-variants" role="tablist">
           {plan.variants.map((v) => <button type="button" role="tab" aria-selected={v.variant === current} className={v.variant === current ? 'active' : ''} key={v.variant} onClick={() => setVariant(v.variant)}>{v.variant}</button>)}

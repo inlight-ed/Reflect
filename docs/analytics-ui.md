@@ -33,9 +33,9 @@ Four Recharts charts in three files (`components/seller.tsx`, `sales-dashboard.t
 | AN-05 | Format | `formatCompactCurrency` formats Kazakh with Russian compact words ("1,2 тыс. ₸"), unlike `formatCurrency`, which has a Kazakh branch; Kazakh needs "мың" for thousands. | `lib/i18n.ts:138` | P2 · ✅ AN-1 (#49) |
 | AN-06 | Missing | A value that is not there is a bare `'—'` in 33 places across 10 files; `MissingValue` (reason for screen readers and tooltip) is used in 2 components. | 10 files | P2 · ✅ AN-5 |
 | AN-07 | KPI | Three KPI patterns: `MetricCards`, hand-built `.metric-card` (Products, Data), `.sales-summary-strip`, plus ad-hoc totals in External media and Media plans. Estimated / missing / partial states exist only in `MetricCards`. | | P2 · ✅ AN-3 |
-| AN-08 | Chart | Chart colours are hex copies of tokens (`chart-theme.ts`), and the distributor series palette is a hex list picked **by position**, so a distributor changes colour when the list order changes (C01-13). | `chart-theme.ts:7`, `sales-dashboard.tsx:28` | P2 |
-| AN-09 | Chart | Charts have no text alternative: no accessible name or summary; a screen reader gets nothing. | all four charts | P2 |
-| AN-10 | Chart | Each chart builds its own card, head, legend and empty handling; a chart with one point or no points is handled differently in each. | 3 files | P3 |
+| AN-08 | Chart | Chart colours are hex copies of tokens (`chart-theme.ts`), and the distributor series palette is a hex list picked **by position**, so a distributor changes colour when the list order changes (C01-13). | `chart-theme.ts:7`, `sales-dashboard.tsx:28` | P2 · ✅ AN-4 |
+| AN-09 | Chart | Charts have no text alternative: no accessible name or summary; a screen reader gets nothing. | all four charts | P2 · ✅ AN-4 |
+| AN-10 | Chart | Each chart builds its own card, head, legend and empty handling; a chart with one point or no points is handled differently in each. | 3 files | P3 · ✅ AN-4 |
 | AN-11 | Table | Numbers are left-aligned (`.data-table th, td` have no numeric alignment), so digits do not line up; cell text colour is a literal (`#bfc6ce`). | `index.css:153-157` | P2 · ✅ AN-5 |
 | AN-12 | Table | Column pinning and the scroll cue exist (C01 PR1) but are not written down as a rule for new tables. | `index.css:665,817` | P3 · ✅ AN-5 (`ui-components.md`) |
 | AN-13 | Trust | Period, source and update time are shown by `PageHead`, `DataSourceBadge` and `DataFreshness`; blocks inside a page do not say when their period or source differs from the page's (e.g. market months vs the seller's period). | | P3 |
@@ -108,6 +108,13 @@ One module for display formatting, `lib/format.ts` (money, counts and dates stay
 
 - A row or a mark that opens details is a button (`.row-link`) or a link, never a clickable `tr` (I-6). The picked item lives in the URL (`?sku=`, I-5) so back and reload keep it; the page period is kept on the way.
 
+### Charts as built (AN-4)
+
+- Colours: `--rf-chart-*` tokens in `styles/tokens.css`; `lib/chart-theme.ts` reads them once (fallbacks are the same values).
+- A series keeps its colour by key: `seriesColors(keys)` hashes each name into the categorical palette and places keys in sorted order, so reordering a report does not repaint a partner.
+- `components/chart-card.tsx`: title, legend, "data as of"; no points shows the reason, one point shows the value as a tile. The body is `role="img"` with the chart's title as its name and a one-line summary (`lib/chart-summary.ts`: span, last value and its change, lowest and highest with when). "Показать таблицей" shows the same points as a table.
+- Moved: revenue (Overview), brand orders (sales report, the table lists every distributor), market dynamics. Distributor small multiples are named by their own summary; the brand chart's table holds their points.
+
 ## 3. Plan
 
 One PR each, in this order. Each PR: screenshots before / after for the screens it touches, the checks from CI green, translations in ru / kk / en.
@@ -117,7 +124,7 @@ One PR each, in this order. Each PR: screenshots before / after for the screens 
 | AN-1 ✅ #49 | `lib/format.ts`: `formatShare`, `formatChange`, `formatPoints`, `formatMultiplier`; Kazakh compact money; replace the hand-built percents and signs; unit tests for every format in three locales | AN-04, AN-05 | — |
 | AN-2 ✅ | `Delta` + one tone rule; fix the six "≥ 0 → positive" places, the "+0%" sales summary and the missing Content change; e2e: zero is neutral, no base is "—" | AN-01, AN-02, AN-03 | AN-1 |
 | AN-3 ✅ | `KpiTile` / `KpiGrid`; `MetricCards`, Products, Data, the sales strip and the totals move to it; partial state | AN-07 | AN-2 |
-| AN-4 | Chart tokens and palette, `chart-theme.ts` on tokens, stable colours by key, `ChartCard` with states and text alternative; the four charts move to it | AN-08, AN-09, AN-10, C01-13 | AN-1 |
+| AN-4 ✅ | Chart tokens and palette, `chart-theme.ts` on tokens, stable colours by key, `ChartCard` with states and text alternative; the four charts move to it | AN-08, AN-09, AN-10, C01-13 | AN-1 |
 | AN-5 ✅ | Tables: `.num` alignment, cell colours on tokens, `MissingValue` instead of bare "—" in tables and KPI; table rule written into `ui-components.md` | AN-06, AN-11, AN-12 | AN-1 |
 | AN-6 | Block-level period / source where it differs from the page; update this document to "done" | AN-13 | AN-3, AN-4 |
 

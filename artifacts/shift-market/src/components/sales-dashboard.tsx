@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { FileSpreadsheet, ShieldCheck, Trash2, UploadCloud } from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { formatMonthYear, formatNumber, useI18n } from '@/lib/i18n';
-import { axisTick, chartColors, formatMonthShort, gridProps, lastChange, tooltipProps } from '@/lib/chart-theme';
+import { fill, formatMonthYear, formatNumber, useI18n } from '@/lib/i18n';
+import { axisTick, chartColors, formatMonthShort, gridProps, lastChange, seriesColors, tooltipProps } from '@/lib/chart-theme';
+import { chartSummaryParts } from '@/lib/chart-summary';
+import { formatChange } from '@/lib/format';
+import { ChartCard } from '@/components/chart-card';
 import {
   demoSalesReport,
   isImportedSalesReport,
@@ -27,8 +30,6 @@ function niceCeiling(value: number) {
   return Math.ceil(value / step) * step;
 }
 
-// Categorical: one hue per distributor, from DESIGN.md's event set, so no partner reads as a warning or a success.
-const seriesColors = ['#6cc4ff', '#f0a6ca', '#a8e06c', '#f3d48c', '#c4b5fd', '#fb9a5a', '#7fd6c4', '#a7adb8'];
 
 function loadSavedReport(): ImportedSalesReport | null {
   try {
@@ -55,6 +56,8 @@ export function SalesDashboard() {
   const growth = percentChange(latest?.total, previous?.total);
   const seriesLabel = (series: SalesSeries) => series.label === TOTAL_SERIES ? t('Всего') : series.label === OTHER_SERIES ? t('Прочие') : series.label;
   const hasBreakdown = !(activeReport.series.length === 1 && activeReport.series[0].label === TOTAL_SERIES);
+  // A partner keeps its colour across reports and orderings (by name, not by position in the file).
+  const colors = seriesColors(activeReport.series.map((series) => series.label));
   const seriesMax = niceCeiling(Math.max(0, ...activeReport.points.flatMap((point) => activeReport.series.map((series) => Number(point[series.key] ?? 0)))));
 
   useEffect(() => {
@@ -106,23 +109,39 @@ export function SalesDashboard() {
         <KpiTile size="sm" label={t('Динамика к прошлому периоду')} value={<Delta pct={growth} testId="sales-summary-change" />} />
         <KpiTile size="sm" label={t('Периодов в отчёте')} value={formatNumber(activeReport.points.length, locale)} />
       </KpiGrid>
-      <div className="brand-orders-chart">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={activeReport.points} margin={{ top: 12, right: 20, left: 0, bottom: 0 }}>
-            <defs><linearGradient id="brand-orders-gradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={chartColors.accent} stopOpacity={0.14} /><stop offset="100%" stopColor={chartColors.accent} stopOpacity={0.02} /></linearGradient></defs>
-            <CartesianGrid {...gridProps} />
-            <XAxis dataKey="period" tick={axisTick} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={16} tickFormatter={(period) => formatMonthShort(String(period), locale)} />
-            <YAxis tick={axisTick} axisLine={false} tickLine={false} width={52} tickFormatter={(value) => formatNumber(Number(value), locale)} />
-            <Tooltip {...tooltipProps} labelFormatter={(period) => formatMonthYear(String(period), locale)} formatter={(value) => [formatNumber(Number(value), locale), t('Заказы')]} />
-            <Area type="monotone" dataKey="total" name={t('Заказы бренда')} stroke={chartColors.accent} strokeWidth={2.5} fill="url(#brand-orders-gradient)" dot={{ r: 3, fill: chartColors.accent, strokeWidth: 0 }} activeDot={{ r: 5, fill: chartColors.accent, stroke: chartColors.surface, strokeWidth: 2 }} />
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
+      <ChartCard
+        bare
+        className="brand-orders-chart-card"
+        testId="brand-orders-chart"
+        title={t('Динамика заказов бренда')}
+        summary={chartSummaryParts(activeReport.points.map((point) => ({ label: formatMonthYear(point.period, locale), value: point.total })), { value: (value) => formatNumber(value, locale), change: (pct) => formatChange(pct, locale) })}
+        rows={activeReport.points}
+        rowKey={(point) => point.period}
+        columns={[
+          { key: 'period', label: t('Период'), render: (point) => formatMonthYear(point.period, locale) },
+          { key: 'total', label: t('Всего'), numeric: true, render: (point) => formatNumber(point.total, locale) },
+          ...(hasBreakdown ? activeReport.series.map((series) => ({ key: series.key, label: seriesLabel(series), numeric: true, render: (point: SalesPoint) => (point[series.key] == null ? '' : formatNumber(Number(point[series.key]), locale)) })) : []),
+        ]}
+        single={<KpiTile size="sm" label={formatMonthYear(activeReport.points[0]?.period ?? '', locale)} value={activeReport.points[0] ? formatNumber(activeReport.points[0].total, locale) : null} />}
+      >
+        <div className="brand-orders-chart">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={activeReport.points} margin={{ top: 12, right: 20, left: 0, bottom: 0 }}>
+              <defs><linearGradient id="brand-orders-gradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={chartColors.accent} stopOpacity={0.14} /><stop offset="100%" stopColor={chartColors.accent} stopOpacity={0.02} /></linearGradient></defs>
+              <CartesianGrid {...gridProps} />
+              <XAxis dataKey="period" tick={axisTick} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={16} tickFormatter={(period) => formatMonthShort(String(period), locale)} />
+              <YAxis tick={axisTick} axisLine={false} tickLine={false} width={52} tickFormatter={(value) => formatNumber(Number(value), locale)} />
+              <Tooltip {...tooltipProps} labelFormatter={(period) => formatMonthYear(String(period), locale)} formatter={(value) => [formatNumber(Number(value), locale), t('Заказы')]} />
+              <Area type="monotone" dataKey="total" name={t('Заказы бренда')} stroke={chartColors.accent} strokeWidth={2.5} fill="url(#brand-orders-gradient)" dot={{ r: 3, fill: chartColors.accent, strokeWidth: 0 }} activeDot={{ r: 5, fill: chartColors.accent, stroke: chartColors.surface, strokeWidth: 2 }} />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      </ChartCard>
     </section>
     {hasBreakdown ? <>
       <SectionTitle title={t('Динамика по дистрибьюторам')} note={t('заказы по каждому партнёру')} />
       <div className="distributor-chart-grid">
-        {activeReport.series.map((series, index) => <SeriesChart key={series.key} series={series} label={seriesLabel(series)} data={activeReport.points} color={seriesColors[index % seriesColors.length]} max={seriesMax} />)}
+        {activeReport.series.map((series) => <SeriesChart key={series.key} series={series} label={seriesLabel(series)} data={activeReport.points} color={colors[series.label]} max={seriesMax} />)}
       </div>
     </> : <p className="section-note standalone" data-testid="status-no-breakdown">{t('В отчёте нет разбивки по дистрибьюторам — показан только общий итог.')}</p>}
   </>;
@@ -137,11 +156,15 @@ function SeriesChart({ series, label, data, color, max }: { series: SalesSeries;
   const values = data.map((point) => Number(point[series.key] ?? 0));
   const latest = values.at(-1) ?? 0;
   const change = lastChange(values);
+  const summary = chartSummaryParts(data.map((point) => ({ label: formatMonthYear(point.period, locale), value: point[series.key] == null ? null : Number(point[series.key]) })), { value: (value) => formatNumber(value, locale), change: (pct) => formatChange(pct, locale) });
+  const sentence = summary ? fill(t('chart.summary'), { title: label, from: summary.from, to: summary.to, last: summary.last, change: summary.change ? fill(t('chart.summary.change'), { change: summary.change }) : '', min: summary.min, minAt: summary.minAt, max: summary.max, maxAt: summary.maxAt }) : label;
   return <section className="distributor-chart" data-testid={`chart-distributor-${label.toLowerCase().replace(/\s/g, '-')}`}>
     <div className="distributor-chart-head">
       <div><span className="chart-color" style={{ background: color }} /><strong>{label}</strong></div>
       <span><b>{formatNumber(latest, locale)}</b> {t('заказов')}{change !== null && <em><Delta pct={change} /></em>}</span>
     </div>
+    {/* A small multiple: its picture is named by its one-line summary; the brand chart's table holds every point. */}
+    <div role="img" aria-label={sentence}>
     <ResponsiveContainer width="100%" height={168}>
       <LineChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
         <CartesianGrid {...gridProps} />
@@ -151,5 +174,6 @@ function SeriesChart({ series, label, data, color, max }: { series: SalesSeries;
         <Line type="monotone" dataKey={series.key} name={label} stroke={color} strokeWidth={2.2} dot={false} activeDot={{ r: 4, fill: color, stroke: chartColors.surface, strokeWidth: 2 }} />
       </LineChart>
     </ResponsiveContainer>
+    </div>
   </section>;
 }

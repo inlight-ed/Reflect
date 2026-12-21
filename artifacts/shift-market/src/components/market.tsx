@@ -6,6 +6,9 @@ import { fill, formatCompactCurrency, formatCurrency, formatMonthYear, formatNum
 import { MissingValue, Reveal, SectionTitle } from '@/components/common';
 import { formatChange, formatPercentValue } from '@/lib/format';
 import { changeTone } from '@/components/delta';
+import { ChartCard } from '@/components/chart-card';
+import { KpiTile } from '@/components/kpi';
+import { chartSummaryParts } from '@/lib/chart-summary';
 
 
 /**
@@ -108,33 +111,41 @@ function MarketChart({ points, peakMonth, forecastPublished }: { points: MarketP
   return (
     <>
       <SectionTitle title={t('market.dynamics.title')} note={notes} />
-      <section className="card card-pad market-chart" data-testid="market-dynamics">
-        <div className="chart-head">
-          <span className="card-title">{t('market.dynamics.revenue')}</span>
-          <span className="chart-legend"><i className="swatch current" />{t('market.dynamics.comparable')}<i className="swatch faded" />{t('market.dynamics.notComparable')}</span>
-        </div>
-        <div className="chart-body">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={points} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
-              <CartesianGrid {...gridProps} />
-              <XAxis dataKey="month" tick={axisTick} axisLine={false} tickLine={false} interval="preserveStartEnd" tickFormatter={(value) => formatMonthShort(String(value), locale)} />
-              <YAxis tick={axisTick} axisLine={false} tickLine={false} width={64} tickFormatter={(value) => formatCompactCurrency(Number(value), locale)} />
-              <Tooltip
-                {...tooltipProps}
-                cursor={{ fill: 'rgba(255,255,255,0.04)' }}
-                labelFormatter={(value) => formatMonthYear(String(value), locale)}
-                formatter={(value, _name, item) => {
-                  const point = item?.payload as MarketPoint | undefined;
-                  return [formatCurrency(Number(value), locale), point?.comparable ? t('market.dynamics.revenue') : `${t('market.dynamics.revenue')} — ${point?.note ?? t('market.dynamics.notComparable')}`];
-                }}
-              />
-              <Bar dataKey="revenue" radius={[3, 3, 0, 0]} isAnimationActive={false}>
-                {points.map((point) => <Cell key={point.month} fill={chartColors.accent} fillOpacity={point.comparable ? 0.9 : 0.35} />)}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </section>
+      <ChartCard
+        className="market-chart"
+        testId="market-dynamics"
+        title={t('market.dynamics.revenue')}
+        legend={<><i className="swatch current" />{t('market.dynamics.comparable')}<i className="swatch faded" />{t('market.dynamics.notComparable')}</>}
+        summary={chartSummaryParts(points.map((point) => ({ label: formatMonthYear(point.month, locale), value: point.revenue })), { value: (value) => formatCurrency(value, locale), change: (pct) => formatChange(pct, locale) })}
+        rows={points}
+        rowKey={(point) => point.month}
+        columns={[
+          { key: 'month', label: t('market.dynamics.month'), render: (point) => formatMonthYear(point.month, locale) },
+          { key: 'revenue', label: t('market.dynamics.revenue'), numeric: true, render: (point) => formatCurrency(point.revenue, locale) },
+          { key: 'comparable', label: t('market.dynamics.comparableColumn'), render: (point) => (point.comparable ? t('market.dynamics.yes') : point.note ?? t('market.dynamics.notComparable')) },
+        ]}
+        single={<KpiTile size="sm" label={`${t('market.dynamics.revenue')} · ${formatMonthYear(points[0]?.month ?? '', locale)}`} value={points[0] ? formatCurrency(points[0].revenue, locale) : null} />}
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={points} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
+            <CartesianGrid {...gridProps} />
+            <XAxis dataKey="month" tick={axisTick} axisLine={false} tickLine={false} interval="preserveStartEnd" tickFormatter={(value) => formatMonthShort(String(value), locale)} />
+            <YAxis tick={axisTick} axisLine={false} tickLine={false} width={64} tickFormatter={(value) => formatCompactCurrency(Number(value), locale)} />
+            <Tooltip
+              {...tooltipProps}
+              cursor={{ fill: 'rgb(255 255 255 / 0.04)' }}
+              labelFormatter={(value) => formatMonthYear(String(value), locale)}
+              formatter={(value, _name, item) => {
+                const point = item?.payload as MarketPoint | undefined;
+                return [formatCurrency(Number(value), locale), point?.comparable ? t('market.dynamics.revenue') : `${t('market.dynamics.revenue')} — ${point?.note ?? t('market.dynamics.notComparable')}`];
+              }}
+            />
+            <Bar dataKey="revenue" radius={[3, 3, 0, 0]} isAnimationActive={false}>
+              {points.map((point) => <Cell key={point.month} fill={chartColors.accent} fillOpacity={point.comparable ? 0.9 : 0.35} />)}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </ChartCard>
     </>
   );
 }

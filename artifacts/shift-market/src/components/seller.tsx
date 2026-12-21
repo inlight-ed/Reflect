@@ -3,7 +3,7 @@ import { CheckCircle2, CircleDashed, Database, FileSpreadsheet, KeyRound, Loader
 import { Link } from 'wouter';
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useGetIntegrations, useListFeedback, useSaveConnection, useSyncConnection, type Assumptions, type ForecastItem, type SeriesPoint } from '@workspace/api-client-react';
-import { fill, formatCompactCurrency, formatCurrency, formatDate, formatNumber, useI18n } from '@/lib/i18n';
+import { formatCompactCurrency, formatCurrency, formatDate, formatNumber, useI18n } from '@/lib/i18n';
 import { usePeriod, type CompareValue, type PeriodValue } from '@/lib/period';
 import { useSession } from '@/lib/session';
 import { axisTick, chartColors, gridProps, tooltipProps } from '@/lib/chart-theme';
@@ -13,6 +13,10 @@ import { InlineStatus, Select } from '@/components/ui';
 import { BlockError, MissingValue } from '@/components/states';
 import { useShownError } from '@/lib/query-state';
 import { Delta } from '@/components/delta';
+import { ChartCard } from '@/components/chart-card';
+import { KpiTile } from '@/components/kpi';
+import { chartSummaryParts } from '@/lib/chart-summary';
+import { formatChange } from '@/lib/format';
 
 export function PeriodBar() {
   const { t } = useI18n();
@@ -33,26 +37,37 @@ export function PeriodBar() {
 export function RevenueChart({ series, dataAsOf }: { series: SeriesPoint[]; dataAsOf?: string }) {
   const { locale, t } = useI18n();
   const { period } = usePeriod();
+  const title = t(period === '90' ? 'chart.revenue.week' : 'chart.revenue');
+  const summary = chartSummaryParts(series.map((point) => ({ label: formatDate(point.period, locale), value: point.total })), { value: (value) => formatCurrency(value, locale), change: (pct) => formatChange(pct, locale) });
   return (
-    <section className="card card-pad revenue-chart" data-testid="revenue-chart">
-      <div className="chart-head">
-        <span className="card-title">{t(period === '90' ? 'chart.revenue.week' : 'chart.revenue')}{dataAsOf && <span className="chart-asof" data-testid="chart-data-as-of">{fill(t('chart.dataAsOf'), { date: formatDate(dataAsOf, locale) })}</span>}</span>
-        <span className="chart-legend"><i className="swatch current" />{t('chart.current')}<i className="swatch previous" />{t('chart.previous')}</span>
-      </div>
-      <div className="chart-body">
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={series} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
-            <defs><linearGradient id="revenue-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={chartColors.accent} stopOpacity={0.28} /><stop offset="100%" stopColor={chartColors.accent} stopOpacity={0.02} /></linearGradient></defs>
-            <CartesianGrid {...gridProps} />
-            <XAxis dataKey="period" tick={axisTick} axisLine={false} tickLine={false} interval="preserveStartEnd" tickFormatter={(value) => formatDate(String(value), locale)} minTickGap={18} />
-            <YAxis tick={axisTick} axisLine={false} tickLine={false} width={64} tickFormatter={(value) => formatCompactCurrency(Number(value), locale)} />
-            <Tooltip {...tooltipProps} labelFormatter={(value) => formatDate(String(value), locale)} formatter={(value, name) => [formatCurrency(Number(value), locale), name === 'total' ? t('chart.current') : t('chart.previous')]} />
-            <Line type="monotone" dataKey="previous" stroke={chartColors.previous} strokeWidth={1.6} strokeDasharray="4 4" dot={false} isAnimationActive={false} />
-            <Area type="monotone" dataKey="total" stroke={chartColors.accent} strokeWidth={2.4} fill="url(#revenue-fill)" animationDuration={500} activeDot={{ r: 5, fill: chartColors.accent, stroke: chartColors.surface, strokeWidth: 2 }} />
-          </ComposedChart>
-        </ResponsiveContainer>
-      </div>
-    </section>
+    <ChartCard
+      className="revenue-chart"
+      testId="revenue-chart"
+      title={title}
+      dataAsOf={dataAsOf}
+      legend={<><i className="swatch current" />{t('chart.current')}<i className="swatch previous" />{t('chart.previous')}</>}
+      summary={summary}
+      rows={series}
+      rowKey={(point) => point.period}
+      columns={[
+        { key: 'period', label: t('Дата'), render: (point) => formatDate(point.period, locale) },
+        { key: 'total', label: t('chart.current'), numeric: true, render: (point) => formatCurrency(point.total, locale) },
+        { key: 'previous', label: t('chart.previous'), numeric: true, render: (point) => formatCurrency(point.previous, locale) },
+      ]}
+      single={<KpiTile size="sm" label={`${title} · ${formatDate(series[0]?.period ?? '', locale)}`} value={series[0] ? formatCurrency(series[0].total, locale) : null} />}
+    >
+      <ResponsiveContainer width="100%" height="100%">
+        <ComposedChart data={series} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
+          <defs><linearGradient id="revenue-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={chartColors.accent} stopOpacity={0.28} /><stop offset="100%" stopColor={chartColors.accent} stopOpacity={0.02} /></linearGradient></defs>
+          <CartesianGrid {...gridProps} />
+          <XAxis dataKey="period" tick={axisTick} axisLine={false} tickLine={false} interval="preserveStartEnd" tickFormatter={(value) => formatDate(String(value), locale)} minTickGap={18} />
+          <YAxis tick={axisTick} axisLine={false} tickLine={false} width={64} tickFormatter={(value) => formatCompactCurrency(Number(value), locale)} />
+          <Tooltip {...tooltipProps} labelFormatter={(value) => formatDate(String(value), locale)} formatter={(value, name) => [formatCurrency(Number(value), locale), name === 'total' ? t('chart.current') : t('chart.previous')]} />
+          <Line type="monotone" dataKey="previous" stroke={chartColors.previous} strokeWidth={1.6} strokeDasharray="4 4" dot={false} isAnimationActive={false} />
+          <Area type="monotone" dataKey="total" stroke={chartColors.accent} strokeWidth={2.4} fill="url(#revenue-fill)" animationDuration={500} activeDot={{ r: 5, fill: chartColors.accent, stroke: chartColors.surface, strokeWidth: 2 }} />
+        </ComposedChart>
+      </ResponsiveContainer>
+    </ChartCard>
   );
 }
 

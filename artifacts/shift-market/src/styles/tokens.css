@@ -55,6 +55,23 @@
   --rf-color-danger-border: #5a2a2a;
   --rf-color-info: #6cc4ff;
   --rf-color-decline: #fb9a5a;         /* falling number, risk */
+
+  /* Charts (docs/analytics-ui.md, 2.4). The current series is the accent; the previous period is muted
+     and drawn dashed, so colour is never the only cue. The categorical set is DESIGN.md's event hues plus
+     two more, all readable on surface-1 and none of them the success, warning or danger colour. */
+  --rf-chart-current: #f2f4f7;
+  --rf-chart-previous: #868d99;
+  --rf-chart-grid: #1d1f24;
+  --rf-chart-axis: #868d99;
+  --rf-chart-cursor: #4a5563;
+  --rf-chart-cat-1: #6cc4ff;
+  --rf-chart-cat-2: #f0a6ca;
+  --rf-chart-cat-3: #a8e06c;
+  --rf-chart-cat-4: #c4b5fd;
+  --rf-chart-cat-5: #7fd6c4;
+  --rf-chart-cat-6: #f3d48c;
+  --rf-chart-cat-7: #fb9a5a;
+  --rf-chart-cat-8: #a7adb8;
   --rf-color-decline-surface: #23170f;            /* neutral note, FIX decision */
   --rf-color-neutral: #a7adb8;         /* no data / unknown */
 

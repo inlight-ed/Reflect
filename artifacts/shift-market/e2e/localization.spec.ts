@@ -634,6 +634,23 @@ test('brand demo: "Требует внимания" lists the card with undercut
   await expect(page.getByRole('columnheader', { name: 'К РРЦ' })).toBeVisible();
 });
 
+test('charts: every chart has a text summary and can be read as a table', async ({ page }) => {
+  await page.goto('/overview');
+  const chart = page.getByTestId('brand-orders-chart');
+  // The picture is an image with a name and a one-line summary built from the points.
+  await expect(chart.getByRole('img', { name: 'Динамика заказов бренда' })).toBeVisible();
+  await expect(chart.getByTestId('brand-orders-chart-summary')).toContainText('последнее значение 3');
+  // The same points as a table, distributors included.
+  await chart.getByTestId('brand-orders-chart-table-toggle').click();
+  await expect(chart.getByTestId('brand-orders-chart-table-toggle')).toHaveAttribute('aria-expanded', 'true');
+  const table = chart.getByRole('table', { name: 'Динамика заказов бренда' });
+  await expect(table).toBeVisible();
+  await expect(table.getByRole('columnheader', { name: 'MonAmie' })).toBeVisible();
+  await expect(table.locator('tbody tr')).toHaveCount(6);
+  // Small multiples are named by their own summary.
+  await expect(page.getByTestId('chart-distributor-magnum').locator('div[role="img"]')).toHaveAttribute('aria-label', /^Magnum, /);
+});
+
 test('competitors: the demo card shows who sells it and who pulls the price under the median', async ({ page }) => {
   await page.goto('/competitors');
   await expect(page.getByTestId('seller-prices')).toBeVisible();

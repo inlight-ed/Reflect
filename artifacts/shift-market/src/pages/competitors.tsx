@@ -12,8 +12,10 @@ const DEFAULT_SKU = DEMO_BRAND_SKU;
 
 export default function CompetitorsPage() {
   const { locale, sourceT, t } = useI18n();
-  const [skuInput, setSkuInput] = useState(DEFAULT_SKU);
-  const [selectedSku, setSelectedSku] = useState(DEFAULT_SKU);
+  // A link from a brand signal or the brand overview opens that card (?sku=).
+  const [initialSku] = useState(() => { const sku = new URLSearchParams(window.location.search).get('sku') ?? ''; return /^\d{5,12}$/.test(sku) ? sku : DEFAULT_SKU; });
+  const [skuInput, setSkuInput] = useState(initialSku);
+  const [selectedSku, setSelectedSku] = useState(initialSku);
   const query = useGetCompetitors({ kaspiSku: selectedSku });
   if (query.isLoading) return <LoadingState />;
   if (query.isError || !query.data) return <ErrorState error={query.error} onRetry={query.refetch} source={query.data?.source} />;

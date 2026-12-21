@@ -611,11 +611,21 @@ test('brand demo: the overview answers a brand that sells through partners, not 
   await expect(page.getByTestId('brand-media-incremental')).toBeVisible();
   await expect(page.getByText('Пульс бизнеса')).toHaveCount(0);
   await page.getByTestId('link-brand-sellers').click();
-  await expect(page).toHaveURL(/\/competitors$/);
+  await expect(page).toHaveURL(/\/competitors\?sku=11700213$/);
   // Leaving the demo and opening the store demo shows the store overview again.
   await page.getByRole('button', { name: 'Выйти из демо' }).click();
   await page.getByTestId('button-demo').click();
   await expect(page.getByText('Пульс бизнеса')).toBeVisible();
+});
+
+test('brand demo: "Требует внимания" lists the card with undercutting sellers and links to its sellers', async ({ page }) => {
+  await page.evaluate(() => window.sessionStorage.setItem('reflect-demo', 'brand'));
+  await page.goto('/attention');
+  await expect(page.getByTestId('brand-signals-high')).toContainText('Продавцов ниже медианы на 5% и больше: 2');
+  await expect(page.getByTestId('attention-badge')).toHaveText('1');
+  await page.getByTestId('brand-signal-11700213').getByRole('link').click();
+  await expect(page).toHaveURL(/\/competitors\?sku=11700213$/);
+  await expect(page.getByTestId('seller-prices-undercut')).toHaveText('2');
 });
 
 test('competitors: the demo card shows who sells it and who pulls the price under the median', async ({ page }) => {
@@ -777,7 +787,7 @@ test('media plans: the agency file is read as written, its arithmetic checked, a
   await expect(page.getByTestId('media-totals')).toContainText('75');
 });
 
-test('brand workspace: created from the switcher, it opens the brand overview and remembers its Kaspi card', async ({ page }) => {
+test('brand workspace: created from the switcher, it keeps its Kaspi cards on the server and shows brand signals', async ({ page }) => {
   const stamp = Date.now();
   await page.goto('/register');
   await page.getByTestId('input-email').fill(`brand-owner-${stamp}@example.kz`);
@@ -795,9 +805,20 @@ test('brand workspace: created from the switcher, it opens the brand overview an
   await expect(page.getByTestId('brand-card-empty')).toBeVisible();
   await page.getByTestId('input-brand-card').fill('11700213');
   await page.getByTestId('button-brand-card').click();
-  await expect(page.getByTestId('brand-card-empty')).toHaveCount(0);
+  await expect(page.getByTestId('brand-card-11700213')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('input-brand-card').fill('22200001');
+  await page.getByTestId('button-brand-card').click();
+  await expect(page.getByTestId('brand-card-22200001')).toHaveAttribute('aria-pressed', 'true');
+  // Stored on the server: a fresh browser storage still shows both cards.
+  await page.evaluate(() => window.localStorage.clear());
   await page.reload();
-  await expect(page.getByTestId('input-brand-card')).toHaveValue('11700213');
+  await expect(page.getByTestId('brand-cards')).toContainText('11700213');
+  await expect(page.getByTestId('brand-cards')).toContainText('22200001');
+
+  // Without RedStat, "Требует внимания" says what to connect instead of a store's stock.
+  await page.goto('/attention');
+  await expect(page.getByTestId('brand-signals-offline')).toBeVisible();
+  await expect(page.getByTestId('attention-high')).toHaveCount(0);
 
   // The shop next to it keeps the store overview.
   await page.getByTestId('workspace-switcher').click();

@@ -1694,6 +1694,70 @@ export const GetCompetitorsResponse = zod.object({
 
 
 /**
+ * @summary The Kaspi cards a brand workspace watches
+ */
+export const GetBrandCardsResponseItem = zod.object({
+  "kaspiSku": zod.string(),
+  "name": zod.string().optional().describe('The brand\'s own label for the card'),
+  "addedAt": zod.coerce.date()
+})
+export const GetBrandCardsResponse = zod.array(GetBrandCardsResponseItem)
+
+
+/**
+ * @summary Watch one more Kaspi card (brand workspace, not a viewer)
+ */
+export const addBrandCardBodyKaspiSkuRegExp = new RegExp('^[0-9]{5,12}$');
+export const addBrandCardBodyNameMax = 120;
+
+
+
+export const AddBrandCardBody = zod.object({
+  "kaspiSku": zod.string().regex(addBrandCardBodyKaspiSkuRegExp),
+  "name": zod.string().max(addBrandCardBodyNameMax).optional()
+})
+
+export const AddBrandCardResponse = zod.object({
+  "kaspiSku": zod.string(),
+  "name": zod.string().optional().describe('The brand\'s own label for the card'),
+  "addedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Stop watching a Kaspi card
+ */
+export const removeBrandCardPathKaspiSkuRegExp = new RegExp('^[0-9]{5,12}$');
+
+
+export const RemoveBrandCardParams = zod.object({
+  "kaspiSku": zod.coerce.string().regex(removeBrandCardPathKaspiSkuRegExp)
+})
+
+export const RemoveBrandCardResponse = zod.void()
+
+
+/**
+ * @summary Price discipline on the brand's cards, for "Требует внимания"
+ */
+export const GetBrandSignalsResponse = zod.object({
+  "mode": zod.enum(['DEMO', 'USER']),
+  "connected": zod.boolean().describe('RedStat is connected in this workspace; without it no card can be checked'),
+  "cards": zod.array(zod.object({
+  "kaspiSku": zod.string(),
+  "name": zod.string().optional(),
+  "status": zod.enum(['OK', 'UNDERCUT', 'NO_SELLERS', 'UNAVAILABLE']).describe('UNDERCUT: at least one seller 5% or more under the median; NO_SELLERS: nobody sells the card now; UNAVAILABLE: RedStat did not answer'),
+  "sellers": zod.int().optional().describe('Sellers with a price'),
+  "undercutting": zod.int().optional(),
+  "median": zod.number().optional(),
+  "min": zod.number().optional(),
+  "checkedAt": zod.coerce.date().optional()
+})),
+  "unchecked": zod.int().describe('Cards left out of this check to save the RedStat quota; they are checked on later visits')
+})
+
+
+/**
  * @summary Get content analysis
  */
 export const GetContentResponse = zod.object({

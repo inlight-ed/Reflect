@@ -72,3 +72,7 @@
 .rf-brand-card-form label { color: var(--rf-color-text-secondary); font-size: var(--rf-text-md); }
 .rf-brand-card-form input { width: 160px; }
 .rf-brand-hint { margin: 0; color: var(--rf-color-text-secondary); }
+.rf-brand-cards { display: flex; flex-wrap: wrap; gap: var(--rf-space-2); margin: 0 0 var(--rf-space-3); }
+.rf-brand-chip { min-height: 36px; padding: 6px 12px; border: 1px solid var(--rf-color-border); border-radius: var(--rf-radius-pill); background: transparent; color: var(--rf-color-text-secondary); font: inherit; font-size: var(--rf-text-md); cursor: pointer; }
+.rf-brand-chip:hover { color: var(--rf-color-text-strong); background: var(--rf-color-surface-2); }
+.rf-brand-chip.active { color: var(--rf-color-text-strong); background: var(--rf-color-surface-raised); border-color: var(--rf-color-accent-border); font-weight: 700; }

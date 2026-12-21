@@ -105,3 +105,9 @@ export function useSession() {
   if (!value) throw new Error('useSession outside SessionProvider');
   return value;
 }
+
+/** The brand demo or a BRAND workspace: the app speaks of partners and seller prices, not a store's orders. */
+export function useIsBrand() {
+  const { demo, demoKind, workspace } = useSession();
+  return demo ? demoKind === 'brand' : workspace?.kind === 'BRAND';
+}

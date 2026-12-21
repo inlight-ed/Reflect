@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useIsFetching, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpRight, BellDot, ClipboardList, Database, Eye, FileText, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquareText, Package, Radio, RefreshCw, Settings2, Users, X, type LucideIcon } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
-import { useGetAttention, useHealthCheck } from '@workspace/api-client-react';
+import { getGetBrandSignalsQueryKey, useGetAttention, useGetBrandSignals, useHealthCheck } from '@workspace/api-client-react';
 import { fill, localeOptions, useI18n, type Locale } from '@/lib/i18n';
-import { useSession } from '@/lib/session';
+import { useIsBrand, useSession } from '@/lib/session';
 import { Button, IconButton, Select, useFocusTrap } from '@/components/ui';
 import { WorkspaceSwitcher } from '@/components/workspace';
 
@@ -86,8 +86,13 @@ export function Shell({ children }: { children: ReactNode }) {
   const bottomItems = navItems.slice(0, 4);
   const systemItems = signedIn && !limited ? [dataItem, settingsItem] : [settingsItem];
   // Serious items for the badge on "Needs attention"; refreshed with the rest of the app.
-  const attention = useGetAttention(undefined, { query: { staleTime: 60_000, enabled: !limited } as never });
-  const urgent = attention.data?.high ?? 0;
+  const brand = useIsBrand();
+  const attention = useGetAttention(undefined, { query: { staleTime: 60_000, enabled: !limited && !brand } as never });
+  // A brand's serious items are its cards where a seller undercuts or nobody sells.
+  const brandSignals = useGetBrandSignals({ query: { queryKey: getGetBrandSignalsQueryKey(), staleTime: 60_000, enabled: brand } });
+  const urgent = brand
+    ? (brandSignals.data?.cards ?? []).filter((card) => card.status === 'UNDERCUT' || card.status === 'NO_SELLERS').length
+    : attention.data?.high ?? 0;
   const currentName = t(pageNames[location] || (location.startsWith('/media-plans/') ? 'nav.media' : 'Обзор'));
   const workspaceName = workspace?.name ?? (demo ? t(demoKind === 'brand' ? 'nav.demoBrand' : 'nav.demoWorkspace') : t('Workspace'));
   const closeMenu = useCallback(() => setMenuOpen(false), []);

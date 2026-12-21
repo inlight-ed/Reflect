@@ -704,6 +704,71 @@ paths:
                 required: [error]
                 properties:
                   error: { type: string, enum: [INVALID_KASPI_SKU] }
+  /shift-market/brand-cards:
+    get:
+      operationId: getBrandCards
+      tags: [intelligence]
+      summary: The Kaspi cards a brand workspace watches
+      responses:
+        "200":
+          description: Cards, oldest first; empty outside a brand workspace
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/BrandCard" }
+    post:
+      operationId: addBrandCard
+      tags: [intelligence]
+      summary: Watch one more Kaspi card (brand workspace, not a viewer)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BrandCardInput" }
+      responses:
+        "200":
+          description: The card, as stored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrandCard" }
+        "400":
+          description: Invalid code or too many cards
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: { type: string, enum: [INVALID_KASPI_SKU, TOO_MANY] }
+        "403":
+          description: Not a brand workspace, or a viewer
+  /shift-market/brand-cards/{kaspiSku}:
+    delete:
+      operationId: removeBrandCard
+      tags: [intelligence]
+      summary: Stop watching a Kaspi card
+      parameters:
+        - in: path
+          name: kaspiSku
+          required: true
+          schema: { type: string, pattern: "^[0-9]{5,12}$" }
+      responses:
+        "204":
+          description: Removed (or was not watched)
+        "403":
+          description: Not a brand workspace, or a viewer
+  /shift-market/brand-signals:
+    get:
+      operationId: getBrandSignals
+      tags: [intelligence]
+      summary: Price discipline on the brand's cards, for "Требует внимания"
+      responses:
+        "200":
+          description: One row per checked card
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrandSignals" }
   /shift-market/content:
     get:
       operationId: getContent
@@ -777,6 +842,44 @@ paths:
                 $ref: "#/components/schemas/IntegrationStatus"
 components:
   schemas:
+    BrandCard:
+      type: object
+      required: [kaspiSku, addedAt]
+      properties:
+        kaspiSku: { type: string }
+        name: { type: string, description: "The brand's own label for the card" }
+        addedAt: { type: string, format: date-time }
+    BrandCardInput:
+      type: object
+      required: [kaspiSku]
+      properties:
+        kaspiSku: { type: string, pattern: "^[0-9]{5,12}$" }
+        name: { type: string, maxLength: 120 }
+    BrandSignal:
+      type: object
+      required: [kaspiSku, status]
+      properties:
+        kaspiSku: { type: string }
+        name: { type: string }
+        status:
+          type: string
+          enum: [OK, UNDERCUT, NO_SELLERS, UNAVAILABLE]
+          description: "UNDERCUT: at least one seller 5% or more under the median; NO_SELLERS: nobody sells the card now; UNAVAILABLE: RedStat did not answer"
+        sellers: { type: integer, description: "Sellers with a price" }
+        undercutting: { type: integer }
+        median: { type: number }
+        min: { type: number }
+        checkedAt: { type: string, format: date-time }
+    BrandSignals:
+      type: object
+      required: [mode, connected, cards, unchecked]
+      properties:
+        mode: { type: string, enum: [DEMO, USER] }
+        connected: { type: boolean, description: "RedStat is connected in this workspace; without it no card can be checked" }
+        cards:
+          type: array
+          items: { $ref: "#/components/schemas/BrandSignal" }
+        unchecked: { type: integer, description: "Cards left out of this check to save the RedStat quota; they are checked on later visits" }
     HealthStatus:
       type: object
       properties:

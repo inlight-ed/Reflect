@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useIsFetching, useQueryClient } from '@tanstack/react-query';
-import { ArrowUpRight, BellDot, ClipboardList, Database, Eye, FileText, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquareText, Package, Radio, RefreshCw, Settings2, Users, X, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, BellDot, ClipboardList, Database, Eye, FileBarChart, FileText, LayoutDashboard, LogOut, Megaphone, Menu, MessageSquareText, Package, Radio, RefreshCw, Settings2, Users, X, type LucideIcon } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 import { getGetBrandSignalsQueryKey, useGetAttention, useGetBrandSignals, useHealthCheck } from '@workspace/api-client-react';
 import { fill, localeOptions, useI18n, type Locale } from '@/lib/i18n';
@@ -25,13 +25,14 @@ export const nav: NavItem[] = [
 
 const settingsItem: NavItem = { href: '/settings', label: 'Настройки', icon: Settings2 };
 const dataItem: NavItem = { href: '/data', label: 'nav.data', icon: Database };
+const reportItem: NavItem = { href: '/report', label: 'nav.report', icon: FileBarChart };
 /** The first four sections sit in the phone's bottom bar; everything is in the menu. */
 
-const pageNames: Record<string, string> = Object.fromEntries([...nav, settingsItem, dataItem].map((item) => [item.href, item.label]));
+const pageNames: Record<string, string> = Object.fromEntries([...nav, settingsItem, dataItem, reportItem].map((item) => [item.href, item.label]));
 
 // Test ids are derived from the Russian label, as before (link-nav-обзор, mobile-nav-реклама…).
 const testId = (label: string) => label.toLowerCase().replace(/\s/g, '-');
-const systemTestId = (href: string) => (href === '/settings' ? 'link-nav-settings' : 'link-nav-data');
+const systemTestId = (href: string) => (href === '/settings' ? 'link-nav-settings' : href === '/report' ? 'link-nav-report' : 'link-nav-data');
 
 /** Both language pickers keep their names for screen readers; one shows from tablet up, the other on a phone. */
 function LanguageSelect({ id, className, label, hideLabel, testIdValue }: { id?: string; className?: string; label: string; hideLabel?: boolean; testIdValue: string }) {
@@ -88,7 +89,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const limited = Boolean(workspace?.restricted);
   const navItems = limited ? nav.filter((item) => item.href === '/media-plans') : nav;
   const bottomItems = navItems.slice(0, 4);
-  const systemItems = signedIn && !limited ? [dataItem, settingsItem] : [settingsItem];
+  const systemItems = signedIn && !limited ? [reportItem, dataItem, settingsItem] : [reportItem, settingsItem];
   // Serious items for the badge on "Needs attention"; refreshed with the rest of the app.
   const brand = useIsBrand();
   const attention = useGetAttention(undefined, { query: { staleTime: 60_000, enabled: !limited && !brand } as never });

@@ -1,0 +1,136 @@
+import { useGetAdvertising, useGetDashboard, useGetExternalMedia, useGetMediaPlans, useListFeedback } from '@workspace/api-client-react';
+import { Link } from 'wouter';
+import { Card, InlineStatus } from '@/components/ui';
+import { MetricCards, PageFrame, PageHead, SectionTitle, demoSource } from '@/components/common';
+import { DataSourceBadge } from '@/components/data-trust';
+import { BlockError, EmptyState, MissingValue, PageSkeleton } from '@/components/states';
+import { KpiGrid, KpiTile } from '@/components/kpi';
+import { Outcomes, PeriodBar } from '@/components/seller';
+import { fill, formatCurrency, formatDate, useI18n } from '@/lib/i18n';
+import { usePeriod } from '@/lib/period';
+import { useSession } from '@/lib/session';
+import { campaignRows, missingSections, totalIncremental, type ReportSection } from '@/lib/report';
+
+/**
+ * The report a workspace hands to its client (F2-1, docs/product-roadmap.md): sales, Kaspi ads, external
+ * campaigns with their estimated effect, media plans and recommendation outcomes for one period.
+ * One agency client is one workspace, so the report covers the whole workspace. Every block says its
+ * source; estimates are marked; a section without data says so instead of disappearing.
+ */
+export default function ReportPage() {
+  const { locale, t } = useI18n();
+  const { signedIn } = useSession();
+  const { params } = usePeriod();
+  const periodParams = signedIn ? params : undefined;
+  const dashboard = useGetDashboard(periodParams);
+  const advertising = useGetAdvertising(periodParams);
+  const external = useGetExternalMedia();
+  const plans = useGetMediaPlans(undefined, { query: { enabled: signedIn } as never });
+  const outcomes = useListFeedback({ query: { enabled: signedIn } as never });
+
+  if (!dashboard.data && dashboard.isLoading) return <PageSkeleton />;
+
+  const seller = dashboard.data?.mode === 'USER';
+  const days = dashboard.data?.period ?? Number(params.period);
+  const compare = (dashboard.data?.compare ?? params.compare) === 'year' ? 'report.compare.year' : 'report.compare.previous';
+  const missing = missingSections({ dashboard: dashboard.data, advertising: advertising.data, external: external.data, plans: plans.data, outcomes: outcomes.data, signedIn });
+  const rows = campaignRows(external.data);
+  const incremental = totalIncremental(rows);
+  const missingNote: Record<ReportSection, string> = {
+    sales: t('report.missing.sales'), ads: t('report.missing.ads'), media: t('report.missing.media'), plans: t('report.missing.plans'), outcomes: t('report.missing.outcomes'),
+  };
+
+  return (
+    <PageFrame className="report-page">
+      <PageHead
+        title="report.title"
+        subtitle="report.subtitle"
+        source={dashboard.data?.source ?? demoSource}
+        mode={dashboard.data?.mode}
+        dataAsOf={dashboard.data?.dataAsOf}
+        action={seller ? <PeriodBar /> : undefined}
+      />
+      <p className="report-period" data-testid="report-period">{fill(t('report.period'), { days })} · {t(compare)}</p>
+
+      {missing.length > 0 && (
+        <InlineStatus tone="info" title={t('report.missing.title')} announce="none" testId="report-missing"
+          action={signedIn ? <Link href="/data" className="rf-button rf-button--secondary rf-button--sm">{t('report.missing.fix')}</Link> : undefined}>
+          <ul className="report-missing-list">{missing.map((section) => <li key={section} data-testid={`report-missing-${section}`}>{missingNote[section]}</li>)}</ul>
+        </InlineStatus>
+      )}
+
+      {/* A section with no data is listed above and not drawn as an empty heading. */}
+      {!missing.includes('sales') && <section aria-labelledby="report-sales" data-testid="report-sales">
+        <SectionTitle title={<span id="report-sales">{t('report.sales')}</span>} note={dashboard.data ? <DataSourceBadge source={dashboard.data.source ?? demoSource} testId="report-sales-source" /> : undefined} />
+        {dashboard.error && !dashboard.data
+          ? <BlockError error={dashboard.error} onRetry={dashboard.refetch} what={t('report.sales')} />
+          : <MetricCards metrics={dashboard.data?.metrics ?? []} />}
+      </section>}
+
+      {!missing.includes('ads') && <section aria-labelledby="report-ads" data-testid="report-ads">
+        <SectionTitle title={<span id="report-ads">{t('report.ads')}</span>} note={advertising.data ? <DataSourceBadge source={advertising.data.source} testId="report-ads-source" /> : undefined} />
+        {advertising.error && !advertising.data
+          ? <BlockError error={advertising.error} onRetry={advertising.refetch} what={t('report.ads')} />
+          : advertising.data && <MetricCards metrics={advertising.data.primaryMetrics ?? []} />}
+      </section>}
+
+      {!missing.includes('media') && <section aria-labelledby="report-media" data-testid="report-media">
+        <SectionTitle title={<span id="report-media">{t('report.media')}</span>} note={external.data ? <DataSourceBadge source={external.data.source} testId="report-media-source" /> : undefined} />
+        {external.error && !external.data
+          ? <BlockError error={external.error} onRetry={external.refetch} what={t('report.media')} />
+          : rows.length > 0 && <>
+            <KpiGrid columns={3}>
+              <KpiTile size="sm" label={t('report.media.campaigns')} value={String(rows.length)} />
+              <KpiTile size="sm" label={t('Дополнительный GMV')} value={incremental === null ? null : formatCurrency(incremental, locale)} missing="notCalculable" estimated={incremental !== null} testId="report-media-incremental" />
+              <KpiTile size="sm" label={t('report.media.budget')} value={formatCurrency(rows.reduce((sum, row) => sum + row.campaign.budget, 0), locale)} />
+            </KpiGrid>
+            <Card padding="none" className="report-table">
+              <div className="table-wrap table-scroll">
+                <table className="data-table" data-testid="report-media-table">
+                  <thead><tr><th className="col-wrap">{t('Кампания')}</th><th>{t('Канал')}</th><th>{t('Даты')}</th><th className="num">{t('Бюджет')}</th><th className="num">{t('Дополнительный GMV')}</th><th className="num">{t('report.confidence')}</th></tr></thead>
+                  <tbody>{rows.map(({ campaign, impact }) => (
+                    <tr key={campaign.id}>
+                      <td className="col-wrap">{campaign.name}</td>
+                      <td>{t(campaign.channel)}</td>
+                      <td>{formatDate(campaign.startDate, locale)} – {formatDate(campaign.endDate, locale)}</td>
+                      <td className="num">{formatCurrency(campaign.budget, locale)}</td>
+                      <td className="num">{impact ? <>{formatCurrency(impact.incremental, locale)} <span className="report-estimate">{t('metric.estimated')}</span></> : <MissingValue reason="notCalculable" />}</td>
+                      <td className="num">{impact ? `${impact.confidence}%` : <MissingValue reason="notCalculable" />}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            </Card>
+          </>}
+      </section>}
+
+      {!missing.includes('plans') && <section aria-labelledby="report-plans" data-testid="report-plans">
+        <SectionTitle title={<span id="report-plans">{t('report.plans')}</span>} note={signedIn ? t('report.plans.note') : undefined} />
+        {!signedIn
+          ? <Card padding="default"><EmptyState label="media plans" message={t('report.plans.signin')} /></Card>
+          : plans.error && !plans.data
+            ? <BlockError error={plans.error} onRetry={plans.refetch} what={t('report.plans')} />
+            : (plans.data?.plans ?? []).length > 0 && (
+              <Card padding="none" className="report-table">
+                <div className="table-wrap table-scroll">
+                  <table className="data-table" data-testid="report-plans-table">
+                    <thead><tr><th className="col-wrap">{t('report.plans.plan')}</th><th>{t('report.plans.client')}</th><th className="num">{t('report.plans.placements')}</th><th className="num">{t('report.plans.fact')}</th></tr></thead>
+                    <tbody>{(plans.data?.plans ?? []).map((plan) => (
+                      <tr key={plan.id}>
+                        <td className="col-wrap"><Link href={`/media-plans/${plan.id}`}>{plan.title}</Link></td>
+                        <td>{plan.client}</td>
+                        <td className="num">{plan.placements}</td>
+                        <td className="num">{fill(t('report.plans.factOf'), { done: plan.withFact, total: plan.placements })}</td>
+                      </tr>
+                    ))}</tbody>
+                  </table>
+                </div>
+              </Card>
+            )}
+      </section>}
+
+      {/* Outcomes are an account's own marks; a guest has none to show. */}
+      {signedIn && <section data-testid="report-outcomes"><Outcomes /></section>}
+    </PageFrame>
+  );
+}

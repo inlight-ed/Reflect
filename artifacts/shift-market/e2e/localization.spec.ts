@@ -1844,3 +1844,42 @@ test('drawer: the mobile menu keeps the same focus trap, Escape, focus return an
   await expect(drawer).toBeHidden();
   expect(await bodyOverflow(page)).toBe('');
 });
+
+test('report: the demo report has every section with its source, marks estimates and needs no sign-in for its figures', async ({ page }) => {
+  await page.getByTestId('link-nav-report').click();
+  await expect(page).toHaveURL(/\/report$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Отчёт' })).toBeVisible();
+  await expect(page.getByTestId('report-period')).toContainText('Последние 30 дн.');
+  for (const section of ['sales', 'ads', 'media']) {
+    await expect(page.getByTestId(`report-${section}-source`)).toContainText('Демо-данные');
+  }
+  await expect(page.getByTestId('report-sales').getByTestId('metric-card-0')).toBeVisible();
+  // Labels are translated, never the API's capitalised keys.
+  await expect(page.getByTestId('report-ads')).toContainText('Расход');
+  await expect(page.getByTestId('report-ads')).not.toContainText('SPEND');
+  await expect(page.getByTestId('report-media-table').locator('tbody tr')).toHaveCount(3);
+  await expect(page.getByTestId('report-media-incremental-estimated')).toBeVisible();
+  // A guest sees no media plans and no sign-in error in their place.
+  await expect(page.getByTestId('report-plans')).toContainText('Медиапланы видны после входа.');
+  await expect(page.getByTestId('report-outcomes')).toHaveCount(0);
+  await expect(page.getByTestId('report-missing')).toHaveCount(0);
+});
+
+test('seller: an empty workspace report says what is missing instead of showing zeros', async ({ page }) => {
+  await page.goto('/register');
+  await page.getByTestId('input-email').fill(`report-${Date.now()}@example.kz`);
+  await page.getByTestId('input-password').fill('password-123');
+  await page.getByTestId('button-auth-submit').click();
+  await expect(page.getByTestId('onboarding')).toBeVisible();
+  await page.getByTestId('link-nav-report').click();
+  await expect(page).toHaveURL(/\/report$/);
+  const missing = page.getByTestId('report-missing');
+  await expect(missing).toBeVisible();
+  for (const section of ['sales', 'ads', 'media', 'plans', 'outcomes']) {
+    await expect(missing.getByTestId(`report-missing-${section}`)).toBeVisible();
+  }
+  // Empty sections are listed, not drawn as headings with nothing under them.
+  await expect(page.getByTestId('report-sales')).toHaveCount(0);
+  await expect(page.getByTestId('report-plans')).toHaveCount(0);
+  await expect(missing.getByRole('link', { name: 'Загрузить данные' })).toHaveAttribute('href', '/data');
+});

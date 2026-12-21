@@ -5,6 +5,63 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface BrandCard {
+  kaspiSku: string;
+  /** The brand's own label for the card */
+  name?: string;
+  addedAt: string;
+}
+
+export interface BrandCardInput {
+  /** @pattern ^[0-9]{5,12}$ */
+  kaspiSku: string;
+  /** @maxLength 120 */
+  name?: string;
+}
+
+/**
+ * UNDERCUT: at least one seller 5% or more under the median; NO_SELLERS: nobody sells the card now; UNAVAILABLE: RedStat did not answer
+ */
+export type BrandSignalStatus = typeof BrandSignalStatus[keyof typeof BrandSignalStatus];
+
+
+export const BrandSignalStatus = {
+  OK: 'OK',
+  UNDERCUT: 'UNDERCUT',
+  NO_SELLERS: 'NO_SELLERS',
+  UNAVAILABLE: 'UNAVAILABLE',
+} as const;
+
+export interface BrandSignal {
+  kaspiSku: string;
+  name?: string;
+  /** UNDERCUT: at least one seller 5% or more under the median; NO_SELLERS: nobody sells the card now; UNAVAILABLE: RedStat did not answer */
+  status: BrandSignalStatus;
+  /** Sellers with a price */
+  sellers?: number;
+  undercutting?: number;
+  median?: number;
+  min?: number;
+  checkedAt?: string;
+}
+
+export type BrandSignalsMode = typeof BrandSignalsMode[keyof typeof BrandSignalsMode];
+
+
+export const BrandSignalsMode = {
+  DEMO: 'DEMO',
+  USER: 'USER',
+} as const;
+
+export interface BrandSignals {
+  mode: BrandSignalsMode;
+  /** RedStat is connected in this workspace; without it no card can be checked */
+  connected: boolean;
+  cards: BrandSignal[];
+  /** Cards left out of this check to save the RedStat quota; they are checked on later visits */
+  unchecked: number;
+}
+
 export interface HealthStatus {
   status: string;
 }
@@ -1910,6 +1967,18 @@ export const GetCompetitors400Error = {
 
 export type GetCompetitors400 = {
   error: GetCompetitors400Error;
+};
+
+export type AddBrandCard400Error = typeof AddBrandCard400Error[keyof typeof AddBrandCard400Error];
+
+
+export const AddBrandCard400Error = {
+  INVALID_KASPI_SKU: 'INVALID_KASPI_SKU',
+  TOO_MANY: 'TOO_MANY',
+} as const;
+
+export type AddBrandCard400 = {
+  error: AddBrandCard400Error;
 };
 
 export type AskAssistant400Error = typeof AskAssistant400Error[keyof typeof AskAssistant400Error];

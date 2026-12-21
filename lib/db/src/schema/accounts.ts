@@ -187,3 +187,15 @@ export const integrationsTable = pgTable("integrations", {
   lastSyncAt: timestamp("last_sync_at", { withTimezone: true }),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [primaryKey({ columns: [table.workspaceId, table.kind] })]);
+
+/**
+ * The Kaspi cards a BRAND workspace watches: its own products, sold by retail chains and resellers.
+ * Kept per workspace so every member sees the same list; the seller prices on each card are read
+ * from RedStat when asked, never stored here.
+ */
+export const brandCardsTable = pgTable("brand_cards", {
+  workspaceId: text("workspace_id").notNull().references(() => workspacesTable.id, { onDelete: "cascade" }),
+  kaspiSku: text("kaspi_sku").notNull(),
+  name: text("name"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [primaryKey({ columns: [table.workspaceId, table.kaspiSku] })]);

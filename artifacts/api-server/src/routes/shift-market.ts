@@ -1,6 +1,10 @@
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, type Request, type Response } from "express";
 import {
+  AddBrandCardBody,
   AskAssistantBody,
+  GetBrandCardsResponse,
+  GetBrandSignalsResponse,
+  RemoveBrandCardParams,
   GetCardAnalysisQueryParams,
   GetCompetitorsQueryParams,
   GetCompetitorsResponse,
@@ -27,6 +31,7 @@ import { askAssistant } from "../lib/assistant";
 import { createUserCampaign, parseCompare, parsePeriod, userAdvertising, userAttention, userDashboard, userExternalMedia, userProducts } from "../lib/workspace";
 import { rateLimit } from "../middlewares/rate-limit";
 import { getDemoCompetitors } from "../lib/demo-competitors";
+import { BrandCardError, addBrandCard, brandSignals, demoBrandSignals, listBrandCards, removeBrandCard } from "../lib/brand";
 
 const router: IRouter = Router();
 
@@ -100,6 +105,66 @@ router.get("/shift-market/competitors", marketLimit, async (req, res): Promise<v
   }
   // Demo without sign-in: one card with several sellers, marked as demo; any other code goes to the connector as before.
   res.json(GetCompetitorsResponse.parse(getDemoCompetitors(parsed.data.kaspiSku) ?? await getCompetitorAnalysis(parsed.data.kaspiSku)));
+});
+
+/** RedStat for this workspace, or null when it is not connected. */
+async function workspaceRedstat(workspaceId: string) {
+  const redstat = await getIntegration(workspaceId, "REDSTAT_MCP");
+  return redstat?.url ? mcpRedstatConnector((tool, args) => callMcpTool(redstat.url!, redstat.secret, tool, args), redstat.url) : null;
+}
+
+/** Brand cards change only in a BRAND workspace, and never by a viewer. */
+function brandWriter(req: Request, res: Response) {
+  if (!req.workspace) {
+    res.status(401).json({ error: "UNAUTHORIZED" });
+    return false;
+  }
+  if (req.workspace.kind !== "BRAND" || req.workspace.role === "VIEWER") {
+    res.status(403).json({ error: req.workspace.role === "VIEWER" ? "READ_ONLY" : "NOT_BRAND" });
+    return false;
+  }
+  return true;
+}
+
+router.get("/shift-market/brand-cards", async (req, res) => {
+  res.json(GetBrandCardsResponse.parse(req.workspace?.kind === "BRAND" ? await listBrandCards(req.workspace.id) : []));
+});
+
+router.post("/shift-market/brand-cards", writeLimit, async (req, res): Promise<void> => {
+  if (!brandWriter(req, res)) return;
+  const parsed = AddBrandCardBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "INVALID_KASPI_SKU" });
+    return;
+  }
+  try {
+    res.json(await addBrandCard(req.workspace!.id, parsed.data.kaspiSku, parsed.data.name));
+  } catch (error) {
+    if (error instanceof BrandCardError) {
+      res.status(400).json({ error: error.code });
+      return;
+    }
+    throw error;
+  }
+});
+
+router.delete("/shift-market/brand-cards/:kaspiSku", writeLimit, async (req, res): Promise<void> => {
+  if (!brandWriter(req, res)) return;
+  const parsed = RemoveBrandCardParams.safeParse(req.params);
+  if (parsed.success) await removeBrandCard(req.workspace!.id, parsed.data.kaspiSku);
+  res.status(204).end();
+});
+
+router.get("/shift-market/brand-signals", marketLimit, async (req, res) => {
+  if (!req.workspace) {
+    res.json(GetBrandSignalsResponse.parse(demoBrandSignals()));
+    return;
+  }
+  if (req.workspace.kind !== "BRAND") {
+    res.json(GetBrandSignalsResponse.parse({ mode: "USER", connected: false, cards: [], unchecked: 0 }));
+    return;
+  }
+  res.json(GetBrandSignalsResponse.parse(await brandSignals(req.workspace.id, await workspaceRedstat(req.workspace.id))));
 });
 
 router.get("/shift-market/content", (_req, res) => {

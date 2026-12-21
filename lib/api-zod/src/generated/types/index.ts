@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './addBrandCard400';
+export * from './addBrandCard400Error';
 export * from './adRowInput';
 export * from './advertisingActivity';
 export * from './advertisingChannel';
@@ -26,6 +28,12 @@ export * from './attentionOverview';
 export * from './authErrorBody';
 export * from './authErrorBodyError';
 export * from './authUser';
+export * from './brandCard';
+export * from './brandCardInput';
+export * from './brandSignal';
+export * from './brandSignals';
+export * from './brandSignalsMode';
+export * from './brandSignalStatus';
 export * from './campaignImpact';
 export * from './cardAnalysis';
 export * from './cardAnalysisProductsItem';

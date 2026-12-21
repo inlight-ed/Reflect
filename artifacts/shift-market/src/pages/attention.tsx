@@ -3,7 +3,8 @@ import { Link } from 'wouter';
 import { useGetAttention, type AttentionItem } from '@workspace/api-client-react';
 import { fill, formatCurrency, formatNumber, useI18n } from '@/lib/i18n';
 import { usePeriod } from '@/lib/period';
-import { useSession } from '@/lib/session';
+import { useIsBrand, useSession } from '@/lib/session';
+import { BrandAttention } from '@/components/brand-attention';
 import { ErrorState, LoadingState, PageFrame, PageHead, SectionTitle, demoSource } from '@/components/common';
 import { Onboarding, PeriodBar } from '@/components/seller';
 
@@ -36,6 +37,10 @@ function Row({ item }: { item: AttentionItem }) {
 }
 
 export default function AttentionPage() {
+  return useIsBrand() ? <BrandAttention /> : <ShopAttention />;
+}
+
+function ShopAttention() {
   const { t } = useI18n();
   const { signedIn } = useSession();
   const { params } = usePeriod();

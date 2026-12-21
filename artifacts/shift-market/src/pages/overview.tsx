@@ -3,7 +3,7 @@ import { getGetDashboardQueryKey, useGetDashboard } from '@workspace/api-client-
 import { Link } from 'wouter';
 import { formatLongDate, useI18n } from '@/lib/i18n';
 import { usePeriod } from '@/lib/period';
-import { useSession } from '@/lib/session';
+import { useIsBrand, useSession } from '@/lib/session';
 import { useNow } from '@/lib/use-now';
 import { useLastData, useShownError } from '@/lib/query-state';
 import { ActionCard, BlockError, EmptyState, ErrorState, MetricCards, PageFrame, PageHead, PageSkeleton, RefreshingNotice, SectionTitle, SummaryCard, Timeline, demoSource } from '@/components/common';
@@ -25,8 +25,8 @@ function greetingKey(now: Date) {
  */
 /** The brand demo and a BRAND workspace open a brand's overview (partners, seller prices, media); everything else, a store's. */
 export default function OverviewPage() {
-  const { demo, demoKind, workspace } = useSession();
-  const brand = demo ? demoKind === 'brand' : workspace?.kind === 'BRAND';
+  const { workspace } = useSession();
+  const brand = useIsBrand();
   // A new key per workspace, so switching to another brand reads that brand's card.
   return brand ? <BrandOverviewPage key={workspace?.id ?? 'demo'} /> : <ShopOverview />;
 }

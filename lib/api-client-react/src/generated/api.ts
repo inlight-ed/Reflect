@@ -20,6 +20,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AddBrandCard400,
   AdvertisingOverview,
   AskAnswer,
   AskAssistant400,
@@ -27,6 +28,9 @@ import type {
   AttentionOverview,
   AuthErrorBody,
   AuthUser,
+  BrandCard,
+  BrandCardInput,
+  BrandSignals,
   CardAnalysis,
   CardEvent,
   CardEventInput,
@@ -3387,6 +3391,302 @@ export function useGetCompetitors<TData = Awaited<ReturnType<typeof getCompetito
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetCompetitorsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetBrandCardsUrl = () => {
+
+
+
+
+  return `/api/shift-market/brand-cards`
+}
+
+/**
+ * @summary The Kaspi cards a brand workspace watches
+ */
+export const getBrandCards = async ( options?: Parameters<typeof customFetch>[1]): Promise<BrandCard[]> => {
+
+  return customFetch<BrandCard[]>(getGetBrandCardsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetBrandCardsQueryKey = () => {
+    return [
+    `/api/shift-market/brand-cards`
+    ] as const;
+    }
+
+
+export const getGetBrandCardsQueryOptions = <TData = Awaited<ReturnType<typeof getBrandCards>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getBrandCards>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetBrandCardsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getBrandCards>>> = ({ signal }) => getBrandCards({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getBrandCards>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetBrandCardsQueryResult = NonNullable<Awaited<ReturnType<typeof getBrandCards>>>
+export type GetBrandCardsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary The Kaspi cards a brand workspace watches
+ */
+
+export function useGetBrandCards<TData = Awaited<ReturnType<typeof getBrandCards>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getBrandCards>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetBrandCardsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getAddBrandCardUrl = () => {
+
+
+
+
+  return `/api/shift-market/brand-cards`
+}
+
+/**
+ * @summary Watch one more Kaspi card (brand workspace, not a viewer)
+ */
+export const addBrandCard = async (brandCardInput: BrandCardInput, options?: Parameters<typeof customFetch>[1]): Promise<BrandCard> => {
+
+  return customFetch<BrandCard>(getAddBrandCardUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(brandCardInput)
+  }
+);}
+
+
+
+
+
+export const getAddBrandCardMutationOptions = <TError = ErrorType<AddBrandCard400 | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addBrandCard>>, TError,{data: BodyType<BrandCardInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addBrandCard>>, TError,{data: BodyType<BrandCardInput>}, TContext> => {
+
+const mutationKey = ['addBrandCard'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addBrandCard>>, {data: BodyType<BrandCardInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  addBrandCard(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddBrandCardMutationResult = NonNullable<Awaited<ReturnType<typeof addBrandCard>>>
+    export type AddBrandCardMutationBody = BodyType<BrandCardInput>
+    export type AddBrandCardMutationError = ErrorType<AddBrandCard400 | void>
+
+    /**
+ * @summary Watch one more Kaspi card (brand workspace, not a viewer)
+ */
+export const useAddBrandCard = <TError = ErrorType<AddBrandCard400 | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addBrandCard>>, TError,{data: BodyType<BrandCardInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof addBrandCard>>,
+        TError,
+        {data: BodyType<BrandCardInput>},
+        TContext
+      > => {
+      return useMutation(getAddBrandCardMutationOptions(options));
+    }
+
+export const getRemoveBrandCardUrl = (kaspiSku: string,) => {
+
+
+
+
+  return `/api/shift-market/brand-cards/${kaspiSku}`
+}
+
+/**
+ * @summary Stop watching a Kaspi card
+ */
+export const removeBrandCard = async (kaspiSku: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getRemoveBrandCardUrl(kaspiSku),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveBrandCardMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeBrandCard>>, TError,{kaspiSku: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeBrandCard>>, TError,{kaspiSku: string}, TContext> => {
+
+const mutationKey = ['removeBrandCard'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeBrandCard>>, {kaspiSku: string}> = (props) => {
+          const {kaspiSku} = props ?? {};
+
+          return  removeBrandCard(kaspiSku,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveBrandCardMutationResult = NonNullable<Awaited<ReturnType<typeof removeBrandCard>>>
+
+    export type RemoveBrandCardMutationError = ErrorType<void>
+
+    /**
+ * @summary Stop watching a Kaspi card
+ */
+export const useRemoveBrandCard = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeBrandCard>>, TError,{kaspiSku: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof removeBrandCard>>,
+        TError,
+        {kaspiSku: string},
+        TContext
+      > => {
+      return useMutation(getRemoveBrandCardMutationOptions(options));
+    }
+
+export const getGetBrandSignalsUrl = () => {
+
+
+
+
+  return `/api/shift-market/brand-signals`
+}
+
+/**
+ * @summary Price discipline on the brand's cards, for "Требует внимания"
+ */
+export const getBrandSignals = async ( options?: Parameters<typeof customFetch>[1]): Promise<BrandSignals> => {
+
+  return customFetch<BrandSignals>(getGetBrandSignalsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetBrandSignalsQueryKey = () => {
+    return [
+    `/api/shift-market/brand-signals`
+    ] as const;
+    }
+
+
+export const getGetBrandSignalsQueryOptions = <TData = Awaited<ReturnType<typeof getBrandSignals>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getBrandSignals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetBrandSignalsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getBrandSignals>>> = ({ signal }) => getBrandSignals({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getBrandSignals>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetBrandSignalsQueryResult = NonNullable<Awaited<ReturnType<typeof getBrandSignals>>>
+export type GetBrandSignalsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Price discipline on the brand's cards, for "Требует внимания"
+ */
+
+export function useGetBrandSignals<TData = Awaited<ReturnType<typeof getBrandSignals>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getBrandSignals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetBrandSignalsQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

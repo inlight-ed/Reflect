@@ -38,7 +38,7 @@ Four Recharts charts in three files (`components/seller.tsx`, `sales-dashboard.t
 | AN-10 | Chart | Each chart builds its own card, head, legend and empty handling; a chart with one point or no points is handled differently in each. | 3 files | P3 · ✅ AN-4 |
 | AN-11 | Table | Numbers are left-aligned (`.data-table th, td` have no numeric alignment), so digits do not line up; cell text colour is a literal (`#bfc6ce`). | `index.css:153-157` | P2 · ✅ AN-5 |
 | AN-12 | Table | Column pinning and the scroll cue exist (C01 PR1) but are not written down as a rule for new tables. | `index.css:665,817` | P3 · ✅ AN-5 (`ui-components.md`) |
-| AN-13 | Trust | Period, source and update time are shown by `PageHead`, `DataSourceBadge` and `DataFreshness`; blocks inside a page do not say when their period or source differs from the page's (e.g. market months vs the seller's period). | | P3 |
+| AN-13 | Trust | Period, source and update time are shown by `PageHead`, `DataSourceBadge` and `DataFreshness`; blocks inside a page do not say when their period or source differs from the page's (e.g. market months vs the seller's period). | | P3 · ✅ AN-6 |
 
 What already works and stays: `metricChangeTone` (C01-12), estimate badge on KPI cards, dashed "previous" line (a non-colour cue), "not comparable" months drawn faded with a legend, `formatMonthShort` / `formatMonthYear`, product drill-down kept in the URL (I-5), sticky first column and decision column on narrow screens.
 
@@ -100,7 +100,7 @@ One module for display formatting, `lib/format.ts` (money, counts and dates stay
 
 ### 2.6 Periods, comparisons and trust
 
-- The page period comes from `usePeriod`; a block whose period differs (market months, campaign windows, plan dates) says so in its head.
+- The page period comes from `usePeriod`; a block whose period differs (market months, campaign windows, plan dates) says so in its head. Done in AN-6: the sales report names its months (`.block-scope`, "Месяцы отчёта: … Период страницы к нему не применяется"); the brand overview names RedStat and its date over seller prices and the campaign window over media; the market block already carries "RedStat · month".
 - The comparison is always named next to the change (to the previous period / to last year), never implied.
 - Source and freshness: the page shows them in `PageHead`; a block from another source (RedStat on Competitors) shows its own `DataSourceBadge`. Demo is always marked as demo (C01).
 
@@ -126,6 +126,6 @@ One PR each, in this order. Each PR: screenshots before / after for the screens 
 | AN-3 ✅ | `KpiTile` / `KpiGrid`; `MetricCards`, Products, Data, the sales strip and the totals move to it; partial state | AN-07 | AN-2 |
 | AN-4 ✅ | Chart tokens and palette, `chart-theme.ts` on tokens, stable colours by key, `ChartCard` with states and text alternative; the four charts move to it | AN-08, AN-09, AN-10, C01-13 | AN-1 |
 | AN-5 ✅ | Tables: `.num` alignment, cell colours on tokens, `MissingValue` instead of bare "—" in tables and KPI; table rule written into `ui-components.md` | AN-06, AN-11, AN-12 | AN-1 |
-| AN-6 | Block-level period / source where it differs from the page; update this document to "done" | AN-13 | AN-3, AN-4 |
+| AN-6 ✅ | Block-level period / source where it differs from the page; update this document to "done" | AN-13 | AN-3, AN-4 |
 
 Phase 5 is done when AN-1 to AN-6 are merged and every finding in 1.2 is marked fixed here.

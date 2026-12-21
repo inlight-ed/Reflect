@@ -6,7 +6,7 @@ import { readPriceList } from '@/lib/price-list';
 import { InlineStatus } from '@/components/ui';
 import { HoldButton } from '@/components/motion';
 import { Link } from 'wouter';
-import { fill, formatCurrency, formatLongDate, useI18n } from '@/lib/i18n';
+import { fill, formatCurrency, formatDate, formatLongDate, useI18n } from '@/lib/i18n';
 import { summarizeSellerPrices } from '@/lib/seller-prices';
 import { useSession } from '@/lib/session';
 import { useNow } from '@/lib/use-now';
@@ -93,7 +93,7 @@ export default function BrandOverviewPage() {
       </section>
 
       <section className="rf-overview-section" aria-labelledby="brand-prices" data-testid="brand-prices">
-        <SectionTitle title={<span id="brand-prices">{t('brand.prices')}</span>} note={t(prices?.reference === 'RRP' ? 'prices.noteRrp' : 'prices.note')} />
+        <SectionTitle title={<span id="brand-prices">{t('brand.prices')}</span>} note={[t(prices?.reference === 'RRP' ? 'prices.noteRrp' : 'prices.note'), competitors.data?.refreshedAt ? fill(t('brand.prices.asOf'), { date: formatDate(competitors.data.refreshedAt, locale) }) : null].filter(Boolean).join(' · ')} />
         {cards.length > 0 && <div className="rf-brand-cards" role="group" aria-label={t('brand.cards')} data-testid="brand-cards">
           {cards.map((card) => <button type="button" key={card.kaspiSku} className={`rf-brand-chip ${card.kaspiSku === kaspiSku ? 'active' : ''}`} aria-pressed={card.kaspiSku === kaspiSku} onClick={() => setPicked(card.kaspiSku)} data-testid={`brand-card-${card.kaspiSku}`}>{card.name ?? card.kaspiSku}</button>)}
         </div>}
@@ -129,7 +129,7 @@ export default function BrandOverviewPage() {
       </section>
 
       <section className="rf-overview-section" aria-labelledby="brand-media" data-testid="brand-media">
-        <SectionTitle title={<span id="brand-media">{t('brand.media')}</span>} note={t('brand.media.note')} />
+        <SectionTitle title={<span id="brand-media">{t('brand.media')}</span>} note={[t('brand.media.note'), campaign ? `${formatDate(campaign.startDate, locale)} – ${formatDate(campaign.endDate, locale)}` : null].filter(Boolean).join(' · ')} />
         {impact && campaign
           ? <KpiGrid className="seller-price-tiles">
             <KpiTile label={t('Кампания')} value={<span className="rf-brand-campaign">{campaign.name}</span>} note={t(campaign.channel)} />

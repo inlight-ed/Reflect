@@ -45,8 +45,9 @@ describe("sync recovery after a restart", { skip }, () => {
   it("resumes a run whose heartbeat stopped and leaves a live run alone", async () => {
     const dead = await sellerWithRun(10 * 60_000);
     const live = await sellerWithRun(10_000);
-    const result = await resumeInterruptedSyncs();
-    assert.ok(result.resumed >= 1);
+    // The API server running beside these tests sweeps the same table on its own timer, so it may resume
+    // the dead run first and this call then finds nothing. Either way the database must end up the same.
+    await resumeInterruptedSyncs();
 
     const { db, syncRunsTable } = await database();
     const [old] = await db.select().from(syncRunsTable).where(eq(syncRunsTable.id, dead.runId));

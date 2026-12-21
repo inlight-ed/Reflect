@@ -31,13 +31,13 @@ Four Recharts charts in three files (`components/seller.tsx`, `sales-dashboard.t
 | AN-03 | Change | A missing change in Content events is coloured as positive (`changePct ?? 0`). | `content.tsx:113` | P1 · ✅ AN-2 |
 | AN-04 | Format | Percent is built by hand (`formatNumber(x)` + `"%"`) on 18 lines across 11 files; `formatPercent` (takes a fraction) is used in one. The sign prefix `x > 0 ? '+' : ''` is repeated in 8 places. | see grep in PR AN-1 | P2 · ✅ AN-1 (#49) |
 | AN-05 | Format | `formatCompactCurrency` formats Kazakh with Russian compact words ("1,2 тыс. ₸"), unlike `formatCurrency`, which has a Kazakh branch; Kazakh needs "мың" for thousands. | `lib/i18n.ts:138` | P2 · ✅ AN-1 (#49) |
-| AN-06 | Missing | A value that is not there is a bare `'—'` in 33 places across 10 files; `MissingValue` (reason for screen readers and tooltip) is used in 2 components. | 10 files | P2 |
+| AN-06 | Missing | A value that is not there is a bare `'—'` in 33 places across 10 files; `MissingValue` (reason for screen readers and tooltip) is used in 2 components. | 10 files | P2 · ✅ AN-5 |
 | AN-07 | KPI | Three KPI patterns: `MetricCards`, hand-built `.metric-card` (Products, Data), `.sales-summary-strip`, plus ad-hoc totals in External media and Media plans. Estimated / missing / partial states exist only in `MetricCards`. | | P2 |
 | AN-08 | Chart | Chart colours are hex copies of tokens (`chart-theme.ts`), and the distributor series palette is a hex list picked **by position**, so a distributor changes colour when the list order changes (C01-13). | `chart-theme.ts:7`, `sales-dashboard.tsx:28` | P2 |
 | AN-09 | Chart | Charts have no text alternative: no accessible name or summary; a screen reader gets nothing. | all four charts | P2 |
 | AN-10 | Chart | Each chart builds its own card, head, legend and empty handling; a chart with one point or no points is handled differently in each. | 3 files | P3 |
-| AN-11 | Table | Numbers are left-aligned (`.data-table th, td` have no numeric alignment), so digits do not line up; cell text colour is a literal (`#bfc6ce`). | `index.css:153-157` | P2 |
-| AN-12 | Table | Column pinning and the scroll cue exist (C01 PR1) but are not written down as a rule for new tables. | `index.css:665,817` | P3 |
+| AN-11 | Table | Numbers are left-aligned (`.data-table th, td` have no numeric alignment), so digits do not line up; cell text colour is a literal (`#bfc6ce`). | `index.css:153-157` | P2 · ✅ AN-5 |
+| AN-12 | Table | Column pinning and the scroll cue exist (C01 PR1) but are not written down as a rule for new tables. | `index.css:665,817` | P3 · ✅ AN-5 (`ui-components.md`) |
 | AN-13 | Trust | Period, source and update time are shown by `PageHead`, `DataSourceBadge` and `DataFreshness`; blocks inside a page do not say when their period or source differs from the page's (e.g. market months vs the seller's period). | | P3 |
 
 What already works and stays: `metricChangeTone` (C01-12), estimate badge on KPI cards, dashed "previous" line (a non-colour cue), "not comparable" months drawn faded with a legend, `formatMonthShort` / `formatMonthYear`, product drill-down kept in the URL (I-5), sticky first column and decision column on narrow screens.
@@ -91,7 +91,8 @@ One module for display formatting, `lib/format.ts` (money, counts and dates stay
 
 - Numeric columns (`.num`): right-aligned header and cells, tabular numbers. Text columns left. Status column centred only if it holds one tag.
 - Cell colours from tokens; the first column stays the strong one.
-- Missing values: `MissingValue`.
+- Missing values: `MissingValue`. A missing value is never replaced by 0 (the demo product table used to show missing conversion, spend and ROAS as 0).
+- `.table-wrap` is a positioning context, so the hidden reason inside `MissingValue` stays in the scroll area and never widens the page.
 - Width: tables keep `min-width` and scroll inside `.table-wrap`; on narrow screens the first column is pinned and, where a table has a decision column, it is pinned to the right with the scroll cue (C01 PR1). New tables follow this, it is not per-table work.
 - Sorting is **not** added now: no screen has a stated need. If one is defined, it uses a button in the header with `aria-sort`.
 
@@ -115,7 +116,7 @@ One PR each, in this order. Each PR: screenshots before / after for the screens 
 | AN-2 ✅ | `Delta` + one tone rule; fix the six "≥ 0 → positive" places, the "+0%" sales summary and the missing Content change; e2e: zero is neutral, no base is "—" | AN-01, AN-02, AN-03 | AN-1 |
 | AN-3 | `KpiTile` / `KpiGrid`; `MetricCards`, Products, Data, the sales strip and the totals move to it; partial state | AN-07 | AN-2 |
 | AN-4 | Chart tokens and palette, `chart-theme.ts` on tokens, stable colours by key, `ChartCard` with states and text alternative; the four charts move to it | AN-08, AN-09, AN-10, C01-13 | AN-1 |
-| AN-5 | Tables: `.num` alignment, cell colours on tokens, `MissingValue` instead of bare "—" in tables and KPI; table rule written into `ui-components.md` | AN-06, AN-11, AN-12 | AN-1 |
+| AN-5 ✅ | Tables: `.num` alignment, cell colours on tokens, `MissingValue` instead of bare "—" in tables and KPI; table rule written into `ui-components.md` | AN-06, AN-11, AN-12 | AN-1 |
 | AN-6 | Block-level period / source where it differs from the page; update this document to "done" | AN-13 | AN-3, AN-4 |
 
 Phase 5 is done when AN-1 to AN-6 are merged and every finding in 1.2 is marked fixed here.

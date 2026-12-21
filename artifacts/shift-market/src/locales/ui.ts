@@ -355,6 +355,7 @@ export const ui: Catalog = {
   "prices.title": ["Цены продавцов на карточке", "Карточкадағы сатушылар бағасы", "Seller prices on this card"],
   "prices.note": ["сравнение с медианой предложений, не с РРЦ", "ұсыныстар медианасымен салыстыру, ұсынылған бөлшек бағамен емес", "against the median offer, not the RRP"],
   "prices.count": ["Продавцов с ценой", "Бағасы бар сатушылар", "Sellers with a price"],
+  "forecast.noReorder": ["Дозаказ не нужен", "Қосымша тапсырыс қажет емес", "No reorder needed"],
   "prices.median": ["Медианная цена", "Медиандық баға", "Median price"],
   "prices.rrp": ["РРЦ бренда", "Брендтің ұсынылған бағасы", "Brand RRP"],
   "prices.medianShort": ["медиана {price}", "медиана {price}", "median {price}"],

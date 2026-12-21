@@ -153,10 +153,15 @@ button { cursor: pointer; }
 .timeline-date { color:var(--app-text-muted); font:var(--rf-text-sm) var(--rf-font-sans); font-variant-numeric:tabular-nums; }
 .timeline-label { color:var(--rf-color-text); font-size:12px; font-weight:600; }
 .timeline-detail { margin-top:3px; color:var(--rf-color-text-subtle); font-size:11px; line-height:1.4; }
-.table-wrap { overflow-x:auto; }
+/* position: an absolutely placed child (the hidden reason of MissingValue) stays inside the scroll area instead of widening the page. */
+.table-wrap { position:relative; overflow-x:auto; }
 .data-table { width:100%; border-collapse:collapse; min-width:720px; }
 .data-table th { padding:12px 15px; color:var(--app-text-muted); border-bottom:1px solid var(--rf-color-border); text-align:left; font:500 var(--rf-text-sm) var(--rf-font-sans); white-space:nowrap; font-variant-numeric:tabular-nums; }
-.data-table td { padding:15px; border-bottom:1px solid var(--rf-color-surface-control); color:#bfc6ce; font-size:12px; white-space:nowrap; }
+.data-table td { padding:15px; border-bottom:1px solid var(--rf-color-surface-control); color:var(--rf-color-text); font-size:12px; white-space:nowrap; }
+/* Numeric columns (analytics-ui 2.5): right-aligned with tabular digits, so values line up by place. */
+.data-table th.num, .data-table td.num { text-align:right; font-variant-numeric:tabular-nums; }
+.data-table td.num .table-sub { text-align:right; }
+.data-table td.num .delta { justify-content:flex-end; }
 .data-table tr:last-child td { border-bottom:0; }
 .data-table tbody tr:hover { background:var(--app-surface-hover); }
 .data-table td:first-child { color:var(--rf-color-text-strong); font-weight:600; }

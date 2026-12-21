@@ -292,7 +292,7 @@
 .rf-refreshing { display: inline-flex; align-items: center; gap: 6px; min-height: 20px; color: var(--rf-color-text-muted); font-size: var(--rf-text-sm); white-space: nowrap; }
 .rf-refreshing:empty { display: none; }
 .rf-refreshing-icon { width: 14px; height: 14px; animation: spin 1s linear infinite; }
-.rf-missing { color: var(--rf-color-text-subtle); cursor: help; }
+.rf-missing { position: relative; color: var(--rf-color-text-subtle); cursor: help; }
 .rf-empty { display: grid; justify-items: center; gap: var(--rf-space-2); }
 .rf-empty-title { margin: var(--rf-space-1) 0 0; color: var(--rf-color-text-strong); font: var(--rf-weight-semibold) var(--rf-text-base) / 1.4 var(--rf-font-sans); }
 .rf-empty-hint { max-width: 52ch; margin: 0; color: var(--rf-color-text-secondary); font-size: var(--rf-text-md); line-height: 1.5; }

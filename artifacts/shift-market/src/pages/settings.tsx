@@ -6,7 +6,7 @@ import { getGetIntegrationsQueryKey, getGetSyncRunsQueryKey, useDeleteConnection
 import { formatDate, formatNumber, formatTime, useI18n } from '@/lib/i18n';
 import { useShownError } from '@/lib/query-state';
 import { useSession } from '@/lib/session';
-import { EmptyState, ErrorState, LoadingState, PageFrame, PageHead, SectionTitle, demoSource, statusLabel, useText, BlockError } from '@/components/common';
+import { EmptyState, ErrorState, LoadingState, MissingValue, PageFrame, PageHead, SectionTitle, demoSource, statusLabel, useText, BlockError } from '@/components/common';
 import { TeamSection } from '@/components/workspace';
 import { HoldButton } from '@/components/motion';
 import { InlineStatus } from '@/components/ui';
@@ -76,13 +76,13 @@ function SyncRunLog({ runs }: { runs: SyncRun[] }) {
   return <>
     <SectionTitle title={t('conn.runs.title')} note={t('conn.runs.note')} />
     <div className="card table-wrap" data-testid="sync-runs"><table className="data-table">
-      <thead><tr><th>{t('Дата')}</th><th>{t('conn.runs.source')}</th><th>{t('conn.runs.result')}</th><th>{t('conn.runs.rows')}</th><th>{t('conn.runs.duration')}</th></tr></thead>
+      <thead><tr><th>{t('Дата')}</th><th>{t('conn.runs.source')}</th><th>{t('conn.runs.result')}</th><th className="num">{t('conn.runs.rows')}</th><th className="num">{t('conn.runs.duration')}</th></tr></thead>
       <tbody>{runs.map((run) => <tr key={run.id}>
         <td>{formatDate(run.startedAt, locale)} {formatTime(run.startedAt, locale)}</td>
         <td>{t(`conn.${run.kind}.title`)}</td>
         <td className={run.status === 'FAILED' ? 'negative' : run.status === 'DONE' ? 'positive' : 'neutral'}>{t(`conn.runs.${run.status}`)}{run.detail && <span className="table-sub">{sourceT(run.detail)}</span>}</td>
-        <td>{run.rows === null || run.rows === undefined ? '—' : formatNumber(run.rows, locale)}</td>
-        <td>{seconds(run) === null ? '—' : `${formatNumber(seconds(run)!, locale)} ${t('conn.runs.sec')}`}</td>
+        <td className="num">{run.rows === null || run.rows === undefined ? <MissingValue reason="notProvided" /> : formatNumber(run.rows, locale)}</td>
+        <td className="num">{seconds(run) === null ? <MissingValue reason="notProvided" /> : `${formatNumber(seconds(run)!, locale)} ${t('conn.runs.sec')}`}</td>
       </tr>)}</tbody>
     </table></div>
   </>;

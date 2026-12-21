@@ -130,8 +130,8 @@ export default function DataPage() {
 
       <SectionTitle title={t('data.history')} />
       <div className="card table-wrap">
-        {summary.imports.length ? <table className="data-table"><thead><tr><th>{t('Дата')}</th><th>{t('data.col.what')}</th><th>{t('data.col.source')}</th><th>{t('data.col.rows')}</th></tr></thead><tbody>
-          {summary.imports.map((row) => <tr key={row.id}><td>{formatDate(row.createdAt, locale)} {formatTime(row.createdAt, locale)}</td><td>{t(`data.kind.${row.kind}`)}<span className="table-sub">{row.fileName ?? ''}</span></td><td>{t(`data.source.${row.source}`)}</td><td>{formatNumber(row.rows, locale)}</td></tr>)}
+        {summary.imports.length ? <table className="data-table"><thead><tr><th>{t('Дата')}</th><th>{t('data.col.what')}</th><th>{t('data.col.source')}</th><th className="num">{t('data.col.rows')}</th></tr></thead><tbody>
+          {summary.imports.map((row) => <tr key={row.id}><td>{formatDate(row.createdAt, locale)} {formatTime(row.createdAt, locale)}</td><td>{t(`data.kind.${row.kind}`)}<span className="table-sub">{row.fileName ?? ''}</span></td><td>{t(`data.source.${row.source}`)}</td><td className="num">{formatNumber(row.rows, locale)}</td></tr>)}
         </tbody></table> : <EmptyState label="imports" message={t('onboarding.step1.body')} />}
       </div>
       </>}

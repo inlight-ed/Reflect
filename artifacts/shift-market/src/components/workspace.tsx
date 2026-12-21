@@ -195,7 +195,10 @@ export function TeamSection() {
   const [name, setName] = useState(workspace?.name ?? '');
   const [error, setError] = useState('');
   const [, navigate] = useLocation();
-  useEffect(() => { setName(workspace?.name ?? ''); setLink(null); setInviteClients(null); }, [workspace?.id, workspace?.name]);
+  // Another workspace, or a new name for this one, resets the form.
+  const formKey = `${workspace?.id ?? ''}\u0000${workspace?.name ?? ''}`;
+  const [formFor, setFormFor] = useState(formKey);
+  if (formFor !== formKey) { setFormFor(formKey); setName(workspace?.name ?? ''); setLink(null); setInviteClients(null); }
   if (!workspace) return null;
 
   const me = session?.user?.id;

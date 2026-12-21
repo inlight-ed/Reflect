@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { getGetExternalMediaQueryKey, useCreateExternalCampaign, useGetExternalMedia } from '@workspace/api-client-react';
@@ -25,10 +25,9 @@ export default function ExternalMediaPage() {
   const [selectedId, setSelectedId] = useState('');
   const [form, setForm] = useState<CampaignForm>(emptyForm);
   const [formError, setFormError] = useState('');
-  useEffect(() => {
-    const first = query.data?.impacts?.[0]?.campaignId ?? query.data?.campaigns?.[0]?.id;
-    if (!selectedId && first) setSelectedId(first);
-  }, [query.data, selectedId]);
+  // Until the viewer picks one, the first campaign is selected (and stays selected when more are added).
+  const first = query.data?.impacts?.[0]?.campaignId ?? query.data?.campaigns?.[0]?.id;
+  if (!selectedId && first) setSelectedId(first);
   if (query.isLoading) return <LoadingState />;
   if (query.isError || !query.data) return <ErrorState error={query.error} onRetry={query.refetch} source={query.data?.source} />;
   const data = query.data;

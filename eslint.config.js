@@ -18,13 +18,11 @@ export default tseslint.config(
     plugins: { 'react-hooks': reactHooks },
     languageOptions: { globals: globals.browser },
     rules: {
+      // All recommended rules are errors, the React Compiler ones (refs, set-state-in-effect, purity) included (plan #33, 5.3).
       ...reactHooks.configs.recommended.rules,
-      // The classic hook rules stay errors. The React Compiler diagnostics added in plugin v7 report
-      // patterns the app uses on purpose today; fixing them means reworking effects and refs, so they
-      // are warnings until that refactor (plan #33).
-      'react-hooks/refs': 'warn',
-      'react-hooks/set-state-in-effect': 'warn',
-      'react-hooks/purity': 'warn',
+      'react-hooks/refs': 'error',
+      'react-hooks/set-state-in-effect': 'error',
+      'react-hooks/purity': 'error',
     },
   },
   {

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '@workspace/api-client-react';
 
 /**
@@ -63,11 +63,14 @@ export function createRetryGuard(refetch: () => Promise<unknown> | unknown, onCh
  */
 export function useRetry(refetch: () => Promise<unknown> | unknown) {
   const [pending, setPending] = useState(false);
+  // The guard calls the newest refetch, which is stored after each render, not during it.
   const latest = useRef(refetch);
-  latest.current = refetch;
+  useEffect(() => { latest.current = refetch; });
   const guard = useRef<ReturnType<typeof createRetryGuard> | null>(null);
-  guard.current ??= createRetryGuard(() => latest.current(), setPending);
-  const retry = useCallback(() => guard.current!.run(), []);
+  const retry = useCallback(() => {
+    guard.current ??= createRetryGuard(() => latest.current(), setPending);
+    return guard.current.run();
+  }, []);
   return { retry, pending };
 }
 
@@ -81,9 +84,10 @@ export function nextShownError(previous: unknown, state: { error: unknown; isFet
 }
 
 export function useShownError(state: { error: unknown; isFetching: boolean }) {
-  const shown = useRef<unknown>(null);
-  shown.current = nextShownError(shown.current, state);
-  return shown.current;
+  const [shown, setShown] = useState<unknown>(null);
+  const next = nextShownError(shown, state);
+  if (next !== shown) setShown(next);
+  return next;
 }
 
 /**
@@ -92,7 +96,7 @@ export function useShownError(state: { error: unknown; isFetching: boolean }) {
  * of replacing everything with an error.
  */
 export function useLastData<T>(data: T | undefined): T | undefined {
-  const last = useRef<T | undefined>(undefined);
-  if (data !== undefined) last.current = data;
-  return last.current;
+  const [last, setLast] = useState<T | undefined>(data);
+  if (data !== undefined && data !== last) setLast(data);
+  return data ?? last;
 }

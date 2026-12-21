@@ -69,7 +69,7 @@ export function ForecastList({ items }: { items: ForecastItem[] }) {
             <div className="forecast-name"><strong>{item.name}</strong><span>{item.sku} · {text('forecast.pace', { velocity: item.velocity })}</span></div>
             <div className="forecast-meter" aria-hidden><span style={{ width: `${Math.min(100, (item.coverDays / Math.max(item.leadTimeDays + 7, 1)) * 100)}%` }} /></div>
             <div className="forecast-days"><strong>{text('forecast.days', { days: Math.floor(item.coverDays) })}</strong><span>{text('forecast.until', { date: item.stockoutDate })}</span></div>
-            <div className="forecast-order">{item.reorderQty > 0 ? text('forecast.reorder', { qty: item.reorderQty }) : '—'}</div>
+            <div className="forecast-order">{item.reorderQty > 0 ? text('forecast.reorder', { qty: item.reorderQty }) : t('forecast.noReorder')}</div>
             <div className="forecast-stock">{formatNumber(item.stock, locale)}</div>
           </div>
         );
@@ -123,15 +123,15 @@ export function Outcomes() {
       {notice}
       <div className="card table-wrap" data-testid="outcomes">
         <table className="data-table">
-          <thead><tr><th>{t('Дата')}</th><th>{t('Товар')}</th><th>{t('Статус')}</th><th>{t('outcomes.before')}</th><th>{t('outcomes.after')}</th><th>{t('Рост')}</th></tr></thead>
+          <thead><tr><th>{t('Дата')}</th><th>{t('Товар')}</th><th>{t('Статус')}</th><th className="num">{t('outcomes.before')}</th><th className="num">{t('outcomes.after')}</th><th className="num">{t('Рост')}</th></tr></thead>
           <tbody>{items.slice(0, 12).map((item) => (
             <tr key={item.id}>
               <td>{formatDate(item.createdAt, locale)}</td>
               <td>{item.object}<span className="table-sub">{t(item.actionType === 'RESTOCK' ? 'ДОЗАКАЗАТЬ' : item.actionType)}</span></td>
               <td><span className={`status-tag verdict-tag ${item.verdict.toLowerCase()}`}>{t(`verdict.${item.verdict}`)}</span></td>
-              <td>{item.beforePerDay === null || item.beforePerDay === undefined ? <MissingValue reason="notCalculable" /> : formatCurrency(item.beforePerDay, locale)}</td>
-              <td>{item.afterPerDay === null || item.afterPerDay === undefined ? <span className="neutral">{t('outcomes.waiting')}</span> : <>{formatCurrency(item.afterPerDay, locale)}<span className="table-sub">{text('outcomes.days', { days: item.daysAfter ?? 0 })}</span></>}</td>
-              <td><Delta pct={item.changePct} /></td>
+              <td className="num">{item.beforePerDay === null || item.beforePerDay === undefined ? <MissingValue reason="notCalculable" /> : formatCurrency(item.beforePerDay, locale)}</td>
+              <td className="num">{item.afterPerDay === null || item.afterPerDay === undefined ? <span className="neutral">{t('outcomes.waiting')}</span> : <>{formatCurrency(item.afterPerDay, locale)}<span className="table-sub">{text('outcomes.days', { days: item.daysAfter ?? 0 })}</span></>}</td>
+              <td className="num"><Delta pct={item.changePct} /></td>
             </tr>
           ))}</tbody>
         </table>

@@ -7,6 +7,7 @@ import { buildRows, FIELDS, missingRequired, readFile, remap, type Dataset, type
 import { useSession } from '@/lib/session';
 import { downloadTemplate } from '@/lib/template';
 import { BlockError, EmptyState, PageFrame, PageHead, SectionTitle, useText } from '@/components/common';
+import { KpiGrid, KpiTile } from '@/components/kpi';
 import { InlineStatus, SkeletonMetric } from '@/components/ui';
 import { useShownError } from '@/lib/query-state';
 import { ProgressBar } from '@/components/motion';
@@ -121,17 +122,17 @@ export default function DataPage() {
       {statusError ? <BlockError error={statusError} onRetry={status.refetch} what={t('data.summary')} stale={Boolean(summary)} refreshing={status.isFetching} testId="data-summary-error" /> : null}
       {!summary ? !statusError && <div className="grid grid-3" aria-busy="true" data-testid="data-summary-loading"><SkeletonMetric /><SkeletonMetric /><SkeletonMetric /></div>
         : <>
-      <div className="grid grid-3">
-        <div className="card metric-card"><div className="eyebrow">{t('data.kind.ORDERS')}</div><div className="metric-value">{formatNumber(summary.orders, locale)}</div><div className="neutral small-note">{t('data.summary.orders')}</div></div>
-        <div className="card metric-card"><div className="eyebrow">{t('data.kind.PRODUCTS')}</div><div className="metric-value">{formatNumber(summary.products, locale)}</div><div className="neutral small-note">{t('data.summary.products')}</div></div>
-        <div className="card metric-card"><div className="eyebrow">{t('data.kind.ADS')}</div><div className="metric-value">{formatNumber(summary.ads, locale)}</div><div className="neutral small-note">{t('data.summary.ads')}</div></div>
-      </div>
+      <KpiGrid columns={3}>
+        <KpiTile label={t('data.kind.ORDERS')} value={formatNumber(summary.orders, locale)} note={t('data.summary.orders')} />
+        <KpiTile label={t('data.kind.PRODUCTS')} value={formatNumber(summary.products, locale)} note={t('data.summary.products')} />
+        <KpiTile label={t('data.kind.ADS')} value={formatNumber(summary.ads, locale)} note={t('data.summary.ads')} />
+      </KpiGrid>
       {summary.firstOrderAt && summary.lastOrderAt && <p className="section-note standalone">{text('data.summary.range', { from: summary.firstOrderAt.slice(0, 10), to: summary.lastOrderAt.slice(0, 10) })}</p>}
 
       <SectionTitle title={t('data.history')} />
       <div className="card table-wrap">
-        {summary.imports.length ? <table className="data-table"><thead><tr><th>{t('Дата')}</th><th>{t('data.col.what')}</th><th>{t('data.col.source')}</th><th>{t('data.col.rows')}</th></tr></thead><tbody>
-          {summary.imports.map((row) => <tr key={row.id}><td>{formatDate(row.createdAt, locale)} {formatTime(row.createdAt, locale)}</td><td>{t(`data.kind.${row.kind}`)}<span className="table-sub">{row.fileName ?? ''}</span></td><td>{t(`data.source.${row.source}`)}</td><td>{formatNumber(row.rows, locale)}</td></tr>)}
+        {summary.imports.length ? <table className="data-table"><thead><tr><th>{t('Дата')}</th><th>{t('data.col.what')}</th><th>{t('data.col.source')}</th><th className="num">{t('data.col.rows')}</th></tr></thead><tbody>
+          {summary.imports.map((row) => <tr key={row.id}><td>{formatDate(row.createdAt, locale)} {formatTime(row.createdAt, locale)}</td><td>{t(`data.kind.${row.kind}`)}<span className="table-sub">{row.fileName ?? ''}</span></td><td>{t(`data.source.${row.source}`)}</td><td className="num">{formatNumber(row.rows, locale)}</td></tr>)}
         </tbody></table> : <EmptyState label="imports" message={t('onboarding.step1.body')} />}
       </div>
       </>}

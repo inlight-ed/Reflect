@@ -89,6 +89,12 @@ button { cursor: pointer; }
 .metric-value { margin:9px 0 5px; color:var(--rf-color-text-strong); font:600 var(--rf-text-2xl) var(--rf-font-sans); font-variant-numeric:tabular-nums; }
 .metric-estimate { display:inline-block; margin-left:8px; padding:2px 6px; border:1px dashed var(--rf-color-warning-border); border-radius:4px; color:var(--rf-color-warning-text); font:500 var(--rf-text-sm) var(--rf-font-sans); vertical-align:middle; cursor:help; font-variant-numeric:tabular-nums; }
 /* Arrow and number on one line (Tailwind makes svg a block, which put the arrow above the number; C01-08). */
+.kpi-note { margin-top:var(--rf-space-1); color:var(--rf-color-text-muted); font:var(--rf-text-sm)/1.4 var(--rf-font-sans); }
+/* KpiTile size="sm": strips and totals inside a card (sales summary, campaign totals). */
+.kpi-tile--sm { min-height:0; padding:11px 12px; }
+.kpi-tile--sm .metric-value { margin:7px 0 0; font-size:var(--rf-text-xl); }
+.kpi-tile--button { width:100%; text-align:left; color:inherit; font:inherit; cursor:pointer; }
+.kpi-tile--button:focus-visible { outline:2px solid var(--rf-color-focus-ring); outline-offset:2px; }
 .metric-change { display:inline-flex; align-items:center; gap:var(--rf-space-1); font:var(--rf-text-sm) var(--rf-font-sans); font-variant-numeric:tabular-nums; }
 .positive { color:var(--app-positive); }
 .negative { color:var(--rf-color-decline); }
@@ -112,10 +118,7 @@ button { cursor: pointer; }
 .report-meta { display:flex; align-items:center; gap:15px; margin-top:18px; padding:10px 0; border-top:1px solid var(--rf-color-border); border-bottom:1px solid var(--rf-color-border); color:var(--rf-color-text-subtle); font:var(--rf-text-sm) var(--rf-font-sans); font-variant-numeric:tabular-nums; }
 .report-meta span { display:inline-flex; align-items:center; gap:6px; }
 .sales-report-status, .import-error, .media-form-error { margin-top:12px; }
-.sales-summary-strip { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:16px; }
-.sales-summary-strip > div { padding:11px 12px; border:1px solid var(--rf-color-border); border-radius:4px; background:var(--rf-color-surface-1); }
-.sales-summary-strip span { display:block; color:var(--app-text-muted); font:var(--rf-text-sm)/1.35 var(--rf-font-sans); font-variant-numeric:tabular-nums; }
-.sales-summary-strip strong { display:block; margin-top:7px; color:var(--rf-color-text-strong); font:600 var(--rf-text-xl) var(--rf-font-sans); font-variant-numeric:tabular-nums; }
+.sales-summary-strip { margin-top:16px; }
 .brand-orders-chart { height:320px; margin-top:11px; }
 .distributor-chart-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
 .distributor-chart { padding:16px 17px 10px; border:1px solid var(--rf-color-border); border-radius:6px; background:var(--app-surface); }
@@ -153,10 +156,15 @@ button { cursor: pointer; }
 .timeline-date { color:var(--app-text-muted); font:var(--rf-text-sm) var(--rf-font-sans); font-variant-numeric:tabular-nums; }
 .timeline-label { color:var(--rf-color-text); font-size:12px; font-weight:600; }
 .timeline-detail { margin-top:3px; color:var(--rf-color-text-subtle); font-size:11px; line-height:1.4; }
-.table-wrap { overflow-x:auto; }
+/* position: an absolutely placed child (the hidden reason of MissingValue) stays inside the scroll area instead of widening the page. */
+.table-wrap { position:relative; overflow-x:auto; }
 .data-table { width:100%; border-collapse:collapse; min-width:720px; }
 .data-table th { padding:12px 15px; color:var(--app-text-muted); border-bottom:1px solid var(--rf-color-border); text-align:left; font:500 var(--rf-text-sm) var(--rf-font-sans); white-space:nowrap; font-variant-numeric:tabular-nums; }
-.data-table td { padding:15px; border-bottom:1px solid var(--rf-color-surface-control); color:#bfc6ce; font-size:12px; white-space:nowrap; }
+.data-table td { padding:15px; border-bottom:1px solid var(--rf-color-surface-control); color:var(--rf-color-text); font-size:12px; white-space:nowrap; }
+/* Numeric columns (analytics-ui 2.5): right-aligned with tabular digits, so values line up by place. */
+.data-table th.num, .data-table td.num { text-align:right; font-variant-numeric:tabular-nums; }
+.data-table td.num .table-sub { text-align:right; }
+.data-table td.num .delta { justify-content:flex-end; }
 .data-table tr:last-child td { border-bottom:0; }
 .data-table tbody tr:hover { background:var(--app-surface-hover); }
 .data-table td:first-child { color:var(--rf-color-text-strong); font-weight:600; }
@@ -263,7 +271,7 @@ button { cursor: pointer; }
 
 /* Product matrix */
 button.matrix-summary { text-align:left; color:inherit; font:inherit; cursor:pointer; transition:border-color .16s, background .16s; }
-button.matrix-summary:hover, button.matrix-summary.active { border-color:var(--rf-color-accent-border); background:#1a1913; }
+button.matrix-summary:hover, button.matrix-summary.active { border-color:var(--rf-color-accent-border); background:var(--rf-color-surface-raised); }
 .matrix-summary-note { font-size:11px; line-height:1.4; }
 .matrix-frame { display:grid; grid-template-columns:18px 1fr; grid-template-rows:auto auto; gap:8px 10px; margin:0 6px 4px; }
 .matrix-axis-y { grid-row:1; grid-column:1; writing-mode:vertical-rl; transform:rotate(180deg); justify-self:center; color:var(--app-text-muted); font:var(--rf-text-sm) var(--rf-font-sans); font-variant-numeric:tabular-nums; }
@@ -325,7 +333,7 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 /* minmax(0,…): a plain 1fr track grows to the table's min-width and pushes the whole page sideways (C01-01). */
 @media (max-width: 1500px) { .media-split { grid-template-columns:minmax(0,1fr); } }
 .impact-totals { display:flex; gap:32px; flex-wrap:wrap; border-top:1px solid var(--rf-color-border-subtle); }
-.impact-totals .metric-value { font-size:21px; }
+.impact-totals > .kpi-grid { flex:1 1 100%; }
 
 /* Content */
 

@@ -1,18 +1,19 @@
 import { fill, formatCurrency, formatNumber, useI18n } from '@/lib/i18n';
 import { formatChange } from '@/lib/format';
 import { UNDERCUT_PCT, type SellerPriceSummary } from '@/lib/seller-prices';
+import { KpiGrid, KpiTile } from '@/components/kpi';
 
 /** The four price-discipline figures of one Kaspi card, against the RRP when set: on Competitors and on the brand overview. */
 export function SellerPriceTiles({ prices }: { prices: SellerPriceSummary }) {
   const { locale, t } = useI18n();
   return (
-    <div className="grid grid-4 seller-price-tiles">
-      <div className="card metric-card"><div className="eyebrow">{t('prices.count')}</div><div className="metric-value" data-testid="seller-prices-count">{formatNumber(prices.count, locale)}</div></div>
+    <KpiGrid className="seller-price-tiles">
+      <KpiTile label={t('prices.count')} value={formatNumber(prices.count, locale)} valueTestId="seller-prices-count" />
       {prices.reference === 'RRP'
-        ? <div className="card metric-card"><div className="eyebrow">{t('prices.rrp')}</div><div className="metric-value" data-testid="seller-prices-rrp">{formatCurrency(prices.referencePrice, locale)}</div><div className="metric-change neutral">{fill(t('prices.medianShort'), { price: formatCurrency(prices.median, locale) })}</div></div>
-        : <div className="card metric-card"><div className="eyebrow">{t('prices.median')}</div><div className="metric-value" data-testid="seller-prices-median">{formatCurrency(prices.median, locale)}</div></div>}
-      <div className="card metric-card"><div className="eyebrow">{t('prices.range')}</div><div className="metric-value" data-testid="seller-prices-range">{formatCurrency(prices.min, locale)} – {formatCurrency(prices.max, locale)}</div><div className="metric-change neutral">{fill(t('prices.spread'), { pct: formatChange(prices.spreadPct, locale).replace(/^\+/, '') })}</div></div>
-      <div className="card metric-card"><div className="eyebrow">{fill(t(prices.reference === 'RRP' ? 'prices.undercutRrp' : 'prices.undercut'), { pct: UNDERCUT_PCT })}</div><div className={`metric-value ${prices.undercutting ? 'negative' : ''}`} data-testid="seller-prices-undercut">{formatNumber(prices.undercutting, locale)}</div><div className="metric-change neutral">{t('prices.undercut.hint')}</div></div>
-    </div>
+        ? <KpiTile label={t('prices.rrp')} value={formatCurrency(prices.referencePrice, locale)} valueTestId="seller-prices-rrp" note={fill(t('prices.medianShort'), { price: formatCurrency(prices.median, locale) })} />
+        : <KpiTile label={t('prices.median')} value={formatCurrency(prices.median, locale)} valueTestId="seller-prices-median" />}
+      <KpiTile label={t('prices.range')} value={`${formatCurrency(prices.min, locale)} – ${formatCurrency(prices.max, locale)}`} valueTestId="seller-prices-range" note={fill(t('prices.spread'), { pct: formatChange(prices.spreadPct, locale).replace(/^\+/, '') })} />
+      <KpiTile label={fill(t(prices.reference === 'RRP' ? 'prices.undercutRrp' : 'prices.undercut'), { pct: UNDERCUT_PCT })} value={formatNumber(prices.undercutting, locale)} valueTone={prices.undercutting ? 'negative' : undefined} valueTestId="seller-prices-undercut" note={t('prices.undercut.hint')} />
+    </KpiGrid>
   );
 }

@@ -5,7 +5,7 @@ import { Link, useLocation, useSearch } from 'wouter';
 import { getGetCardAnalysisQueryKey, useCreateCardEvent, useGetCardAnalysis, type CardEventInputKind, type CheckItem } from '@workspace/api-client-react';
 import { formatCurrency, formatDate, useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
-import { EmptyState, ErrorState, LoadingState, PageFrame, PageHead, SectionTitle, SourcePill, useText } from '@/components/common';
+import { EmptyState, ErrorState, LoadingState, MissingValue, PageFrame, PageHead, SectionTitle, SourcePill, useText } from '@/components/common';
 import { Onboarding } from '@/components/seller';
 import { readParam, withParam } from '@/lib/url-state';
 import { Delta } from '@/components/delta';
@@ -96,8 +96,8 @@ export default function ContentPage() {
         <>
           <SectionTitle title={data.reviews ? text('card.reviewsSummary', { count: data.reviews.count, rating: data.reviews.averageRating ?? 0 }) : t('card.themes.praise')} note={t(data.themes.mode === 'AI' ? 'card.themes.ai' : 'card.themes.rules')} />
           <div className="grid grid-2">
-            <div className="card card-pad theme-card positive"><div className="check-head"><ThumbsUp size={15} aria-hidden /><span className="card-title">{t('card.themes.praise')}</span></div><div className="chips">{data.themes.praise.length ? data.themes.praise.map((theme) => <span className="chip" key={theme}>{t(theme)}</span>) : '—'}</div></div>
-            <div className="card card-pad theme-card negative"><div className="check-head"><ThumbsDown size={15} aria-hidden /><span className="card-title">{t('card.themes.complaints')}</span></div><div className="chips">{data.themes.complaints.length ? data.themes.complaints.map((theme) => <span className="chip" key={theme}>{t(theme)}</span>) : '—'}</div></div>
+            <div className="card card-pad theme-card positive"><div className="check-head"><ThumbsUp size={15} aria-hidden /><span className="card-title">{t('card.themes.praise')}</span></div><div className="chips">{data.themes.praise.length ? data.themes.praise.map((theme) => <span className="chip" key={theme}>{t(theme)}</span>) : <MissingValue reason="notProvided" />}</div></div>
+            <div className="card card-pad theme-card negative"><div className="check-head"><ThumbsDown size={15} aria-hidden /><span className="card-title">{t('card.themes.complaints')}</span></div><div className="chips">{data.themes.complaints.length ? data.themes.complaints.map((theme) => <span className="chip" key={theme}>{t(theme)}</span>) : <MissingValue reason="notProvided" />}</div></div>
           </div>
         </>
       )}
@@ -105,13 +105,13 @@ export default function ContentPage() {
       <SectionTitle title={t('card.events')} note={t('card.events.note')} />
       {signedIn && data.mode === 'USER' ? <AddEvent sku={data.sku} /> : <p className="section-note standalone">{t('card.events.signin')}</p>}
       <div className="card table-wrap">
-        {data.events.length ? <table className="data-table"><thead><tr><th>{t('Дата')}</th><th>{t('card.events.kind')}</th><th>{t('outcomes.before')}</th><th>{t('outcomes.after')}</th><th>{t('Рост')}</th></tr></thead><tbody>
+        {data.events.length ? <table className="data-table"><thead><tr><th>{t('Дата')}</th><th>{t('card.events.kind')}</th><th className="num">{t('outcomes.before')}</th><th className="num">{t('outcomes.after')}</th><th className="num">{t('Рост')}</th></tr></thead><tbody>
           {data.events.map((event) => <tr key={event.id}>
             <td>{formatDate(event.happenedAt, locale)}</td>
             <td>{t(`event.${event.kind}`)}{event.note && <span className="table-sub">{event.note}</span>}</td>
-            <td>{event.beforePerDay === null || event.beforePerDay === undefined ? '—' : formatCurrency(event.beforePerDay, locale)}</td>
-            <td>{event.afterPerDay === null || event.afterPerDay === undefined ? <span className="neutral">{t('outcomes.waiting')}</span> : <>{formatCurrency(event.afterPerDay, locale)}<span className="table-sub">{text('outcomes.days', { days: event.daysAfter ?? 0 })}</span></>}</td>
-            <td><Delta pct={event.changePct} /></td>
+            <td className="num">{event.beforePerDay === null || event.beforePerDay === undefined ? <MissingValue reason="notCalculable" /> : formatCurrency(event.beforePerDay, locale)}</td>
+            <td className="num">{event.afterPerDay === null || event.afterPerDay === undefined ? <span className="neutral">{t('outcomes.waiting')}</span> : <>{formatCurrency(event.afterPerDay, locale)}<span className="table-sub">{text('outcomes.days', { days: event.daysAfter ?? 0 })}</span></>}</td>
+            <td className="num"><Delta pct={event.changePct} /></td>
           </tr>)}
         </tbody></table> : <EmptyState label="events" message={t('card.events.empty')} />}
       </div>

@@ -3,7 +3,8 @@ import { useGetProducts, type Product } from '@workspace/api-client-react';
 import { fill, formatCurrency, formatNumber, formatPercent, useI18n } from '@/lib/i18n';
 import { usePeriod } from '@/lib/period';
 import { useSession } from '@/lib/session';
-import { EmptyState, ErrorState, Hint, LoadingState, PageFrame, PageHead, SectionTitle, demoSource, statusLabel } from '@/components/common';
+import { EmptyState, ErrorState, Hint, LoadingState, MissingValue, PageFrame, PageHead, SectionTitle, demoSource, statusLabel } from '@/components/common';
+import { KpiTile } from '@/components/kpi';
 import { Onboarding, PeriodBar } from '@/components/seller';
 import { DataIssues, ProductEconomics } from '@/components/product-economics';
 import { Button } from '@/components/ui';
@@ -56,10 +57,7 @@ export default function ProductsPage() {
       {issues.length > 0 && <DataIssues issues={issues} onPick={pick} />}
       <div className={`grid ${seller ? 'grid-5' : 'grid-4'}`}>
         {matrix.length ? matrix.map((item, index) => (
-          <button type="button" className={`card metric-card matrix-summary ${filter === item.label ? 'active' : ''}`} key={`${item.label}-${index}`} title={t(item.description)} onClick={() => setFilter(filter === item.label ? 'ALL' : item.label as Filter)} data-testid={`matrix-summary-${index}`}>
-            <div className="eyebrow">{t(statusLabel(item.label))}</div>
-            <div className="metric-value">{item.count}</div>
-          </button>
+          <KpiTile key={`${item.label}-${index}`} className="matrix-summary" label={t(statusLabel(item.label))} value={formatNumber(item.count, locale)} title={t(item.description)} active={filter === item.label} onClick={() => setFilter(filter === item.label ? 'ALL' : item.label as Filter)} testId={`matrix-summary-${index}`} />
         )) : <div className="card"><EmptyState label="items" /></div>}
       </div>
       {(() => {
@@ -92,7 +90,7 @@ export default function ProductsPage() {
         <div className="matrix-caption" aria-live="polite" data-testid="matrix-selection">
           {selected
             ? <><strong>{selected.name}</strong> · {selected.sku} · {seller
-              ? <>{t('products.col.margin')} {selected.marginPct === null || selected.marginPct === undefined ? '—' : formatPercent(selected.marginPct, locale)} · {t('рост спроса')} <Delta pct={selected.trendPct} /></>
+              ? <>{t('products.col.margin')} {selected.marginPct === null || selected.marginPct === undefined ? <MissingValue reason="notProvided" /> : formatPercent(selected.marginPct, locale)} · {t('рост спроса')} <Delta pct={selected.trendPct} /></>
               : <>ROAS {formatMultiplier(selected.roas ?? 0, locale, 1)} · {t('рост спроса')} <Delta pct={selected.trend} /></>} · <span className={`status-tag tag-${selected.opportunity.toLowerCase()}`}>{t(statusLabel(selected.opportunity))}</span></>
             : t('Нажмите на точку, чтобы увидеть товар.')}
         </div>
@@ -114,24 +112,24 @@ function SellerTable({ products, selectedSku, onPick }: { products: Product[]; s
   const { locale, t } = useI18n();
   return <table className="data-table"><thead><tr>
     <th className="col-wrap"><Hint term="SKU">{t('SKU / товар')}</Hint></th>
-    <th>{t('Выручка')}</th>
-    <th>{t('products.col.trend')}</th>
-    <th>{t('products.col.units')}</th>
-    <th>{t('products.col.price')}</th>
-    <th>{t('products.col.margin')}</th>
-    <th><Hint term="stock">{t('Остаток')}</Hint></th>
-    <th>{t('products.col.forecast')}</th>
+    <th className="num">{t('Выручка')}</th>
+    <th className="num">{t('products.col.trend')}</th>
+    <th className="num">{t('products.col.units')}</th>
+    <th className="num">{t('products.col.price')}</th>
+    <th className="num">{t('products.col.margin')}</th>
+    <th className="num"><Hint term="stock">{t('Остаток')}</Hint></th>
+    <th className="num">{t('products.col.forecast')}</th>
     <th className="col-decision">{t('Решение')}</th>
   </tr></thead><tbody>{products.map((product) => (
     <tr key={product.sku} data-testid={`row-product-${product.sku}`} className={product.sku === selectedSku ? 'selected' : undefined}>
       <td className="col-wrap"><button type="button" className="row-link" onClick={() => onPick(product.sku)} aria-pressed={product.sku === selectedSku}>{product.name}</button><span className="table-sub">{product.sku}{product.category && product.category !== '—' ? ` · ${product.category}` : ''}</span></td>
-      <td>{formatCurrency(product.revenue, locale)}</td>
-      <td><Delta pct={product.trendPct} /></td>
-      <td>{formatNumber(product.units, locale)}</td>
-      <td>{product.avgPrice ? formatCurrency(product.avgPrice, locale) : '—'}</td>
-      <td className={product.marginPct !== null && product.marginPct !== undefined && product.marginPct < 0.1 ? 'negative' : 'neutral'}>{product.marginPct === null || product.marginPct === undefined ? <span className="neutral">{t('products.noCost')}</span> : formatPercent(product.marginPct, locale)}{product.marginPct != null && (product.missingCosts?.length ?? 0) > 0 && <span className="table-sub">{t('economics.estimate')}</span>}</td>
-      <td>{product.stock === null || product.stock === undefined ? '—' : formatNumber(product.stock, locale)}</td>
-      <td className={(product.stockCoverDays ?? 99) < (product.leadTimeDays ?? 14) ? 'negative' : 'neutral'}>{product.stockCoverDays === null || product.stockCoverDays === undefined ? '—' : fill(t('{days} дн.'), { days: Math.floor(product.stockCoverDays) })}{product.reorderQty ? <span className="table-sub">{fill(t('forecast.reorder'), { qty: product.reorderQty })}</span> : null}</td>
+      <td className="num">{formatCurrency(product.revenue, locale)}</td>
+      <td className="num"><Delta pct={product.trendPct} /></td>
+      <td className="num">{formatNumber(product.units, locale)}</td>
+      <td className="num">{product.avgPrice ? formatCurrency(product.avgPrice, locale) : <MissingValue reason="notProvided" />}</td>
+      <td className={`num ${product.marginPct !== null && product.marginPct !== undefined && product.marginPct < 0.1 ? 'negative' : 'neutral'}`}>{product.marginPct === null || product.marginPct === undefined ? <span className="neutral">{t('products.noCost')}</span> : formatPercent(product.marginPct, locale)}{product.marginPct != null && (product.missingCosts?.length ?? 0) > 0 && <span className="table-sub">{t('economics.estimate')}</span>}</td>
+      <td className="num">{product.stock === null || product.stock === undefined ? <MissingValue reason="notProvided" /> : formatNumber(product.stock, locale)}</td>
+      <td className={`num ${(product.stockCoverDays ?? 99) < (product.leadTimeDays ?? 14) ? 'negative' : 'neutral'}`}>{product.stockCoverDays === null || product.stockCoverDays === undefined ? <MissingValue reason="notProvided" /> : fill(t('{days} дн.'), { days: Math.floor(product.stockCoverDays) })}{product.reorderQty ? <span className="table-sub">{fill(t('forecast.reorder'), { qty: product.reorderQty })}</span> : null}</td>
       <td className="col-decision"><span className={`status-tag tag-${product.opportunity.toLowerCase()}`}>{t(statusLabel(product.opportunity))}</span></td>
     </tr>
   ))}</tbody></table>;
@@ -140,16 +138,16 @@ function SellerTable({ products, selectedSku, onPick }: { products: Product[]; s
 function DemoTable({ products }: { products: Product[] }) {
   const { locale, t } = useI18n();
   return <table className="data-table"><thead><tr>
-    <th className="col-wrap"><Hint term="SKU">{t('SKU / товар')}</Hint></th><th>{t('Выручка')}</th><th>{t('Заказы')}</th><th><Hint term="CVR">{t('Конверсия')}</Hint></th><th>{t('Расход')}</th><th><Hint term="ROAS">ROAS</Hint></th><th><Hint term="stock">{t('Остаток')}</Hint></th><th className="col-decision">{t('Решение')}</th>
+    <th className="col-wrap"><Hint term="SKU">{t('SKU / товар')}</Hint></th><th className="num">{t('Выручка')}</th><th className="num">{t('Заказы')}</th><th className="num"><Hint term="CVR">{t('Конверсия')}</Hint></th><th className="num">{t('Расход')}</th><th className="num"><Hint term="ROAS">ROAS</Hint></th><th className="num"><Hint term="stock">{t('Остаток')}</Hint></th><th className="col-decision">{t('Решение')}</th>
   </tr></thead><tbody>{products.map((product) => (
     <tr key={product.sku} data-testid={`row-product-${product.sku}`}>
       <td className="col-wrap">{product.name}<span className="table-sub">{product.sku} · {t(product.category)}</span></td>
-      <td>{formatCurrency(product.revenue, locale)}</td>
-      <td>{formatNumber(product.orders, locale)}</td>
-      <td>{formatPercent(product.conversion ?? 0, locale)}</td>
-      <td>{formatCurrency(product.spend ?? 0, locale)}</td>
-      <td className={(product.roas ?? 0) >= 5 ? 'positive' : 'neutral'}>{formatMultiplier(product.roas ?? 0, locale, 1)}</td>
-      <td className={(product.stockCoverDays ?? 99) < 7 ? 'negative' : 'neutral'}>{formatNumber(product.stock ?? 0, locale)}<span className="table-sub">{fill(t('{days} дн.'), { days: product.stockCoverDays ?? 0 })}</span></td>
+      <td className="num">{formatCurrency(product.revenue, locale)}</td>
+      <td className="num">{formatNumber(product.orders, locale)}</td>
+      <td className="num">{product.conversion == null ? <MissingValue reason="notProvided" /> : formatPercent(product.conversion, locale)}</td>
+      <td className="num">{product.spend == null ? <MissingValue reason="notProvided" /> : formatCurrency(product.spend, locale)}</td>
+      <td className={`num ${(product.roas ?? 0) >= 5 ? 'positive' : 'neutral'}`}>{product.roas == null ? <MissingValue reason="notProvided" /> : formatMultiplier(product.roas, locale, 1)}</td>
+      <td className={`num ${(product.stockCoverDays ?? 99) < 7 ? 'negative' : 'neutral'}`}>{product.stock == null ? <MissingValue reason="notProvided" /> : formatNumber(product.stock, locale)}{product.stockCoverDays != null && <span className="table-sub">{fill(t('{days} дн.'), { days: product.stockCoverDays })}</span>}</td>
       <td className="col-decision"><span className={`status-tag tag-${product.opportunity.toLowerCase()}`}>{t(statusLabel(product.opportunity))}</span></td>
     </tr>
   ))}</tbody></table>;

@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { useUpdateProductCosts, type DataIssue, type Product } from '@workspace/api-client-react';
 import { fill, formatCurrency, formatNumber, useI18n } from '@/lib/i18n';
-import { SectionTitle } from '@/components/common';
+import { MissingValue, SectionTitle } from '@/components/common';
 import { InlineStatus } from '@/components/ui';
 import { formatPercentValue } from '@/lib/format';
 
@@ -115,13 +115,13 @@ export function ProductEconomics({ product, onClose }: { product: Product; onClo
       <div className="economics-body">
         <dl className="economics-lines">
           <div><dt>{t('economics.price')}</dt><dd>{money(price)}</dd></div>
-          <div><dt>{t('economics.commission')} · {formatPercentValue(commissionPct, locale)}{missing.has('COMMISSION') && <em> · {t('economics.assumed')}</em>}</dt><dd>{price == null ? '—' : `− ${formatCurrency(price * commissionPct / 100, locale)}`}</dd></div>
+          <div><dt>{t('economics.commission')} · {formatPercentValue(commissionPct, locale)}{missing.has('COMMISSION') && <em> · {t('economics.assumed')}</em>}</dt><dd>{price == null ? <MissingValue reason="notProvided" /> : `− ${formatCurrency(price * commissionPct / 100, locale)}`}</dd></div>
           <div><dt>{t('economics.cost')}</dt><dd>{minus(product.costPrice, missing.has('COST'))}</dd></div>
           <div><dt>{t('economics.logistics')}</dt><dd>{minus(product.logisticsCost, missing.has('LOGISTICS'))}</dd></div>
           <div><dt>{t('economics.other')}</dt><dd>{product.otherCost == null ? <span className="neutral">—</span> : `− ${formatCurrency(product.otherCost, locale)}`}</dd></div>
           <div className="economics-total"><dt>{t('economics.unit')}</dt><dd className={(product.unitMargin ?? 0) < 0 ? 'negative' : ''}>{money(product.unitMargin)}</dd></div>
           <div><dt>{fill(t('economics.units'), { units: formatNumber(product.units, locale) })}</dt><dd /></div>
-          <div><dt>{t('economics.ads')}</dt><dd>{product.adSpend ? `− ${formatCurrency(product.adSpend, locale)}` : '—'}</dd></div>
+          <div><dt>{t('economics.ads')}</dt><dd>{product.adSpend == null ? <MissingValue reason="notProvided" /> : product.adSpend ? `− ${formatCurrency(product.adSpend, locale)}` : formatCurrency(0, locale)}</dd></div>
           <div className="economics-total"><dt>{t('economics.net')}</dt><dd className={(product.netProfit ?? 0) < 0 ? 'negative' : ''} data-testid="economics-net">{money(product.netProfit)}</dd></div>
         </dl>
         <form className="economics-form" onSubmit={submit}>

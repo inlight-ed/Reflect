@@ -6,7 +6,7 @@ import { usePeriod } from '@/lib/period';
 import { useSession } from '@/lib/session';
 import { PeriodBar } from '@/components/seller';
 import { formatCurrency, formatDate, formatNumber, useI18n } from '@/lib/i18n';
-import { EmptyState, ErrorState, Hint, LoadingState, MetricCards, PageFrame, PageHead, Reveal, SectionTitle, SummaryCard, demoSource } from '@/components/common';
+import { EmptyState, ErrorState, Hint, LoadingState, MetricCards, MissingValue, PageFrame, PageHead, Reveal, SectionTitle, SummaryCard, demoSource } from '@/components/common';
 import { DataSourceBadge } from '@/components/data-trust';
 import { Badge } from '@/components/ui';
 import { formatMultiplier, formatPercentValue } from '@/lib/format';
@@ -104,15 +104,15 @@ function AdvertisingActivityFeed({ activities }: { activities: AdvertisingActivi
 function SkuAdsTable({ rows }: { rows: SkuAd[] }) {
   const { locale, t } = useI18n();
   return <div className="card"><div className="table-wrap table-scroll" data-testid="sku-ads"><table className="data-table">
-    <thead><tr><th className="col-wrap">{t('SKU / товар')}</th><th>{t('metric.adSpend')}</th><th>{t('Выручка')}</th><th>ROAS</th><th>{t('ads.col.breakeven')}</th><th className="col-decision">{t('ads.col.verdict')}</th></tr></thead>
+    <thead><tr><th className="col-wrap">{t('SKU / товар')}</th><th className="num">{t('metric.adSpend')}</th><th className="num">{t('Выручка')}</th><th className="num">ROAS</th><th className="num">{t('ads.col.breakeven')}</th><th className="col-decision">{t('ads.col.verdict')}</th></tr></thead>
     <tbody>{rows.map((row) => {
       const verdict = row.roas === null || row.roas === undefined || row.breakevenRoas === null || row.breakevenRoas === undefined ? 'unknown' : row.roas >= row.breakevenRoas ? 'ok' : 'loss';
       return <tr key={row.sku}>
         <td className="col-wrap">{row.name}<span className="table-sub">{row.sku}</span></td>
-        <td>{formatCurrency(row.spend, locale)}</td>
-        <td>{formatCurrency(row.revenue, locale)}</td>
-        <td>{row.roas === null || row.roas === undefined ? '—' : formatMultiplier(row.roas, locale, 2)}</td>
-        <td>{row.breakevenRoas === null || row.breakevenRoas === undefined ? '—' : formatMultiplier(row.breakevenRoas, locale, 2)}</td>
+        <td className="num">{formatCurrency(row.spend, locale)}</td>
+        <td className="num">{formatCurrency(row.revenue, locale)}</td>
+        <td className="num">{row.roas === null || row.roas === undefined ? <MissingValue reason="notProvided" /> : formatMultiplier(row.roas, locale, 2)}</td>
+        <td className="num">{row.breakevenRoas === null || row.breakevenRoas === undefined ? <MissingValue reason="notProvided" /> : formatMultiplier(row.breakevenRoas, locale, 2)}</td>
         <td className="col-decision"><span className={`status-tag ${verdict === 'ok' ? 'tag-scale' : verdict === 'loss' ? 'tag-stop' : 'tag-keep'}`}>{t(`ads.verdict.${verdict}`)}</span></td>
       </tr>;
     })}</tbody>

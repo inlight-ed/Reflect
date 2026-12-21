@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react';
 import { getGetExternalMediaQueryKey, useCreateExternalCampaign, useGetExternalMedia } from '@workspace/api-client-react';
 import { formatCurrency, formatDate, formatNumber, useI18n } from '@/lib/i18n';
 import { ConfidenceDisclosure, EmptyState, ErrorState, Hint, LoadingState, PageFrame, PageHead, SectionTitle, SummaryCard, demoSource, statusLabel } from '@/components/common';
+import { KpiGrid, KpiTile } from '@/components/kpi';
 import { Link } from 'wouter';
 import { useSession } from '@/lib/session';
 import { Button, Dialog, InlineStatus, useToast } from '@/components/ui';
@@ -54,9 +55,9 @@ export default function ExternalMediaPage() {
       <div className="grid split-7-5 media-split">
         <div className="card">
           <div className="card-header"><span className="card-title">{t('Реестр кампаний')}</span><span className="card-kicker">{campaigns.length} {t('событий')}</span></div>
-          {campaigns.length ? <div className="table-wrap table-scroll"><table className="data-table selectable"><thead><tr><th className="col-wrap">{t('Кампания')}</th><th>{t('Канал')}</th><th>{t('Даты')}</th><th>{t('Бюджет')}</th><th>{t('Статус')}</th></tr></thead><tbody>{campaigns.map((campaign) => (
+          {campaigns.length ? <div className="table-wrap table-scroll"><table className="data-table selectable"><thead><tr><th className="col-wrap">{t('Кампания')}</th><th>{t('Канал')}</th><th>{t('Даты')}</th><th className="num">{t('Бюджет')}</th><th>{t('Статус')}</th></tr></thead><tbody>{campaigns.map((campaign) => (
             <tr key={campaign.id} onClick={() => setSelectedId(campaign.id)} className={campaign.id === selectedId ? 'selected-row' : ''} data-testid={`row-campaign-${campaign.id}`}>
-              <td className="col-wrap"><button type="button" className="row-link" onClick={(event) => { event.stopPropagation(); setSelectedId(campaign.id); }} aria-pressed={campaign.id === selectedId} data-testid={`button-campaign-${campaign.id}`}>{campaign.name}</button><span className="table-sub">{t(campaign.objective)}</span></td><td>{t(campaign.channel)}</td><td>{formatDate(campaign.startDate, locale)} — {formatDate(campaign.endDate, locale)}</td><td>{formatCurrency(campaign.budget, locale)}</td><td><span className={`status-tag ${statusTone[campaign.status] ?? 'tag-keep'}`}>{t(statusLabel(campaign.status))}</span></td>
+              <td className="col-wrap"><button type="button" className="row-link" onClick={(event) => { event.stopPropagation(); setSelectedId(campaign.id); }} aria-pressed={campaign.id === selectedId} data-testid={`button-campaign-${campaign.id}`}>{campaign.name}</button><span className="table-sub">{t(campaign.objective)}</span></td><td>{t(campaign.channel)}</td><td>{formatDate(campaign.startDate, locale)} — {formatDate(campaign.endDate, locale)}</td><td className="num">{formatCurrency(campaign.budget, locale)}</td><td><span className={`status-tag ${statusTone[campaign.status] ?? 'tag-keep'}`}>{t(statusLabel(campaign.status))}</span></td>
             </tr>
           ))}</tbody></table></div> : <EmptyState label="кампаний" />}
         </div>
@@ -66,8 +67,12 @@ export default function ExternalMediaPage() {
       <div className="card">
         {selectedImpact ? <>
           <div className="card-header"><span className="card-title">{t('До / во время / после')}</span><span className="card-kicker">{t('GMV и рост заказов')}</span></div>
-          {Array.isArray(selectedImpact.periods) ? <div className="table-wrap table-scroll"><table className="data-table"><thead><tr><th>{t('Период')}</th><th><Hint term="GMV">GMV</Hint></th><th>{t('Заказы')}</th><th>{t('Единицы')}</th><th><Hint term="AOV">{t('Средний чек')}</Hint></th><th>{t('Рост')}</th></tr></thead><tbody>{selectedImpact.periods.map((period, index) => <tr key={`${period.label}-${index}`}><td>{t(period.label)}</td><td>{formatCurrency(period.gmv, locale)}</td><td>{formatNumber(period.orders, locale)}</td><td>{formatNumber(period.units, locale)}</td><td>{formatCurrency(period.aov, locale, 2)}</td><td><Delta pct={period.growth} /></td></tr>)}</tbody></table></div> : <EmptyState label="breakdown" />}
-          <div className="card-pad impact-totals"><div><div className="eyebrow">{t('Базовый GMV')}</div><div className="metric-value">{formatCurrency(selectedImpact.baseline, locale)}</div></div><div><div className="eyebrow">{t('Дополнительный GMV')}</div><div className="metric-value positive">{formatCurrency(selectedImpact.incremental, locale)}</div></div><div><div className="eyebrow"><Hint term="confidence">{t('УВЕРЕННОСТЬ')}</Hint></div><div className="metric-value">{selectedImpact.confidence}%</div></div></div>
+          {Array.isArray(selectedImpact.periods) ? <div className="table-wrap table-scroll"><table className="data-table"><thead><tr><th>{t('Период')}</th><th className="num"><Hint term="GMV">GMV</Hint></th><th className="num">{t('Заказы')}</th><th className="num">{t('Единицы')}</th><th className="num"><Hint term="AOV">{t('Средний чек')}</Hint></th><th className="num">{t('Рост')}</th></tr></thead><tbody>{selectedImpact.periods.map((period, index) => <tr key={`${period.label}-${index}`}><td>{t(period.label)}</td><td className="num">{formatCurrency(period.gmv, locale)}</td><td className="num">{formatNumber(period.orders, locale)}</td><td className="num">{formatNumber(period.units, locale)}</td><td className="num">{formatCurrency(period.aov, locale)}</td><td className="num"><Delta pct={period.growth} /></td></tr>)}</tbody></table></div> : <EmptyState label="breakdown" />}
+          <div className="card-pad impact-totals"><KpiGrid columns={3}>
+            <KpiTile size="sm" label={t('Базовый GMV')} value={formatCurrency(selectedImpact.baseline, locale)} />
+            <KpiTile size="sm" label={t('Дополнительный GMV')} value={formatCurrency(selectedImpact.incremental, locale)} estimated />
+            <KpiTile size="sm" label={<Hint term="confidence">{t('УВЕРЕННОСТЬ')}</Hint>} value={`${selectedImpact.confidence}%`} />
+          </KpiGrid></div>
           <div className="card-pad impact-basis"><ConfidenceDisclosure basis={selectedImpact.confidenceBasis} testId="reveal-impact-confidence" /></div>
         </> : <EmptyState label="impact" message={t(selectedCampaign?.status === 'PLANNED' ? 'media.noImpact' : 'Для этой кампании разбор эффекта ещё не рассчитан. Он появится, когда накопятся данные о продажах до, во время и после кампании.')} />}
       </div>

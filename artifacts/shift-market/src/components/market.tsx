@@ -3,7 +3,7 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis
 import type { MarketContext, MarketPoint } from '@workspace/api-client-react';
 import { axisTick, chartColors, formatMonthShort, gridProps, tooltipProps } from '@/lib/chart-theme';
 import { fill, formatCompactCurrency, formatCurrency, formatMonthYear, formatNumber, useI18n } from '@/lib/i18n';
-import { Reveal, SectionTitle } from '@/components/common';
+import { MissingValue, Reveal, SectionTitle } from '@/components/common';
 import { formatChange, formatPercentValue } from '@/lib/format';
 import { changeTone } from '@/components/delta';
 
@@ -62,17 +62,17 @@ export function MarketSection({ market }: { market: MarketContext }) {
           <SectionTitle title={t('market.segments.title')} note={<>{category.name} {links(category.kaspiUrl, category.redstatUrl)}</>} />
           <div className="card table-wrap">
             <table className="data-table market-segments" data-testid="market-segments">
-              <thead><tr><th>{t('market.segment')}</th><th>{t('market.segments.range')}</th><th>{t('market.segments.share')}</th><th>{t('market.segments.sellers')}</th><th>{t('market.segments.noBrand')}</th></tr></thead>
+              <thead><tr><th>{t('market.segment')}</th><th className="num">{t('market.segments.range')}</th><th className="num">{t('market.segments.share')}</th><th className="num">{t('market.segments.sellers')}</th><th className="num">{t('market.segments.noBrand')}</th></tr></thead>
               <tbody>
                 {category.segments.map((segment) => {
                   const yours = yourSegment === segment.name;
                   return (
                     <tr key={segment.index} className={yours ? 'yours' : undefined}>
                       <td>{segment.name}{yours && <span className="market-yours">{t('market.segments.yours')}</span>}</td>
-                      <td>{formatCurrency(segment.minPrice, locale)} – {formatCurrency(segment.maxPrice, locale)}</td>
-                      <td><span className="share-bar" aria-hidden><i style={{ width: `${Math.min(100, segment.revenueSharePct)}%` }} /></span>{formatPercentValue(segment.revenueSharePct, locale)}</td>
-                      <td>{segment.avgSellers == null ? '—' : formatNumber(segment.avgSellers, locale, 1)}</td>
-                      <td>{segment.noBrandPct == null ? '—' : formatPercentValue(segment.noBrandPct, locale)}</td>
+                      <td className="num">{formatCurrency(segment.minPrice, locale)} – {formatCurrency(segment.maxPrice, locale)}</td>
+                      <td className="num"><span className="share-bar" aria-hidden><i style={{ width: `${Math.min(100, segment.revenueSharePct)}%` }} /></span>{formatPercentValue(segment.revenueSharePct, locale)}</td>
+                      <td className="num">{segment.avgSellers == null ? <MissingValue reason="notProvided" /> : formatNumber(segment.avgSellers, locale, 1)}</td>
+                      <td className="num">{segment.noBrandPct == null ? <MissingValue reason="notProvided" /> : formatPercentValue(segment.noBrandPct, locale)}</td>
                     </tr>
                   );
                 })}

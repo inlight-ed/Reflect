@@ -21,13 +21,15 @@ import { fill, formatCurrency, formatNumber, useI18n } from '@/lib/i18n';
 import { parseMatrices } from '@/lib/import-parse';
 import { parseMediaPlan, toNumber, type ParsedMediaPlan } from '@/lib/media-plan';
 import { useSession } from '@/lib/session';
-import { EmptyState, ErrorState, LoadingState, PageFrame, PageHead, SectionTitle } from '@/components/common';
+import { EmptyState, ErrorState, LoadingState, MissingValue, PageFrame, PageHead, SectionTitle } from '@/components/common';
 import { InlineStatus } from '@/components/ui';
 import { formatShare } from '@/lib/format';
 
 const pct = (value: number | null | undefined, locale: Parameters<typeof formatNumber>[1]) => (value == null ? '—' : formatShare(value, locale));
 const num = (value: number | null | undefined, locale: Parameters<typeof formatNumber>[1]) => (value == null ? '—' : formatNumber(value, locale));
 const money = (value: number | null | undefined, locale: Parameters<typeof formatNumber>[1]) => (value == null ? '—' : formatCurrency(value, locale));
+/** In a table cell a missing value is MissingValue (a reason for screen readers), not a bare dash; in a sentence it stays "—". */
+const show = (text: string) => (text === '—' ? <MissingValue reason="notProvided" /> : text);
 
 export default function MediaPlansPage() {
   const { t } = useI18n();
@@ -176,7 +178,7 @@ function PlanView({ planId }: { planId: string }) {
           <div><dt>{t('media.planImpressions')}</dt><dd>{num(summary.planImpressions, locale)}</dd></div>
           <div><dt>{t('media.planCpm')}</dt><dd>{money(summary.planCpm, locale)}</dd></div>
           <div><dt>{t('media.delivery')}</dt><dd>{summary.withFact ? pct(summary.delivery, locale) : <small>{t('media.noFact')}</small>}</dd></div>
-          <div><dt>{t('media.effectiveCpm')}</dt><dd>{summary.withFact ? money(summary.effectiveCpm, locale) : '—'}</dd></div>
+          <div><dt>{t('media.effectiveCpm')}</dt><dd>{summary.withFact ? show(money(summary.effectiveCpm, locale)) : <MissingValue reason="notCalculable" />}</dd></div>
         </dl>
       )}
       {checks.length > 0 && <Checks checks={checks} />}
@@ -184,8 +186,8 @@ function PlanView({ planId }: { planId: string }) {
       <div className="card table-wrap">
         <table className="data-table media-table" data-testid="media-placements">
           <thead><tr>
-            <th>{t('media.placement')}</th><th>{t('media.cost')}</th><th>{t('media.planShort')}</th><th>{t('media.planCpm')}</th>
-            <th>{t('media.factShort')}</th><th>{t('media.delivery')}</th><th>{t('media.effectiveCpm')}</th>
+            <th>{t('media.placement')}</th><th className="num">{t('media.cost')}</th><th className="num">{t('media.planShort')}</th><th className="num">{t('media.planCpm')}</th>
+            <th className="num">{t('media.factShort')}</th><th className="num">{t('media.delivery')}</th><th className="num">{t('media.effectiveCpm')}</th>
           </tr></thead>
           <tbody>{rows.map((placement) => <PlacementRow key={placement.id} planId={plan.id} placement={placement} />)}</tbody>
         </table>
@@ -245,11 +247,11 @@ function PlacementRow({ planId, placement }: { planId: string; placement: MediaP
   return (
     <tr data-testid={`media-row-${placement.position}`}>
       <td><strong className="media-platform">{placement.platform}</strong>{placement.format}<span className="table-sub">{[placement.buyType, placement.period].filter(Boolean).join(' · ')}</span></td>
-      <td>{money(placement.cost, locale)}</td>
-      <td>{num(placement.planImpressions, locale)}<span className="table-sub">{placement.planClicks != null ? fill(t('media.clicksCtr'), { clicks: num(placement.planClicks, locale), ctr: pct(placement.planCtr, locale) }) : ''}</span></td>
-      <td>{money(placement.planCpm, locale)}</td>
-      <td>
-        {!canEdit ? <span data-testid={`media-fact-readonly-${placement.position}`}>{num(placement.factImpressions, locale)}<span className="table-sub">{placement.factClicks != null ? fill(t('media.clicksOnly'), { clicks: num(placement.factClicks, locale) }) : ''}</span></span> :
+      <td className="num">{show(money(placement.cost, locale))}</td>
+      <td className="num">{show(num(placement.planImpressions, locale))}<span className="table-sub">{placement.planClicks != null ? fill(t('media.clicksCtr'), { clicks: num(placement.planClicks, locale), ctr: pct(placement.planCtr, locale) }) : ''}</span></td>
+      <td className="num">{show(money(placement.planCpm, locale))}</td>
+      <td className="num">
+        {!canEdit ? <span data-testid={`media-fact-readonly-${placement.position}`}>{show(num(placement.factImpressions, locale))}<span className="table-sub">{placement.factClicks != null ? fill(t('media.clicksOnly'), { clicks: num(placement.factClicks, locale) }) : ''}</span></span> :
         <form className="media-fact" onSubmit={submit}>
           <input aria-label={t('media.factImpressions')} inputMode="numeric" placeholder={t('media.factImpressions')} value={impressions} onChange={(event) => setImpressions(event.target.value)} data-testid={`media-fact-impressions-${placement.position}`} />
           <input aria-label={t('media.factClicks')} inputMode="numeric" placeholder={t('media.factClicks')} value={clicks} onChange={(event) => setClicks(event.target.value)} data-testid={`media-fact-clicks-${placement.position}`} />
@@ -257,8 +259,8 @@ function PlacementRow({ planId, placement }: { planId: string; placement: MediaP
           {error && <span className="negative" role="alert">{t('media.factError')}</span>}
         </form>}
       </td>
-      <td className={delivery == null ? '' : delivery < 0.95 ? 'negative' : 'positive'} data-testid={`media-delivery-${placement.position}`}>{pct(delivery, locale)}</td>
-      <td>{money(placement.effectiveCpm, locale)}</td>
+      <td className={`num ${delivery == null ? '' : delivery < 0.95 ? 'negative' : 'positive'}`} data-testid={`media-delivery-${placement.position}`}>{show(pct(delivery, locale))}</td>
+      <td className="num">{show(money(placement.effectiveCpm, locale))}</td>
     </tr>
   );
 }
@@ -271,15 +273,15 @@ function Benchmarks({ rows }: { rows: MediaBenchmark[] }) {
       <SectionTitle title={t('media.benchmarks')} note={t('media.benchmarksNote')} />
       <div className="card table-wrap">
         <table className="data-table" data-testid="media-benchmarks">
-          <thead><tr><th>{t('media.placement')}</th><th>{t('media.used')}</th><th>{t('media.planCpm')}</th><th>{t('media.effectiveCpm')}</th><th>{t('media.delivery')}</th></tr></thead>
+          <thead><tr><th>{t('media.placement')}</th><th>{t('media.used')}</th><th className="num">{t('media.planCpm')}</th><th className="num">{t('media.effectiveCpm')}</th><th className="num">{t('media.delivery')}</th></tr></thead>
           <tbody>
             {shown.map((row) => (
               <tr key={`${row.platform}|${row.format}`}>
                 <td><strong className="media-platform">{row.platform}</strong>{row.format}{row.buyType && <span className="table-sub">{row.buyType}</span>}</td>
                 <td>{fill(t('media.usedValue'), { placements: row.placements, clients: row.clients })}</td>
-                <td>{money(row.planCpm, locale)}</td>
-                <td>{money(row.effectiveCpm, locale)}</td>
-                <td>{pct(row.delivery, locale)}</td>
+                <td className="num">{show(money(row.planCpm, locale))}</td>
+                <td className="num">{show(money(row.effectiveCpm, locale))}</td>
+                <td className="num">{show(pct(row.delivery, locale))}</td>
               </tr>
             ))}
           </tbody>

@@ -4,6 +4,7 @@ import { fill, formatCurrency, formatNumber, formatPercent, useI18n } from '@/li
 import { usePeriod } from '@/lib/period';
 import { useSession } from '@/lib/session';
 import { EmptyState, ErrorState, Hint, LoadingState, MissingValue, PageFrame, PageHead, SectionTitle, demoSource, statusLabel } from '@/components/common';
+import { KpiTile } from '@/components/kpi';
 import { Onboarding, PeriodBar } from '@/components/seller';
 import { DataIssues, ProductEconomics } from '@/components/product-economics';
 import { Button } from '@/components/ui';
@@ -56,10 +57,7 @@ export default function ProductsPage() {
       {issues.length > 0 && <DataIssues issues={issues} onPick={pick} />}
       <div className={`grid ${seller ? 'grid-5' : 'grid-4'}`}>
         {matrix.length ? matrix.map((item, index) => (
-          <button type="button" className={`card metric-card matrix-summary ${filter === item.label ? 'active' : ''}`} key={`${item.label}-${index}`} title={t(item.description)} onClick={() => setFilter(filter === item.label ? 'ALL' : item.label as Filter)} data-testid={`matrix-summary-${index}`}>
-            <div className="eyebrow">{t(statusLabel(item.label))}</div>
-            <div className="metric-value">{item.count}</div>
-          </button>
+          <KpiTile key={`${item.label}-${index}`} className="matrix-summary" label={t(statusLabel(item.label))} value={formatNumber(item.count, locale)} title={t(item.description)} active={filter === item.label} onClick={() => setFilter(filter === item.label ? 'ALL' : item.label as Filter)} testId={`matrix-summary-${index}`} />
         )) : <div className="card"><EmptyState label="items" /></div>}
       </div>
       {(() => {

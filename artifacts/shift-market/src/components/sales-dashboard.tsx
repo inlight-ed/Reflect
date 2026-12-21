@@ -16,6 +16,7 @@ import {
 import { Reveal, SectionTitle } from './common';
 import { InlineStatus } from '@/components/ui';
 import { Delta, percentChange } from '@/components/delta';
+import { KpiGrid, KpiTile } from '@/components/kpi';
 
 // v2: series are read from the file. Reports saved by v1 (fixed distributors) are discarded.
 const salesStorageKey = 'shift-market-sales-report-v2';
@@ -100,11 +101,11 @@ export function SalesDashboard() {
         </div>
       </Reveal>
       {notice && <InlineStatus tone={notice.tone} className="sales-report-status" testId="status-sales-report">{notice.text}</InlineStatus>}
-      <div className="sales-summary-strip">
-        <div><span>{t('Заказы за последний период')}</span><strong>{formatNumber(latest?.total ?? 0, locale)}</strong></div>
-        <div><span>{t('Динамика к прошлому периоду')}</span><strong><Delta pct={growth} testId="sales-summary-change" /></strong></div>
-        <div><span>{t('Периодов в отчёте')}</span><strong>{formatNumber(activeReport.points.length, locale)}</strong></div>
-      </div>
+      <KpiGrid columns={3} className="sales-summary-strip">
+        <KpiTile size="sm" label={t('Заказы за последний период')} value={latest ? formatNumber(latest.total, locale) : null} />
+        <KpiTile size="sm" label={t('Динамика к прошлому периоду')} value={<Delta pct={growth} testId="sales-summary-change" />} />
+        <KpiTile size="sm" label={t('Периодов в отчёте')} value={formatNumber(activeReport.points.length, locale)} />
+      </KpiGrid>
       <div className="brand-orders-chart">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={activeReport.points} margin={{ top: 12, right: 20, left: 0, bottom: 0 }}>

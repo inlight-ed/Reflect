@@ -10,6 +10,7 @@ import { useAnimatedNumber } from '@/components/motion';
 import { DataFreshness, DataSourceBadge, type SourceStatus } from '@/components/data-trust';
 import { Badge, InlineStatus, type BadgeTone } from '@/components/ui';
 import { EmptyState, MissingValue } from '@/components/states';
+import { KpiGrid, KpiTile } from '@/components/kpi';
 import { changeTone } from '@/components/delta';
 import { formatChange, formatMultiplier } from '@/lib/format';
 
@@ -171,23 +172,30 @@ export function MetricCards({ metrics }: { metrics: Metric[] }) {
   const { locale, t } = useI18n();
   if (!metrics.length) return <div className="card"><EmptyState label="metrics" /></div>;
   return (
-    <div className="grid grid-4">
+    <KpiGrid>
       {metrics.map((metric, index) => {
         const term = metricTerm(metric.label);
+        const tone = metricChangeTone(metric);
+        // The arrow follows the API's verdict, not the sign: spend going down is good news.
+        const change = metric.changePct === null
+          ? <MissingValue reason="notCalculable" />
+          : <>{tone === 'neutral' ? null : metric.positive ? <ArrowUpRight size={12} aria-hidden /> : <ArrowDownRight size={12} aria-hidden />} {metric.changePct !== undefined ? formatChange(metric.changePct, locale) : t(metric.change)}</>;
         return (
-          <div className="card metric-card fade-in" key={`${metric.label}-${index}`} data-testid={`metric-card-${index}`}>
-            <div className="eyebrow">{term ? <Hint term={term}>{t(metric.label)}</Hint> : t(metric.label)}</div>
-            <div className="metric-value" data-testid={`text-metric-${index}`}><MetricValue metric={metric} />{metric.estimated && <span className="metric-estimate" title={t('metric.estimated.hint')} data-testid={`metric-estimated-${index}`}>{t('metric.estimated')}</span>}</div>
-            {(() => {
-              const tone = metricChangeTone(metric);
-              return <div className={`metric-change ${tone}`} data-testid={`metric-change-${index}`}>
-                {metric.changePct === null ? <MissingValue reason="notCalculable" /> : <>{tone === 'neutral' ? null : metric.positive ? <ArrowUpRight size={12} aria-hidden /> : <ArrowDownRight size={12} aria-hidden />} {metric.changePct !== undefined ? formatChange(metric.changePct, locale) : t(metric.change)}</>}
-              </div>;
-            })()}
-          </div>
+          <KpiTile
+            key={`${metric.label}-${index}`}
+            className="fade-in"
+            testId={`metric-card-${index}`}
+            valueTestId={`text-metric-${index}`}
+            label={term ? <Hint term={term}>{t(metric.label)}</Hint> : t(metric.label)}
+            value={<MetricValue metric={metric} />}
+            estimated={metric.estimated}
+            change={change}
+            changeTone={tone}
+            changeTestId={`metric-change-${index}`}
+          />
         );
       })}
-    </div>
+    </KpiGrid>
   );
 }
 

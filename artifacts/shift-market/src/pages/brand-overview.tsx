@@ -13,6 +13,7 @@ import { useNow } from '@/lib/use-now';
 import { BlockError, EmptyState, PageFrame, PageHead, SectionTitle, Timeline, demoSource } from '@/components/common';
 import { SalesDashboard } from '@/components/sales-dashboard';
 import { SellerPriceTiles } from '@/components/seller-prices';
+import { KpiGrid, KpiTile } from '@/components/kpi';
 
 /**
  * The overview of a brand that sells through retail chains and resellers on their own Kaspi cabinets
@@ -130,12 +131,12 @@ export default function BrandOverviewPage() {
       <section className="rf-overview-section" aria-labelledby="brand-media" data-testid="brand-media">
         <SectionTitle title={<span id="brand-media">{t('brand.media')}</span>} note={t('brand.media.note')} />
         {impact && campaign
-          ? <div className="grid grid-4 seller-price-tiles">
-            <div className="card metric-card"><div className="eyebrow">{t('Кампания')}</div><div className="metric-value rf-brand-campaign">{campaign.name}</div><div className="metric-change neutral">{t(campaign.channel)}</div></div>
-            <div className="card metric-card"><div className="eyebrow">{t('Бюджет')}</div><div className="metric-value">{formatCurrency(campaign.budget, locale)}</div></div>
-            <div className="card metric-card"><div className="eyebrow">{t('Дополнительный GMV')}</div><div className="metric-value" data-testid="brand-media-incremental">{formatCurrency(impact.incremental, locale)}</div><div className="metric-change neutral">{t('brand.media.estimate')}</div></div>
-            <div className="card metric-card"><div className="eyebrow">{t('brand.media.confidence')}</div><div className="metric-value">{impact.confidence}%</div></div>
-          </div>
+          ? <KpiGrid className="seller-price-tiles">
+            <KpiTile label={t('Кампания')} value={<span className="rf-brand-campaign">{campaign.name}</span>} note={t(campaign.channel)} />
+            <KpiTile label={t('Бюджет')} value={formatCurrency(campaign.budget, locale)} />
+            <KpiTile label={t('Дополнительный GMV')} value={formatCurrency(impact.incremental, locale)} valueTestId="brand-media-incremental" estimated note={t('brand.media.estimate')} />
+            <KpiTile label={t('brand.media.confidence')} value={`${impact.confidence}%`} />
+          </KpiGrid>
           : <div className="card"><EmptyState label="campaigns" /></div>}
         <p className="rf-brand-more"><Link href="/external-media">{t('brand.media.more')}</Link></p>
       </section>

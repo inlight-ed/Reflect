@@ -52,6 +52,8 @@ export function SalesDashboard() {
   const sectionRef = useRef<HTMLElement>(null);
   const activeReport = report ?? demoSalesReport;
   const latest = activeReport.points.at(-1);
+  const firstPeriod = activeReport.points[0]?.period;
+  const lastPeriod = latest?.period;
   const previous = activeReport.points.at(-2);
   const growth = percentChange(latest?.total, previous?.total);
   const seriesLabel = (series: SalesSeries) => series.label === TOTAL_SERIES ? t('Всего') : series.label === OTHER_SERIES ? t('Прочие') : series.label;
@@ -87,7 +89,12 @@ export function SalesDashboard() {
   return <>
     <section className="sales-dashboard" id="sales-report" ref={sectionRef} data-testid="sales-dashboard">
       <div className="sales-dashboard-head">
-        <div><div className="eyebrow">{t(report ? 'ЗАГРУЖЕННЫЙ ОТЧЁТ' : 'ДЕМО-ДАННЫЕ')}</div><h2>{t('Динамика заказов бренда')}</h2></div>
+        <div>
+          <div className="eyebrow">{t(report ? 'sales.source.uploaded' : 'sales.source.demo')}</div>
+          <h2>{t('Динамика заказов бренда')}</h2>
+          {/* The report has its own months; the page period (30/90 days) does not apply to it (analytics-ui 2.6). */}
+          {firstPeriod && lastPeriod && <p className="block-scope" data-testid="sales-report-scope">{fill(t('sales.scope'), { from: formatMonthYear(firstPeriod, locale), to: formatMonthYear(lastPeriod, locale) })}</p>}
+        </div>
         <div className="report-actions">
           <label className="btn secondary upload-button" htmlFor="sales-report-upload"><UploadCloud size={14} /> {t('Загрузить отчёт')}</label>
           <input id="sales-report-upload" type="file" accept=".csv,.xlsx,.xls" onChange={(event) => { void uploadReport(event.target.files?.[0]); event.currentTarget.value = ''; }} data-testid="input-sales-report" />

@@ -637,6 +637,8 @@ test('brand demo: "Требует внимания" lists the card with undercut
 test('charts: every chart has a text summary and can be read as a table', async ({ page }) => {
   await page.goto('/overview');
   const chart = page.getByTestId('brand-orders-chart');
+  // The report keeps its own months; the block says so, since the page period does not apply (analytics-ui 2.6).
+  await expect(page.getByTestId('sales-report-scope')).toContainText('Месяцы отчёта: июль 2026');
   // The picture is an image with a name and a one-line summary built from the points.
   await expect(chart.getByRole('img', { name: 'Динамика заказов бренда' })).toBeVisible();
   await expect(chart.getByTestId('brand-orders-chart-summary')).toContainText('последнее значение 3');

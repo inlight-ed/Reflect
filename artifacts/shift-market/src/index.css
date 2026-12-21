@@ -452,6 +452,7 @@ a.btn { text-decoration:none; }
 .share-bar i { display:block; height:100%; background:var(--app-accent); }
 .market-chart .chart-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
 .market-chart .chart-body { height:260px; margin-top:12px; }
+.block-scope { margin:var(--rf-space-1) 0 0; color:var(--rf-color-text-muted); font:var(--rf-text-sm)/1.4 var(--rf-font-sans); }
 .chart-table-toggle { margin-top:var(--rf-space-3); padding:4px 0; border:0; background:none; color:var(--rf-color-text-secondary); font:var(--rf-text-sm) var(--rf-font-sans); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
 .chart-table-toggle:hover { color:var(--rf-color-text-strong); }
 .chart-table-toggle:focus-visible { outline:2px solid var(--rf-color-focus-ring); outline-offset:2px; border-radius:var(--rf-radius-sm); }

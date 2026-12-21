@@ -197,5 +197,7 @@ export const brandCardsTable = pgTable("brand_cards", {
   workspaceId: text("workspace_id").notNull().references(() => workspacesTable.id, { onDelete: "cascade" }),
   kaspiSku: text("kaspi_sku").notNull(),
   name: text("name"),
+  /** The brand's recommended retail price in tenge; sellers are compared with it when set, else with their median. */
+  rrp: doublePrecision("rrp"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [primaryKey({ columns: [table.workspaceId, table.kaspiSku] })]);

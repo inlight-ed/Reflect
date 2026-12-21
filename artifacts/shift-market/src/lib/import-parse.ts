@@ -17,14 +17,17 @@ export function assertImportable(file: { name: string; size: number }) {
   if (!FORMATS.has(fileExtension(file.name))) throw new Error('import.error.format');
 }
 
-/** Picks the delimiter from the first line, ignoring anything inside quotes. */
+/**
+ * Picks the delimiter from the first line that has one, ignoring anything inside quotes. A title
+ * line above the table ("Прайс-лист L’Oréal") has none, so the header line below it decides.
+ */
 function detectDelimiter(text: string) {
   const counts: Record<string, number> = { ',': 0, ';': 0, '\t': 0 };
   let quoted = false;
   for (const char of text) {
     if (char === '"') quoted = !quoted;
     else if (!quoted && char in counts) counts[char] += 1;
-    else if (!quoted && (char === '\n' || char === '\r')) break;
+    else if (!quoted && (char === '\n' || char === '\r') && Object.values(counts).some((count) => count > 0)) break;
   }
   const best = Object.entries(counts).sort((left, right) => right[1] - left[1])[0];
   return best[1] > 0 ? best[0] : ',';

@@ -10,5 +10,7 @@ export interface BrandCard {
   kaspiSku: string;
   /** The brand's own label for the card */
   name?: string;
+  /** The brand's recommended retail price, tenge */
+  rrp?: number;
   addedAt: Date;
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "brand_cards" ADD COLUMN "rrp" double precision;

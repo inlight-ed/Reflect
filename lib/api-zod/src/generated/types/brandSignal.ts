@@ -5,13 +5,17 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { BrandSignalReference } from './brandSignalReference';
 import type { BrandSignalStatus } from './brandSignalStatus';
 
 export interface BrandSignal {
   kaspiSku: string;
   name?: string;
-  /** UNDERCUT: at least one seller 5% or more under the median; NO_SELLERS: nobody sells the card now; UNAVAILABLE: RedStat did not answer */
+  /** UNDERCUT: at least one seller 5% or more under the RRP, or under the median when no RRP is set; NO_SELLERS: nobody sells the card now; UNAVAILABLE: RedStat did not answer */
   status: BrandSignalStatus;
+  /** What the sellers were compared with */
+  reference?: BrandSignalReference;
+  rrp?: number;
   /** Sellers with a price */
   sellers?: number;
   undercutting?: number;

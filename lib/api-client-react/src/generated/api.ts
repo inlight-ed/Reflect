@@ -30,6 +30,7 @@ import type {
   AuthUser,
   BrandCard,
   BrandCardInput,
+  BrandPriceList,
   BrandSignals,
   CardAnalysis,
   CardEvent,
@@ -56,6 +57,7 @@ import type {
   GetMediaPlansParams,
   GetProductsParams,
   HealthStatus,
+  ImportBrandPrices200,
   ImportInput,
   ImportResult,
   IntegrationStatus,
@@ -3549,6 +3551,77 @@ export const useAddBrandCard = <TError = ErrorType<AddBrandCard400 | void>,
         TContext
       > => {
       return useMutation(getAddBrandCardMutationOptions(options));
+    }
+
+export const getImportBrandPricesUrl = () => {
+
+
+
+
+  return `/api/shift-market/brand-cards/import`
+}
+
+/**
+ * @summary Set RRPs from a price list; unknown codes are added as cards while the limit allows
+ */
+export const importBrandPrices = async (brandPriceList: BrandPriceList, options?: Parameters<typeof customFetch>[1]): Promise<ImportBrandPrices200> => {
+
+  return customFetch<ImportBrandPrices200>(getImportBrandPricesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(brandPriceList)
+  }
+);}
+
+
+
+
+
+export const getImportBrandPricesMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importBrandPrices>>, TError,{data: BodyType<BrandPriceList>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof importBrandPrices>>, TError,{data: BodyType<BrandPriceList>}, TContext> => {
+
+const mutationKey = ['importBrandPrices'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importBrandPrices>>, {data: BodyType<BrandPriceList>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  importBrandPrices(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ImportBrandPricesMutationResult = NonNullable<Awaited<ReturnType<typeof importBrandPrices>>>
+    export type ImportBrandPricesMutationBody = BodyType<BrandPriceList>
+    export type ImportBrandPricesMutationError = ErrorType<void>
+
+    /**
+ * @summary Set RRPs from a price list; unknown codes are added as cards while the limit allows
+ */
+export const useImportBrandPrices = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importBrandPrices>>, TError,{data: BodyType<BrandPriceList>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof importBrandPrices>>,
+        TError,
+        {data: BodyType<BrandPriceList>},
+        TContext
+      > => {
+      return useMutation(getImportBrandPricesMutationOptions(options));
     }
 
 export const getRemoveBrandCardUrl = (kaspiSku: string,) => {

@@ -607,7 +607,11 @@ test('brand demo: the overview answers a brand that sells through partners, not 
   await expect(page.getByTestId('demo-banner')).toContainText('Демо-бренд');
   // Partners, seller prices and media, each from its own page's data; no store figures.
   await expect(page.getByText('Динамика по дистрибьюторам')).toBeVisible();
-  await expect(page.getByTestId('brand-prices').getByTestId('seller-prices-undercut')).toHaveText('2');
+  // The demo brand set an RRP of 6 990 ₸: four of the seven sellers are 5% or more under it.
+  await expect(page.getByTestId('brand-prices').getByTestId('seller-prices-rrp')).toContainText('6');
+  await expect(page.getByTestId('brand-prices').getByTestId('seller-prices-undercut')).toHaveText('4');
+  // For a brand, the sellers of its cards are its network: the section is not called competitors.
+  await expect(page.getByTestId('link-nav-конкуренты')).toHaveText('Продавцы на Kaspi');
   await expect(page.getByTestId('brand-media-incremental')).toBeVisible();
   await expect(page.getByText('Пульс бизнеса')).toHaveCount(0);
   await page.getByTestId('link-brand-sellers').click();
@@ -621,11 +625,13 @@ test('brand demo: the overview answers a brand that sells through partners, not 
 test('brand demo: "Требует внимания" lists the card with undercutting sellers and links to its sellers', async ({ page }) => {
   await page.evaluate(() => window.sessionStorage.setItem('reflect-demo', 'brand'));
   await page.goto('/attention');
-  await expect(page.getByTestId('brand-signals-high')).toContainText('Продавцов ниже медианы на 5% и больше: 2');
+  await expect(page.getByTestId('brand-signals-high')).toContainText('Продавцов ниже РРЦ на 5% и больше: 4');
   await expect(page.getByTestId('attention-badge')).toHaveText('1');
   await page.getByTestId('brand-signal-11700213').getByRole('link').click();
   await expect(page).toHaveURL(/\/competitors\?sku=11700213$/);
-  await expect(page.getByTestId('seller-prices-undercut')).toHaveText('2');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Продавцы на Kaspi');
+  await expect(page.getByTestId('seller-prices-undercut')).toHaveText('4');
+  await expect(page.getByRole('columnheader', { name: 'К РРЦ' })).toBeVisible();
 });
 
 test('competitors: the demo card shows who sells it and who pulls the price under the median', async ({ page }) => {
@@ -814,6 +820,20 @@ test('brand workspace: created from the switcher, it keeps its Kaspi cards on th
   await page.reload();
   await expect(page.getByTestId('brand-cards')).toContainText('11700213');
   await expect(page.getByTestId('brand-cards')).toContainText('22200001');
+
+  // An RRP for the open card, then a price list that sets one card's RRP and adds another.
+  await page.getByTestId('input-brand-rrp').fill('6990');
+  await page.getByTestId('button-brand-rrp').click();
+  await expect(page.getByTestId('button-brand-rrp-clear')).toBeVisible();
+  await page.getByTestId('input-brand-price-list').setInputFiles({
+    name: 'prices.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('Прайс-лист\nНаименование;Код Kaspi;РРЦ\nRevitalift;11700213;7190\nElseve;33300001;3490\nбез кода;;100\n'),
+  });
+  await expect(page.getByTestId('brand-price-list-status')).toContainText('РРЦ обновлена: 1, новых карточек: 1, пропущено строк: 1.');
+  await expect(page.getByTestId('brand-cards')).toContainText('Elseve');
+  await page.getByTestId('brand-card-11700213').click();
+  await expect(page.getByTestId('input-brand-rrp')).toHaveValue('7190');
 
   // Without RedStat, "Требует внимания" says what to connect instead of a store's stock.
   await page.goto('/attention');

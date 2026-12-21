@@ -7,7 +7,7 @@
  */
 
 /**
- * UNDERCUT: at least one seller 5% or more under the median; NO_SELLERS: nobody sells the card now; UNAVAILABLE: RedStat did not answer
+ * UNDERCUT: at least one seller 5% or more under the RRP, or under the median when no RRP is set; NO_SELLERS: nobody sells the card now; UNAVAILABLE: RedStat did not answer
  */
 export type BrandSignalStatus = typeof BrandSignalStatus[keyof typeof BrandSignalStatus];
 

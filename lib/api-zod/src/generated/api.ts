@@ -1699,6 +1699,7 @@ export const GetCompetitorsResponse = zod.object({
 export const GetBrandCardsResponseItem = zod.object({
   "kaspiSku": zod.string(),
   "name": zod.string().optional().describe('The brand\'s own label for the card'),
+  "rrp": zod.number().optional().describe('The brand\'s recommended retail price, tenge'),
   "addedAt": zod.coerce.date()
 })
 export const GetBrandCardsResponse = zod.array(GetBrandCardsResponseItem)
@@ -1710,17 +1711,51 @@ export const GetBrandCardsResponse = zod.array(GetBrandCardsResponseItem)
 export const addBrandCardBodyKaspiSkuRegExp = new RegExp('^[0-9]{5,12}$');
 export const addBrandCardBodyNameMax = 120;
 
+export const addBrandCardBodyRrpExclusiveMin = 0;
+export const addBrandCardBodyRrpMax = 100000000;
+
 
 
 export const AddBrandCardBody = zod.object({
   "kaspiSku": zod.string().regex(addBrandCardBodyKaspiSkuRegExp),
-  "name": zod.string().max(addBrandCardBodyNameMax).optional()
+  "name": zod.string().max(addBrandCardBodyNameMax).optional(),
+  "rrp": zod.number().gt(addBrandCardBodyRrpExclusiveMin).max(addBrandCardBodyRrpMax).optional().describe('Leave out to keep the current RRP; send with clearRrp to remove it'),
+  "clearRrp": zod.boolean().optional()
 })
 
 export const AddBrandCardResponse = zod.object({
   "kaspiSku": zod.string(),
   "name": zod.string().optional().describe('The brand\'s own label for the card'),
+  "rrp": zod.number().optional().describe('The brand\'s recommended retail price, tenge'),
   "addedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Set RRPs from a price list; unknown codes are added as cards while the limit allows
+ */
+export const importBrandPricesBodyRowsItemKaspiSkuRegExp = new RegExp('^[0-9]{5,12}$');
+export const importBrandPricesBodyRowsItemRrpExclusiveMin = 0;
+export const importBrandPricesBodyRowsItemRrpMax = 100000000;
+
+export const importBrandPricesBodyRowsItemNameMax = 120;
+
+export const importBrandPricesBodyRowsMax = 500;
+
+
+
+export const ImportBrandPricesBody = zod.object({
+  "rows": zod.array(zod.object({
+  "kaspiSku": zod.string().regex(importBrandPricesBodyRowsItemKaspiSkuRegExp),
+  "rrp": zod.number().gt(importBrandPricesBodyRowsItemRrpExclusiveMin).max(importBrandPricesBodyRowsItemRrpMax),
+  "name": zod.string().max(importBrandPricesBodyRowsItemNameMax).optional()
+})).min(1).max(importBrandPricesBodyRowsMax)
+})
+
+export const ImportBrandPricesResponse = zod.object({
+  "updated": zod.int().describe('Cards already watched that got the RRP'),
+  "added": zod.int().describe('New cards added with the RRP'),
+  "skipped": zod.int().describe('Rows over the card limit')
 })
 
 
@@ -1746,7 +1781,9 @@ export const GetBrandSignalsResponse = zod.object({
   "cards": zod.array(zod.object({
   "kaspiSku": zod.string(),
   "name": zod.string().optional(),
-  "status": zod.enum(['OK', 'UNDERCUT', 'NO_SELLERS', 'UNAVAILABLE']).describe('UNDERCUT: at least one seller 5% or more under the median; NO_SELLERS: nobody sells the card now; UNAVAILABLE: RedStat did not answer'),
+  "status": zod.enum(['OK', 'UNDERCUT', 'NO_SELLERS', 'UNAVAILABLE']).describe('UNDERCUT: at least one seller 5% or more under the RRP, or under the median when no RRP is set; NO_SELLERS: nobody sells the card now; UNAVAILABLE: RedStat did not answer'),
+  "reference": zod.enum(['RRP', 'MEDIAN']).optional().describe('What the sellers were compared with'),
+  "rrp": zod.number().optional(),
   "sellers": zod.int().optional().describe('Sellers with a price'),
   "undercutting": zod.int().optional(),
   "median": zod.number().optional(),

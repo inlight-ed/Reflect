@@ -49,14 +49,18 @@ function UrgentBadge({ count, testIdValue }: { count: number; testIdValue?: stri
 
 type NavListProps = { items: NavItem[]; isActive: (href: string) => boolean; urgent: number; variant: 'sidebar' | 'drawer'; testIdFor: (item: NavItem) => string };
 
+/** In a brand, the sellers of its cards are its sales network, not competitors. Test ids keep the original label. */
+const labelFor = (href: string, label: string, brand: boolean) => (brand && href === '/competitors' ? 'nav.sellersKaspi' : label);
+
 function NavList({ items, isActive, urgent, variant, testIdFor }: NavListProps) {
   const { t } = useI18n();
+  const brand = useIsBrand();
   return (
     <ul className="rf-nav-list">
       {items.map((item) => {
         const { href, label, icon: Icon } = item;
         const active = isActive(href);
-        const name = t(label);
+        const name = t(labelFor(href, label, brand));
         return (
           <li key={href}>
             <Link href={href} className={`rf-nav-item ${active ? 'active' : ''}`} aria-current={active ? 'page' : undefined} title={variant === 'sidebar' ? name : undefined} data-testid={testIdFor(item)}>
@@ -93,7 +97,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const urgent = brand
     ? (brandSignals.data?.cards ?? []).filter((card) => card.status === 'UNDERCUT' || card.status === 'NO_SELLERS').length
     : attention.data?.high ?? 0;
-  const currentName = t(pageNames[location] || (location.startsWith('/media-plans/') ? 'nav.media' : 'Обзор'));
+  const currentName = t(labelFor(location, pageNames[location] || (location.startsWith('/media-plans/') ? 'nav.media' : 'Обзор'), brand));
   const workspaceName = workspace?.name ?? (demo ? t(demoKind === 'brand' ? 'nav.demoBrand' : 'nav.demoWorkspace') : t('Workspace'));
   const closeMenu = useCallback(() => setMenuOpen(false), []);
 

@@ -17,7 +17,17 @@ describe('price discipline across the sellers of one card', () => {
     const summary = summarizeSellerPrices([
       { name: 'A', price: 10000 }, { name: 'B', price: 10200 }, { name: 'C', price: 9400 }, { name: 'D', price: 9600 }, { name: 'E', price: 12000 },
     ]);
-    assert.deepEqual(summary, { count: 5, min: 9400, median: 10000, max: 12000, spreadPct: 27.7, undercutting: 1 });
+    assert.deepEqual(summary, { count: 5, min: 9400, median: 10000, max: 12000, spreadPct: 27.7, reference: 'MEDIAN', referencePrice: 10000, undercutting: 1 });
+  });
+
+  it('compares with the RRP when the brand set one, even for a single offer', () => {
+    const sellers = [{ name: 'A', price: 10000 }, { name: 'B', price: 10000 }];
+    assert.equal(summarizeSellerPrices(sellers)?.undercutting, 0);
+    const summary = summarizeSellerPrices(sellers, 11000);
+    assert.equal(summary?.reference, 'RRP');
+    assert.equal(summary?.referencePrice, 11000);
+    assert.equal(summary?.undercutting, 2);
+    assert.equal(summarizeSellerPrices([{ name: 'A', price: 9000 }], 10000)?.undercutting, 1);
   });
 
   it('leaves out sellers without a price and needs two prices to compare', () => {

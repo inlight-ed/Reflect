@@ -743,6 +743,32 @@ paths:
                   error: { type: string, enum: [INVALID_KASPI_SKU, TOO_MANY] }
         "403":
           description: Not a brand workspace, or a viewer
+  /shift-market/brand-cards/import:
+    post:
+      operationId: importBrandPrices
+      tags: [intelligence]
+      summary: Set RRPs from a price list; unknown codes are added as cards while the limit allows
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BrandPriceList" }
+      responses:
+        "200":
+          description: What happened to the rows
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [updated, added, skipped]
+                properties:
+                  updated: { type: integer, description: "Cards already watched that got the RRP" }
+                  added: { type: integer, description: "New cards added with the RRP" }
+                  skipped: { type: integer, description: "Rows over the card limit" }
+        "400":
+          description: Invalid rows
+        "403":
+          description: Not a brand workspace, or a viewer
   /shift-market/brand-cards/{kaspiSku}:
     delete:
       operationId: removeBrandCard
@@ -848,6 +874,7 @@ components:
       properties:
         kaspiSku: { type: string }
         name: { type: string, description: "The brand's own label for the card" }
+        rrp: { type: number, description: "The brand's recommended retail price, tenge" }
         addedAt: { type: string, format: date-time }
     BrandCardInput:
       type: object
@@ -855,6 +882,23 @@ components:
       properties:
         kaspiSku: { type: string, pattern: "^[0-9]{5,12}$" }
         name: { type: string, maxLength: 120 }
+        rrp: { type: number, exclusiveMinimum: 0, maximum: 100000000, description: "Leave out to keep the current RRP; send with clearRrp to remove it" }
+        clearRrp: { type: boolean }
+    BrandPriceList:
+      type: object
+      required: [rows]
+      properties:
+        rows:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: object
+            required: [kaspiSku, rrp]
+            properties:
+              kaspiSku: { type: string, pattern: "^[0-9]{5,12}$" }
+              rrp: { type: number, exclusiveMinimum: 0, maximum: 100000000 }
+              name: { type: string, maxLength: 120 }
     BrandSignal:
       type: object
       required: [kaspiSku, status]
@@ -864,7 +908,9 @@ components:
         status:
           type: string
           enum: [OK, UNDERCUT, NO_SELLERS, UNAVAILABLE]
-          description: "UNDERCUT: at least one seller 5% or more under the median; NO_SELLERS: nobody sells the card now; UNAVAILABLE: RedStat did not answer"
+          description: "UNDERCUT: at least one seller 5% or more under the RRP, or under the median when no RRP is set; NO_SELLERS: nobody sells the card now; UNAVAILABLE: RedStat did not answer"
+        reference: { type: string, enum: [RRP, MEDIAN], description: "What the sellers were compared with" }
+        rrp: { type: number }
         sellers: { type: integer, description: "Sellers with a price" }
         undercutting: { type: integer }
         median: { type: number }

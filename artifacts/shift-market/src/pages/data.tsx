@@ -8,7 +8,7 @@ import { useSession } from '@/lib/session';
 import { downloadTemplate } from '@/lib/template';
 import { BlockError, EmptyState, PageFrame, PageHead, SectionTitle, useText } from '@/components/common';
 import { KpiGrid, KpiTile } from '@/components/kpi';
-import { InlineStatus, SkeletonMetric } from '@/components/ui';
+import { Button, Card, InlineStatus, Select, SkeletonMetric } from '@/components/ui';
 import { useShownError } from '@/lib/query-state';
 import { ProgressBar } from '@/components/motion';
 
@@ -30,7 +30,7 @@ export default function DataPage() {
   const nextOrder = useRef(0);
 
   if (!signedIn) {
-    return <PageFrame><PageHead title={t('data.title')} subtitle={t('data.subtitle')} /><div className="card"><EmptyState label="data" message={t('data.signin')} /><div className="center-actions"><Link href="/login" className="btn">{t('landing.cta.login')}</Link></div></div></PageFrame>;
+    return <PageFrame><PageHead title={t('data.title')} subtitle={t('data.subtitle')} /><Card padding="default"><EmptyState label="data" message={t('data.signin')} /><div className="center-actions"><Link href="/login" className="rf-button rf-button--primary">{t('landing.cta.login')}</Link></div></Card></PageFrame>;
   }
 
   const update = (id: string, patch: Partial<Item>) => setItems((current) => current.map((item) => (item.id === id ? { ...item, ...patch } : item)));
@@ -93,7 +93,7 @@ export default function DataPage() {
   const summary = status.data;
   return (
     <PageFrame>
-      <PageHead title={t('data.title')} subtitle={t('data.subtitle')} action={<button type="button" className="btn secondary" onClick={() => void downloadTemplate(locale)} data-testid="button-template"><FileSpreadsheet size={14} /> {t('data.template')}</button>} />
+      <PageHead title={t('data.title')} subtitle={t('data.subtitle')} action={<Button variant="secondary" icon={<FileSpreadsheet />} onClick={() => void downloadTemplate(locale)} data-testid="button-template">{t('data.template')}</Button>} />
       <div
         className={`dropzone ${dragging ? 'dragging' : ''}`}
         onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
@@ -104,15 +104,15 @@ export default function DataPage() {
         <UploadCloud size={28} aria-hidden />
         <p className="dropzone-title">{t('data.drop')}</p>
         <p className="dropzone-hint">{t('data.drop.hint')}</p>
-        <button type="button" className="btn" onClick={() => input.current?.click()}>{t('data.choose')}</button>
+        <Button onClick={() => input.current?.click()}>{t('data.choose')}</Button>
         <input ref={input} type="file" multiple accept=".csv,.xlsx,.xls,.txt" className="visually-hidden-input" onChange={(event) => { if (event.target.files) void addFiles(event.target.files); event.currentTarget.value = ''; }} data-testid="input-data-file" />
         <p className="dropzone-hint">{t('data.template.hint')}</p>
       </div>
       <InlineStatus tone="error" className="import-error">{error}</InlineStatus>
-      {reading.map((entry) => <div className="card card-pad import-reading" role="status" key={entry.id} data-testid="import-reading"><Loader2 size={16} className="spin" aria-hidden /><span>{text('data.reading', { name: entry.name })}</span></div>)}
+      {reading.map((entry) => <Card padding="default" className="import-reading" role="status" key={entry.id} data-testid="import-reading"><Loader2 size={16} className="spin" aria-hidden /><span>{text('data.reading', { name: entry.name })}</span></Card>)}
 
       {items.filter((item) => item.state === 'ready' && item.candidate.dataset && !missingRequired(item.candidate).length).length > 1 && (
-        <div className="import-all"><button type="button" className="btn" onClick={() => { void (async () => { for (const item of items.filter((entry) => entry.state === 'ready' && entry.candidate.dataset && !missingRequired(entry.candidate).length)) await runImport(item); })(); }} data-testid="button-import-all">{t('data.importAll')}</button></div>
+        <div className="import-all"><Button onClick={() => { void (async () => { for (const item of items.filter((entry) => entry.state === 'ready' && entry.candidate.dataset && !missingRequired(entry.candidate).length)) await runImport(item); })(); }} data-testid="button-import-all">{t('data.importAll')}</Button></div>
       )}
       {items.map((item) => <ImportCard key={item.id} item={item} onChange={(candidate) => update(item.id, { candidate, state: 'ready', message: undefined })} onImport={() => void runImport(item)} onRemove={() => setItems((current) => current.filter((other) => other.id !== item.id))} />)}
 
@@ -130,11 +130,11 @@ export default function DataPage() {
       {summary.firstOrderAt && summary.lastOrderAt && <p className="section-note standalone">{text('data.summary.range', { from: summary.firstOrderAt.slice(0, 10), to: summary.lastOrderAt.slice(0, 10) })}</p>}
 
       <SectionTitle title={t('data.history')} />
-      <div className="card table-wrap">
+      <Card padding="none" className="table-wrap">
         {summary.imports.length ? <table className="data-table"><thead><tr><th>{t('Дата')}</th><th>{t('data.col.what')}</th><th>{t('data.col.source')}</th><th className="num">{t('data.col.rows')}</th></tr></thead><tbody>
           {summary.imports.map((row) => <tr key={row.id}><td>{formatDate(row.createdAt, locale)} {formatTime(row.createdAt, locale)}</td><td>{t(`data.kind.${row.kind}`)}<span className="table-sub">{row.fileName ?? ''}</span></td><td>{t(`data.source.${row.source}`)}</td><td className="num">{formatNumber(row.rows, locale)}</td></tr>)}
         </tbody></table> : <EmptyState label="imports" message={t('onboarding.step1.body')} />}
-      </div>
+      </Card>
       </>}
     </PageFrame>
   );
@@ -150,19 +150,15 @@ function ImportCard({ item, onChange, onImport, onRemove }: { item: Item; onChan
   const fields = candidate.dataset ? FIELDS[candidate.dataset] : [];
   const busy = item.state === 'importing';
   return (
-    <section className={`card import-card ${item.state}`} data-testid="import-card">
+    <Card as="section" padding="default" className={`import-card ${item.state}`} data-testid="import-card">
       <div className="import-head">
         <div>
           <strong>{item.fileName}</strong>
           <span className="table-sub">{t('data.sheet')}: {candidate.sheet} · {text('data.rows', { count: candidate.rows.length })}</span>
         </div>
-        <div className="import-kind">
-          <label htmlFor={`kind-${item.id}`}>{candidate.dataset ? t('data.detected') : t('data.unrecognised')}{candidate.isKaspi ? ` · ${t('data.kaspi')}` : ''}</label>
-          <select id={`kind-${item.id}`} value={candidate.dataset ?? ''} disabled={busy || item.state === 'done'} onChange={(event) => onChange(event.target.value ? remap(candidate, event.target.value as Dataset) : { ...candidate, dataset: undefined })} data-testid="select-dataset">
-            <option value="">{t('data.skip')}</option>
-            {(['ORDERS', 'PRODUCTS', 'ADS'] as Dataset[]).map((dataset) => <option key={dataset} value={dataset}>{t(`data.kind.${dataset}`)}</option>)}
-          </select>
-        </div>
+        <Select id={`kind-${item.id}`} className="import-kind" size="sm" label={`${candidate.dataset ? t('data.detected') : t('data.unrecognised')}${candidate.isKaspi ? ` · ${t('data.kaspi')}` : ''}`}
+          value={candidate.dataset ?? ''} disabled={busy || item.state === 'done'} onChange={(event) => onChange(event.target.value ? remap(candidate, event.target.value as Dataset) : { ...candidate, dataset: undefined })} data-testid="select-dataset"
+          placeholder={t('data.skip')} options={(['ORDERS', 'PRODUCTS', 'ADS'] as Dataset[]).map((dataset) => ({ value: dataset, label: t(`data.kind.${dataset}`) }))} />
       </div>
       {candidate.dataset && item.state !== 'done' && (
         <details className="mapping" open={missing.length > 0}>
@@ -187,11 +183,11 @@ function ImportCard({ item, onChange, onImport, onRemove }: { item: Item; onChan
           : missing.length ? <span className="negative">{text('data.missing', { fields: missing.map((key) => t(`field.${key}`)).join(', ') })}</span>
           : candidate.dataset ? <span>{text('data.preview', { count: built.valid })}</span> : <span className="neutral">{t('data.unrecognised')}</span>}
         <div className="import-buttons">
-          {item.state !== 'done' && <button type="button" className="btn secondary" onClick={onRemove} disabled={busy}>{t('Отмена')}</button>}
-          {item.state !== 'done' && candidate.dataset && <button type="button" className="btn" onClick={onImport} disabled={busy || missing.length > 0 || built.valid === 0} data-testid="button-import">{t('data.import')}</button>}
+          {item.state !== 'done' && <Button variant="secondary" onClick={onRemove} disabled={busy}>{t('Отмена')}</Button>}
+          {item.state !== 'done' && candidate.dataset && <Button onClick={onImport} disabled={missing.length > 0 || built.valid === 0} pending={busy} data-testid="button-import">{t('data.import')}</Button>}
         </div>
       </div>
       {busy && item.progress && <ProgressBar value={item.progress.done / Math.max(1, item.progress.total)} label={text('data.importing', { done: item.progress.done, total: item.progress.total })} />}
-    </section>
+    </Card>
   );
 }

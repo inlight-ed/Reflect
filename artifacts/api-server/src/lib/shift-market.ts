@@ -397,13 +397,14 @@ export async function getExternalMedia() {
       ],
       baseline: 1320000,
       incremental: 390000,
-      confidence: 74,
+      // Same score as the campaign breakdown, so the page never shows two confidences for one campaign.
+      confidence: impact.confidence,
     },
     insight: {
       eyebrow: "ESTIMATED IMPACT · DEMO BASELINE",
       title: "Meta activation is associated with a wider demand lift.",
       body: "GMV increased from a synthetic baseline of ₸1.32M to ₸1.71M during the campaign window. Treat this as estimated incremental sales, not exact causal attribution.",
-      confidence: 74,
+      confidence: impact.confidence,
       impact: "+₸390K estimated incremental sales",
       severity: "MEDIUM",
     },

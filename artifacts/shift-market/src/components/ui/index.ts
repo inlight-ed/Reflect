@@ -6,7 +6,7 @@
 export { Button, IconButton, type ButtonProps, type ButtonSize, type ButtonVariant, type IconButtonProps } from './button';
 export { TextField, Select, fieldIds, type TextFieldProps, type SelectProps, type SelectOption } from './field';
 export { Badge, type BadgeProps, type BadgeTone } from './badge';
-export { Card, type CardProps } from './card';
+export { Card, CardHeader, type CardProps, type CardHeaderProps } from './card';
 export { InlineStatus, type InlineStatusProps, type StatusTone } from './inline-status';
 export { ToastProvider, useToast, type ToastApi, type ToastOptions, type ToastProviderProps, type ToastTone } from './toast';
 export { SkeletonText, SkeletonCard, SkeletonMetric } from './skeleton';

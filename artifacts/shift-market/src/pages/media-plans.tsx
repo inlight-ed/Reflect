@@ -22,7 +22,7 @@ import { parseMatrices } from '@/lib/import-parse';
 import { parseMediaPlan, toNumber, type ParsedMediaPlan } from '@/lib/media-plan';
 import { useSession } from '@/lib/session';
 import { EmptyState, ErrorState, LoadingState, MissingValue, PageFrame, PageHead, SectionTitle } from '@/components/common';
-import { InlineStatus } from '@/components/ui';
+import { Button, Card, InlineStatus, TextField } from '@/components/ui';
 import { formatShare } from '@/lib/format';
 
 const pct = (value: number | null | undefined, locale: Parameters<typeof formatNumber>[1]) => (value == null ? '—' : formatShare(value, locale));
@@ -37,7 +37,7 @@ export default function MediaPlansPage() {
   const [, params] = useRoute('/media-plans/:planId');
   const head = <PageHead title="nav.media" lead="media.title" subtitle="media.subtitle" />;
   if (!signedIn) {
-    return <PageFrame>{head}<div className="card"><EmptyState label="media" message={t('media.plansSignin')} /><div className="center-actions"><Link href="/login" className="btn">{t('landing.cta.login')}</Link></div></div></PageFrame>;
+    return <PageFrame>{head}<Card padding="default"><EmptyState label="media" message={t('media.plansSignin')} /><div className="center-actions"><Link href="/login" className="rf-button rf-button--primary">{t('landing.cta.login')}</Link></div></Card></PageFrame>;
   }
   return params?.planId ? <PlanView planId={params.planId} /> : <PlansList head={head} />;
 }
@@ -130,7 +130,7 @@ function Upload({ clients }: { clients: string[] }) {
 
   const variants = parsed ? [...new Set(parsed.placements.map((p) => p.variant))] : [];
   return (
-    <section className="card card-pad media-upload" data-testid="media-upload">
+    <Card as="section" padding="default" className="media-upload" data-testid="media-upload">
       <label className="media-file">
         <FileUp size={18} aria-hidden />
         <span>{t('media.upload')}</span>
@@ -139,16 +139,13 @@ function Upload({ clients }: { clients: string[] }) {
       {parsed && (
         <form className="media-preview" onSubmit={save}>
           <p data-testid="media-preview">{fill(t('media.preview'), { title: parsed.title || parsed.fileName, sheet: parsed.sheet, placements: parsed.placements.length, variants: variants.length })}</p>
-          <label>
-            <span>{t('media.client')}</span>
-            <input value={client} onChange={(event) => setClient(event.target.value)} list="media-clients" required placeholder="L'Oréal" data-testid="media-client" />
-            <datalist id="media-clients">{clients.map((name) => <option value={name} key={name} />)}</datalist>
-          </label>
-          <button type="submit" className="btn" disabled={create.isPending || !client.trim()} data-testid="media-save">{t(create.isPending ? 'media.saving' : 'media.save')}</button>
+          <TextField className="media-preview__client" label={t('media.client')} value={client} onChange={(event) => setClient(event.target.value)} list="media-clients" required placeholder="L'Oréal" data-testid="media-client" />
+          <datalist id="media-clients">{clients.map((name) => <option value={name} key={name} />)}</datalist>
+          <Button type="submit" disabled={!client.trim()} pending={create.isPending} data-testid="media-save">{t(create.isPending ? 'media.saving' : 'media.save')}</Button>
         </form>
       )}
       <InlineStatus tone="error" className="media-form-error">{error}</InlineStatus>
-    </section>
+    </Card>
   );
 }
 
@@ -183,7 +180,7 @@ function PlanView({ planId }: { planId: string }) {
       )}
       {checks.length > 0 && <Checks checks={checks} />}
       <SectionTitle title={t('media.placements')} note={t('media.factHint')} />
-      <div className="card table-wrap">
+      <Card padding="none" className="table-wrap">
         <table className="data-table media-table" data-testid="media-placements">
           <thead><tr>
             <th>{t('media.placement')}</th><th className="num">{t('media.cost')}</th><th className="num">{t('media.planShort')}</th><th className="num">{t('media.planCpm')}</th>
@@ -191,7 +188,7 @@ function PlanView({ planId }: { planId: string }) {
           </tr></thead>
           <tbody>{rows.map((placement) => <PlacementRow key={placement.id} planId={plan.id} placement={placement} />)}</tbody>
         </table>
-      </div>
+      </Card>
     </PageFrame>
   );
 }
@@ -255,7 +252,7 @@ function PlacementRow({ planId, placement }: { planId: string; placement: MediaP
         <form className="media-fact" onSubmit={submit}>
           <input aria-label={t('media.factImpressions')} inputMode="numeric" placeholder={t('media.factImpressions')} value={impressions} onChange={(event) => setImpressions(event.target.value)} data-testid={`media-fact-impressions-${placement.position}`} />
           <input aria-label={t('media.factClicks')} inputMode="numeric" placeholder={t('media.factClicks')} value={clicks} onChange={(event) => setClicks(event.target.value)} data-testid={`media-fact-clicks-${placement.position}`} />
-          {changed && <button type="submit" className="btn btn-small" disabled={save.isPending} data-testid={`media-fact-save-${placement.position}`}>{t('media.saveFact')}</button>}
+          {changed && <Button type="submit" size="sm" pending={save.isPending} data-testid={`media-fact-save-${placement.position}`}>{t('media.saveFact')}</Button>}
           {error && <span className="negative" role="alert">{t('media.factError')}</span>}
         </form>}
       </td>
@@ -271,7 +268,7 @@ function Benchmarks({ rows }: { rows: MediaBenchmark[] }) {
   return (
     <>
       <SectionTitle title={t('media.benchmarks')} note={t('media.benchmarksNote')} />
-      <div className="card table-wrap">
+      <Card padding="none" className="table-wrap">
         <table className="data-table" data-testid="media-benchmarks">
           <thead><tr><th>{t('media.placement')}</th><th>{t('media.used')}</th><th className="num">{t('media.planCpm')}</th><th className="num">{t('media.effectiveCpm')}</th><th className="num">{t('media.delivery')}</th></tr></thead>
           <tbody>
@@ -286,7 +283,7 @@ function Benchmarks({ rows }: { rows: MediaBenchmark[] }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </Card>
     </>
   );
 }

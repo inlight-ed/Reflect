@@ -379,8 +379,8 @@ export function Timeline({ events, windowLabel }: { events: TimelineEvent[]; win
 }
 
 type PageHeadProps = {
-  /** Small context line above the title; left out where it would only repeat the title. */
-  eyebrow?: string;
+  /** One context line under the subtitle (today's date, the plan's client). Never above the title (DESIGN.md: no caption over a heading). */
+  context?: string;
   /** The H1: the section's name, the same key as in the navigation (C01-20, decision D4). */
   title: string;
   /** The section's slogan or greeting, shown at the start of the subtitle rather than as the H1. */
@@ -400,14 +400,14 @@ type PageHeadProps = {
   action?: ReactNode;
 };
 
-export function PageHead({ eyebrow, title, lead, subtitle, source, sourceStatus, mode, refreshedAt, refreshedKind = 'updated', dataAsOf, action }: PageHeadProps) {
+export function PageHead({ context, title, lead, subtitle, source, sourceStatus, mode, refreshedAt, refreshedKind = 'updated', dataAsOf, action }: PageHeadProps) {
   const { t } = useI18n();
   const shownSource = source ?? (mode === 'USER' ? 'USER DATA' : undefined);
   // An empty workspace has nothing that could have been updated; its timestamp is only the time of the answer.
   const updated = mode === 'EMPTY' ? undefined : refreshedAt;
   return (
     <div className="page-head">
-      <div>{eyebrow && <div className="eyebrow">{t(eyebrow)}</div>}<h1 className="page-title">{t(title)}</h1><p className="page-subtitle">{lead && <>{t(lead)} </>}{t(subtitle)}</p></div>
+      <div><h1 className="page-title">{t(title)}</h1><p className="page-subtitle">{lead && <>{t(lead)} </>}{t(subtitle)}</p>{context && <p className="page-context" data-testid="page-context">{t(context)}</p>}</div>
       <div className="page-meta">
         {action}
         {shownSource && <DataSourceBadge source={shownSource} status={sourceStatus} />}

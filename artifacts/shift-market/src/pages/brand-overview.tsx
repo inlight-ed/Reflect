@@ -85,7 +85,7 @@ export default function BrandOverviewPage() {
 
   return (
     <PageFrame className="rf-overview rf-brand-overview">
-      <PageHead eyebrow={formatLongDate(now, locale)} title="brand.title" subtitle="brand.subtitle" source={demo ? demoSource : undefined} mode={demo ? 'DEMO' : undefined} />
+      <PageHead context={formatLongDate(now, locale)} title="brand.title" subtitle="brand.subtitle" source={demo ? demoSource : undefined} mode={demo ? 'DEMO' : undefined} />
 
       <section className="rf-overview-section" aria-labelledby="brand-partners">
         <SectionTitle title={<span id="brand-partners">{t('brand.partners')}</span>} note={t('brand.partners.note')} />

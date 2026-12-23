@@ -2,7 +2,6 @@ import type { Catalog } from './types';
 
 /** File import: datasets, column names, errors and import history. */
 export const data: Catalog = {
-  "data.eyebrow": ["Ваши данные", "Сіздің деректеріңіз", "Your data"],
   "data.title": ["Загрузка и обновление данных", "Деректерді жүктеу және жаңарту", "Upload and refresh data"],
   "data.subtitle": ["Перетащите выгрузку Kaspi, шаблон или файл из 1С / МоегоСклада. Мы распознаем колонки — вы проверите.", "Kaspi үзіндісін, үлгіні немесе 1С / МойСклад файлын сүйреп әкеліңіз. Біз бағандарды танимыз — сіз тексересіз.", "Drop a Kaspi export, the template or a 1C / MoySklad file. We recognise the columns; you check them."],
   "data.drop": ["Перетащите файлы сюда или выберите на компьютере", "Файлдарды осында сүйреңіз немесе компьютерден таңдаңыз", "Drop files here or choose from your computer"],

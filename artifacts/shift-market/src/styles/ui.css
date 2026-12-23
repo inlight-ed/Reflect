@@ -310,3 +310,6 @@
 .report-missing-list { margin: 0; padding-left: 18px; }
 .report-table { margin-top: var(--rf-space-4); }
 .report-estimate { color: var(--rf-color-warning-text); font-size: var(--rf-text-sm); }
+
+/* PageHead's context line (today's date, a plan's client): under the subtitle, never above the title. */
+.page-context { margin: var(--rf-space-1) 0 0; color: var(--rf-color-text-muted); font-size: var(--rf-text-sm); }

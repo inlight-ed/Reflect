@@ -30,7 +30,7 @@ export default function DataPage() {
   const nextOrder = useRef(0);
 
   if (!signedIn) {
-    return <PageFrame><PageHead eyebrow={t('data.eyebrow')} title={t('data.title')} subtitle={t('data.subtitle')} /><div className="card"><EmptyState label="data" message={t('data.signin')} /><div className="center-actions"><Link href="/login" className="btn">{t('landing.cta.login')}</Link></div></div></PageFrame>;
+    return <PageFrame><PageHead title={t('data.title')} subtitle={t('data.subtitle')} /><div className="card"><EmptyState label="data" message={t('data.signin')} /><div className="center-actions"><Link href="/login" className="btn">{t('landing.cta.login')}</Link></div></div></PageFrame>;
   }
 
   const update = (id: string, patch: Partial<Item>) => setItems((current) => current.map((item) => (item.id === id ? { ...item, ...patch } : item)));
@@ -93,7 +93,7 @@ export default function DataPage() {
   const summary = status.data;
   return (
     <PageFrame>
-      <PageHead eyebrow={t('data.eyebrow')} title={t('data.title')} subtitle={t('data.subtitle')} action={<button type="button" className="btn secondary" onClick={() => void downloadTemplate(locale)} data-testid="button-template"><FileSpreadsheet size={14} /> {t('data.template')}</button>} />
+      <PageHead title={t('data.title')} subtitle={t('data.subtitle')} action={<button type="button" className="btn secondary" onClick={() => void downloadTemplate(locale)} data-testid="button-template"><FileSpreadsheet size={14} /> {t('data.template')}</button>} />
       <div
         className={`dropzone ${dragging ? 'dragging' : ''}`}
         onDragOver={(event) => { event.preventDefault(); setDragging(true); }}

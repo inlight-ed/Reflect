@@ -2,11 +2,11 @@ import type { Catalog } from './types';
 
 /** Connector cards and connector status messages that are not API source keys. */
 export const integrations: Catalog = {
-  "conn.KASPI_API.title": ["Kaspi — API кабинета продавца", "Kaspi — сатушы кабинетінің API", "Kaspi seller API"],
+  "conn.KASPI_API.title": ["Kaspi: API кабинета продавца", "Kaspi: сатушы кабинетінің API", "Kaspi seller API"],
   "conn.KASPI_API.body": ["Токен: кабинет продавца Kaspi → Настройки → Токен API. Загружаем заказы за последние 60 дней.", "Токен: Kaspi сатушы кабинеті → Баптаулар → API токені. Соңғы 60 күндік тапсырыстарды жүктейміз.", "Token: Kaspi seller account → Settings → API token. We load orders for the last 60 days."],
-  "conn.MOYSKLAD.title": ["МойСклад — себестоимость и остатки", "МойСклад — өзіндік құн және қор", "MoySklad — cost and stock"],
+  "conn.MOYSKLAD.title": ["МойСклад: себестоимость и остатки", "МойСклад: өзіндік құн және қор", "MoySklad: cost and stock"],
   "conn.MOYSKLAD.body": ["Токен: МойСклад → Настройки → Пользователи → Токены доступа. Сопоставляем по артикулу.", "Токен: МойСклад → Баптаулар → Пайдаланушылар → Қолжетімділік токендері. Артикул бойынша сәйкестендіреміз.", "Token: MoySklad → Settings → Users → Access tokens. Products are matched by SKU."],
-  "conn.REDSTAT_MCP.title": ["RedStat (MCP) — рынок Kaspi", "RedStat (MCP) — Kaspi нарығы", "RedStat (MCP) — Kaspi market"],
+  "conn.REDSTAT_MCP.title": ["RedStat (MCP): рынок Kaspi", "RedStat (MCP): Kaspi нарығы", "RedStat (MCP): Kaspi market"],
   "conn.REDSTAT_MCP.body": ["Адрес MCP-сервера и ключ из кабинета RedStat. Даёт продавцов карточки, аналоги и отзывы.", "RedStat кабинетінен MCP сервер мекенжайы мен кілт. Карточка сатушыларын, баламаларды және пікірлерді береді.", "MCP server address and key from your RedStat account. Provides card sellers, alternatives and reviews."],
   "conn.CUSTOM_MCP.title": ["Другой MCP-сервер", "Басқа MCP сервер", "Other MCP server"],
   "conn.CUSTOM_MCP.body": ["Любой MCP-сервер по HTTPS. Проверим подключение и покажем доступные инструменты.", "HTTPS арқылы кез келген MCP сервер. Қосылымды тексеріп, қолжетімді құралдарды көрсетеміз.", "Any MCP server over HTTPS. We test the connection and list its tools."],

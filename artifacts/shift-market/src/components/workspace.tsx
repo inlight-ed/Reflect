@@ -24,7 +24,7 @@ import { useSession } from '@/lib/session';
 import { SectionTitle } from '@/components/common';
 import { BlockError } from '@/components/states';
 import { useShownError } from '@/lib/query-state';
-import { InlineStatus, SkeletonText } from '@/components/ui';
+import { Button, Card, InlineStatus, Select, SkeletonText, TextField } from '@/components/ui';
 import { HoldButton } from '@/components/motion';
 
 const ROLES: WorkspaceRole[] = ['OWNER', 'MEMBER', 'VIEWER'];
@@ -99,12 +99,11 @@ export function WorkspaceSwitcher() {
           <div className="ws-divider" />
           {creating ? (
             <form className="ws-create" onSubmit={(event) => void submit(event)}>
-              <label htmlFor="ws-new-name">{t(NAME_LABEL[creating])}</label>
-              <input id="ws-new-name" autoFocus value={name} maxLength={80} onChange={(event) => setName(event.target.value)} data-testid="workspace-new-name" />
+              <TextField id="ws-new-name" label={t(NAME_LABEL[creating])} autoFocus value={name} maxLength={80} onChange={(event) => setName(event.target.value)} data-testid="workspace-new-name" />
               <InlineStatus tone="error" compact testId="workspace-create-error">{error}</InlineStatus>
               <div className="ws-create-actions">
-                <button type="submit" className="btn btn-small" disabled={!name.trim() || create.isPending} data-testid="workspace-create-submit">{t('workspace.create.submit')}</button>
-                <button type="button" className="btn secondary btn-small" onClick={() => { setCreating(null); setError(''); }}>{t('workspace.cancel')}</button>
+                <Button type="submit" size="sm" disabled={!name.trim()} pending={create.isPending} data-testid="workspace-create-submit">{t('workspace.create.submit')}</Button>
+                <Button variant="secondary" size="sm" onClick={() => { setCreating(null); setError(''); }}>{t('workspace.cancel')}</Button>
               </div>
             </form>
           ) : (
@@ -158,13 +157,13 @@ function MemberClients({ value, clients, editable, saving, onSave, testId }: { v
   return (
     <div className="member-clients">
       <span data-testid={`${testId}-summary`}>{summary}</span>
-      {editable && !editing && <button type="button" className="btn btn-small secondary" onClick={() => { setDraft(value); setEditing(true); }} data-testid={`${testId}-edit`}>{t('workspace.clients.change')}</button>}
+      {editable && !editing && <Button variant="secondary" size="sm" onClick={() => { setDraft(value); setEditing(true); }} data-testid={`${testId}-edit`}>{t('workspace.clients.change')}</Button>}
       {editing && (
         <>
           <ClientPicker clients={clients} value={draft} onChange={setDraft} testId={`${testId}-picker`} />
           <div className="ws-create-actions">
-            <button type="button" className="btn btn-small" disabled={saving} onClick={() => { onSave(draft); setEditing(false); }} data-testid={`${testId}-save`}>{t('workspace.save')}</button>
-            <button type="button" className="btn btn-small secondary" onClick={() => setEditing(false)}>{t('workspace.cancel')}</button>
+            <Button size="sm" pending={saving} onClick={() => { onSave(draft); setEditing(false); }} data-testid={`${testId}-save`}>{t('workspace.save')}</Button>
+            <Button variant="secondary" size="sm" onClick={() => setEditing(false)}>{t('workspace.cancel')}</Button>
           </div>
         </>
       )}
@@ -222,17 +221,16 @@ export function TeamSection() {
   return (
     <section className="team" data-testid="team-section">
       <SectionTitle title={t('workspace.team')} note={fill(t('workspace.team.note'), { name: workspace.name })} />
-      <div className="card card-pad team-card">
+      <Card padding="default" className="team-card">
         {isOwner && (
           <form className="team-rename" onSubmit={(event) => { event.preventDefault(); void run(async () => { await rename.mutateAsync({ data: { name: name.trim() } }); await enteredWorkspace(); }); }}>
-            <label htmlFor="ws-name">{t('workspace.name')}</label>
-            <input id="ws-name" value={name} maxLength={80} onChange={(event) => setName(event.target.value)} data-testid="workspace-rename" />
-            {name.trim() && name.trim() !== workspace.name && <button type="submit" className="btn btn-small secondary" disabled={rename.isPending}>{t('workspace.save')}</button>}
+            <TextField id="ws-name" className="team-rename__field" label={t('workspace.name')} value={name} maxLength={80} onChange={(event) => setName(event.target.value)} data-testid="workspace-rename" />
+            {name.trim() && name.trim() !== workspace.name && <Button type="submit" variant="secondary" pending={rename.isPending}>{t('workspace.save')}</Button>}
           </form>
         )}
         {/* A failed update over a list already on screen keeps it, marked as older. */}
         {membersError ? <BlockError error={membersError} onRetry={members.refetch} what={t('workspace.team')} stale={Boolean(members.data)} refreshing={members.isFetching} testId="team-members-error" /> : null}
-        {!members.data ? !membersError && <div className="card-pad" aria-busy="true"><SkeletonText lines={3} /></div>
+        {!members.data ? !membersError && <div aria-busy="true"><SkeletonText lines={3} /></div>
           : <div className="table-wrap"><table className="data-table" data-testid="team-members">
           <thead><tr><th>{t('workspace.member')}</th><th>{t('workspace.role')}</th>{agency && <th>{t('workspace.clients')}</th>}<th>{t('workspace.joined')}</th><th /></tr></thead>
           <tbody>{(members.data ?? []).map((member) => (
@@ -252,23 +250,23 @@ export function TeamSection() {
         <p className="hint-text">{t('workspace.roles.help')}</p>
         {isOwner && (
           <div className="team-invite">
-            <label htmlFor="invite-role">{t('workspace.invite.role')}</label>
-            <select id="invite-role" value={inviteRole} onChange={(event) => { const role = event.target.value as WorkspaceRole; setInviteRole(role); if (role === 'OWNER') setInviteClients(null); setLink(null); }} data-testid="invite-role">{ROLES.map((role) => <option key={role} value={role}>{t(`workspace.role.${role}`)}</option>)}</select>
+            <Select id="invite-role" className="team-invite__role" label={t('workspace.invite.role')} value={inviteRole} onChange={(event) => { const role = event.target.value as WorkspaceRole; setInviteRole(role); if (role === 'OWNER') setInviteClients(null); setLink(null); }} data-testid="invite-role"
+              options={ROLES.map((role) => ({ value: role, label: t(`workspace.role.${role}`) }))} />
             {agency && inviteRole !== 'OWNER' && <ClientPicker clients={clients} value={inviteClients} onChange={(value) => { setInviteClients(value); setLink(null); }} testId="invite-clients" />}
-            <button type="button" className="btn btn-small" disabled={invite.isPending || (inviteClients !== null && inviteClients.length === 0)} onClick={() => void run(async () => { setCopied('idle'); setLink(await invite.mutateAsync({ data: { role: inviteRole, ...(inviteClients !== null ? { clientIds: inviteClients } : {}) } })); })} data-testid="invite-create"><Link2 size={14} /> {t('workspace.invite.create')}</button>
+            <Button icon={<Link2 />} disabled={inviteClients !== null && inviteClients.length === 0} pending={invite.isPending} onClick={() => void run(async () => { setCopied('idle'); setLink(await invite.mutateAsync({ data: { role: inviteRole, ...(inviteClients !== null ? { clientIds: inviteClients } : {}) } })); })} data-testid="invite-create">{t('workspace.invite.create')}</Button>
           </div>
         )}
         {link && (
           <div className="team-link" data-testid="invite-link">
             <input readOnly value={url} aria-label={t('workspace.invite.link')} onFocus={(event) => event.currentTarget.select()} data-testid="invite-url" />
-            <button type="button" className="btn btn-small secondary" onClick={() => void copy()} data-testid="invite-copy"><Copy size={14} /> {t('workspace.invite.copy')}</button>
+            <Button variant="secondary" icon={<Copy />} onClick={() => void copy()} data-testid="invite-copy">{t('workspace.invite.copy')}</Button>
             {copied === 'copied' && <InlineStatus tone="success" compact testId="invite-copy-status">{t('workspace.invite.copied')}</InlineStatus>}
             {copied === 'failed' && <InlineStatus tone="error" compact testId="invite-copy-error">{t('workspace.invite.copyFailed')}</InlineStatus>}
             <small className="hint-text">{fill(t('workspace.invite.note'), { date: formatDate(link.expiresAt, locale) })}</small>
           </div>
         )}
         <InlineStatus tone="error" testId="team-error">{error}</InlineStatus>
-      </div>
+      </Card>
     </section>
   );
 }

@@ -53,6 +53,7 @@
   --rf-color-danger: #f87171;          /* loss, critical */
   --rf-color-danger-text: #fca5a5;
   --rf-color-danger-border: #5a2a2a;
+  --rf-color-danger-surface: #231718;  /* loss / error banner background */
   --rf-color-info: #6cc4ff;
   --rf-color-decline: #fb9a5a;         /* falling number, risk */
 

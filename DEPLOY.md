@@ -43,16 +43,18 @@ sh deploy/try-local.sh reset    # удалить тестовую базу и н
 
 ## 3. Загрузить Reflect на сервер
 
-С вашего компьютера:
+Зайдите на сервер и скачайте код из GitHub (репозиторий открытый, ключи не нужны):
 
 ```bash
-scp Reflect-v0.14.zip root@IP_СЕРВЕРА:/opt/
 ssh root@IP_СЕРВЕРА
-apt-get update && apt-get install -y unzip
-cd /opt && unzip Reflect-v0.14.zip -d reflect && cd reflect
+apt-get update && apt-get install -y git
+git clone https://github.com/inlight-ed/reflect.git /opt/reflect
+cd /opt/reflect
 ```
 
-Если код лежит в GitHub, вместо архива: `git clone https://github.com/…/Commerce-Intelligence-Platform.git /opt/reflect`.
+Ставится последняя версия из `main`. Чтобы поставить конкретную версию, после `cd` выполните `git checkout ИМЯ_ТЕГА_ИЛИ_КОММИТ`.
+
+Если доступа к GitHub с сервера нет, скачайте архив на странице репозитория (Code → Download ZIP), скопируйте его командой `scp reflect-main.zip root@IP_СЕРВЕРА:/opt/` и распакуйте: `apt-get install -y unzip && cd /opt && unzip reflect-main.zip && mv reflect-main reflect`.
 
 ## 4. Установить и запустить
 
@@ -110,7 +112,7 @@ SOURCE_DATABASE_URL='postgresql://…?sslmode=require' ./deploy/migrate-from-rep
 | Логи приложения | `docker compose logs -f app` |
 | Перезапуск | `docker compose restart app` |
 | Остановить всё | `docker compose down` (данные сохраняются) |
-| Установить новую версию | заменить код (`unzip -o …` или `git pull`), затем `./deploy/update.sh` |
+| Установить новую версию | `git pull`, затем `./deploy/update.sh` |
 | Восстановить из копии | `./deploy/restore.sh backups/reflect-ГГГГ-ММ-ДД_ЧЧММ.dump` |
 
 `update.sh` перед обновлением сохраняет копию базы в `backups/before-update-….dump`. Сервис будет недоступен около 10 секунд.

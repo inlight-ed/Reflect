@@ -29,7 +29,7 @@
 | Текст | `text-strong`, `text`, `text-secondary`, `text-muted`, `text-subtle`, `text-on-accent` |
 | Границы | `border-subtle`, `border` (карточки, поля), `border-control` (поля ввода, ≥ 3:1) |
 | Акцент | `accent`, `accent-hover`, `accent-text`, `accent-border`, `accent-border-focus`, `accent-surface`, `focus-ring` |
-| Статусы | `success` (+ `-surface`, `-border`), `warning` (+ `-text`, `-surface`, `-border`), `danger` (+ `-text`, `-border`), `info`, `neutral` |
+| Статусы | `success` (+ `-surface`, `-border`), `warning` (+ `-text`, `-surface`, `-border`), `danger` (+ `-text`, `-surface`, `-border`), `info`, `neutral` |
 
 Полное имя: `--rf-color-<токен>`.
 

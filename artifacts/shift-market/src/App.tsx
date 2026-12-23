@@ -24,6 +24,7 @@ const ContentPage = lazy(() => import('@/pages/content'));
 const SettingsPage = lazy(() => import('@/pages/settings'));
 const AssistantPage = lazy(() => import('@/pages/assistant'));
 const DataPage = lazy(() => import('@/pages/data'));
+const ReportPage = lazy(() => import('@/pages/report'));
 const LandingPage = lazy(() => import('@/pages/landing'));
 const InvitePage = lazy(() => import('@/pages/invite'));
 const AuthPage = lazy(() => import('@/pages/auth'));
@@ -69,6 +70,7 @@ function AppRoutes() {
     <Route path="/competitors" component={CompetitorsPage} />
     <Route path="/content" component={ContentPage} />
     <Route path="/assistant" component={AssistantPage} />
+    <Route path="/report" component={ReportPage} />
     <Route path="/data" component={DataPage} />
     <Route path="/settings" component={SettingsPage} />
     <Route component={NotFound} />

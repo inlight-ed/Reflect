@@ -733,10 +733,8 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 .media-file:hover, .media-file:focus-within { border-color:var(--app-accent); color:var(--rf-color-text-strong); }
 .media-file input { position:absolute; inset:0; opacity:0; cursor:pointer; }
 .media-preview { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px 16px; }
-.media-preview p { flex:1 1 100%; margin:0; color:#c3c9d1; font-size:13px; }
-.media-preview label { display:flex; flex-direction:column; gap:6px; color:var(--rf-color-text-secondary); font-size:12px; }
-.media-preview input { width:240px; height:40px; box-sizing:border-box; padding:0 12px; border:1px solid var(--rf-color-border); border-radius:8px; background:var(--rf-color-bg); color:var(--rf-color-text-strong); font-size:14px; }
-.media-preview input:focus { outline:none; border-color:var(--app-accent); }
+.media-preview p { flex:1 1 100%; margin:0; color:var(--rf-color-text-secondary); font-size:var(--rf-text-md); }
+.media-preview__client { width:240px; margin:0; }
 .media-plans { margin:0 0 32px; padding:0; list-style:none; border-top:1px solid var(--rf-color-border-subtle); }
 .media-plan-link { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 24px; padding:16px 4px; border-bottom:1px solid var(--rf-color-border-subtle); color:inherit; text-decoration:none; }
 .media-plan-link:hover strong, .media-plan-link:focus-visible strong { color:var(--app-accent); }
@@ -761,7 +759,7 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 .media-fact input:focus { outline:none; border-color:var(--app-accent); }
 .btn.btn-small { min-height:32px; padding:0 var(--rf-space-3); font-size:var(--rf-text-sm); gap:6px; }
 .btn.btn-small svg { width:14px; height:14px; }
-@media (max-width: 900px) { .media-totals { grid-template-columns:repeat(2,minmax(0,1fr)); } .media-preview input { width:100%; } }
+@media (max-width: 900px) { .media-totals { grid-template-columns:repeat(2,minmax(0,1fr)); } .media-preview__client { width:100%; } }
 
 /* Workspace switcher (sidebar foot and mobile menu) */
 

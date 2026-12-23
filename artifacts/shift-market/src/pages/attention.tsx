@@ -7,6 +7,7 @@ import { useIsBrand, useSession } from '@/lib/session';
 import { BrandAttention } from '@/components/brand-attention';
 import { ErrorState, LoadingState, PageFrame, PageHead, SectionTitle, demoSource } from '@/components/common';
 import { Onboarding, PeriodBar } from '@/components/seller';
+import { Card } from '@/components/ui/card';
 
 /** Where each kind of item is dealt with. A product item opens that product's economics. */
 function target(item: AttentionItem) {
@@ -57,7 +58,7 @@ function ShopAttention() {
     <PageFrame>
       {head}
       {data.items.length === 0 ? (
-        <div className="card card-pad attention-clear" data-testid="attention-clear">{t('attention.clear')}</div>
+        <Card padding="default" className="attention-clear" data-testid="attention-clear">{t('attention.clear')}</Card>
       ) : (
         <>
           {high.length > 0 && <>

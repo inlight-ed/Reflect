@@ -205,6 +205,8 @@ jobs:
         run: |
           cp .env.example .env
           sed -i "s|^DOMAIN=.*|DOMAIN=localhost|; s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=ci-$(openssl rand -hex 8)|; s|^ENCRYPTION_KEY=.*|ENCRYPTION_KEY=$(openssl rand -hex 32)|" .env
+          # The runner may already listen on 80 or 443 ("address already in use" when Caddy starts).
+          printf 'HTTP_PORT=18080\nHTTPS_PORT=18443\n' >> .env
           mkdir -p backups
 
       - name: Build images

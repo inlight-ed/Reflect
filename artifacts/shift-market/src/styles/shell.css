@@ -59,7 +59,7 @@
 .rf-source-dot { width: 8px; height: 8px; border-radius: var(--rf-radius-pill); background: var(--rf-color-warning); }
 .rf-source-mini--offline strong { color: var(--rf-color-danger-text); }
 .rf-source-mini--offline .rf-source-dot { background: var(--rf-color-danger); }
-.rf-version { margin-top: var(--rf-space-3); padding: 0 var(--rf-space-1); color: var(--rf-color-text-subtle); font: var(--rf-text-xs) var(--rf-font-mono); }
+.rf-version { margin-top: var(--rf-space-3); padding: 0 var(--rf-space-1); color: var(--rf-color-text-subtle); font: var(--rf-text-xs) var(--rf-font-sans); }
 
 .rf-workspace { min-width: 0; }
 

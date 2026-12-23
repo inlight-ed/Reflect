@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, LoadingState, MissingValue, PageFrame, PageHead
 import { Onboarding } from '@/components/seller';
 import { readParam, withParam } from '@/lib/url-state';
 import { Delta } from '@/components/delta';
+import { Button, Card, InlineStatus, Select, TextField } from '@/components/ui';
 
 const eventKinds: CardEventInputKind[] = ['PHOTO', 'TITLE', 'DESCRIPTION', 'PRICE', 'OTHER'];
 const marketChecks = new Set(['card.rating', 'card.reviews', 'card.negative', 'card.price', 'card.sellers']);
@@ -18,10 +19,10 @@ function CheckCard({ item }: { item: CheckItem }) {
   const text = useText();
   const Icon = item.status === 'PASS' ? CheckCircle2 : item.status === 'WARN' ? AlertTriangle : HelpCircle;
   return (
-    <div className={`card check-card ${item.status.toLowerCase()}`} data-testid={`check-${item.key}`}>
-      <div className="check-head"><Icon size={16} aria-hidden /><span className="card-title">{t(item.key)}</span></div>
+    <Card padding="default" className={`check-card ${item.status.toLowerCase()}`} data-testid={`check-${item.key}`}>
+      <div className="check-head"><Icon size={16} aria-hidden /><span className="rf-card__title">{t(item.key)}</span></div>
       <p>{item.status === 'UNKNOWN' ? t(marketChecks.has(item.key) ? 'card.unknown.redstat' : 'card.unknown.orders') : text(`${item.key}.desc`, item.params)}</p>
-    </div>
+    </Card>
   );
 }
 
@@ -33,15 +34,15 @@ function AddEvent({ sku }: { sku: string }) {
   const [note, setNote] = useState('');
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   return (
-    <form className="card card-pad event-form" onSubmit={(event) => {
+    <Card as="form" padding="default" className="event-form" onSubmit={(event) => {
       event.preventDefault();
       create.mutate({ data: { sku, kind, ...(note.trim() ? { note: note.trim() } : {}), happenedAt: `${date}T12:00:00+05:00` } }, { onSuccess: () => { setNote(''); void queryClient.invalidateQueries({ queryKey: getGetCardAnalysisQueryKey().slice(0, 1) }); } });
     }}>
-      <div className="field"><label htmlFor="event-kind">{t('card.events.kind')}</label><select id="event-kind" value={kind} onChange={(event) => setKind(event.target.value as CardEventInputKind)}>{eventKinds.map((value) => <option key={value} value={value}>{t(`event.${value}`)}</option>)}</select></div>
-      <div className="field"><label htmlFor="event-date">{t('card.events.date')}</label><input id="event-date" type="date" value={date} max={new Date().toISOString().slice(0, 10)} onChange={(event) => setDate(event.target.value)} /></div>
-      <div className="field grow"><label htmlFor="event-note">{t('card.events.note.label')}</label><input id="event-note" value={note} maxLength={300} onChange={(event) => setNote(event.target.value)} /></div>
-      <button type="submit" className="btn" disabled={create.isPending} data-testid="button-add-event"><Plus size={14} /> {t('card.events.add')}</button>
-    </form>
+      <Select id="event-kind" className="event-form__kind" label={t('card.events.kind')} value={kind} onChange={(event) => setKind(event.target.value as CardEventInputKind)} options={eventKinds.map((value) => ({ value, label: t(`event.${value}`) }))} />
+      <TextField id="event-date" className="event-form__date" label={t('card.events.date')} type="date" value={date} max={new Date().toISOString().slice(0, 10)} onChange={(event) => setDate(event.target.value)} />
+      <TextField id="event-note" className="event-form__note" label={t('card.events.note.label')} value={note} maxLength={300} onChange={(event) => setNote(event.target.value)} />
+      <Button type="submit" icon={<Plus />} pending={create.isPending} data-testid="button-add-event">{t('card.events.add')}</Button>
+    </Card>
   );
 }
 
@@ -69,25 +70,24 @@ export default function ContentPage() {
   const data = query.data;
   const head = <PageHead title={t('card.title')} subtitle={t('card.subtitle')} source={data.source} mode={data.mode} />;
   if (data.mode === 'EMPTY') return <PageFrame>{head}<Onboarding /></PageFrame>;
-  if (!data.sku) return <PageFrame>{head}<div className="card"><EmptyState label="products" message={t('card.noProducts')} /></div></PageFrame>;
+  if (!data.sku) return <PageFrame>{head}<Card padding="default"><EmptyState label="products" message={t('card.noProducts')} /></Card></PageFrame>;
 
   return (
     <PageFrame>
       {head}
-      <div className="card card-pad card-selector">
-        <div className="field"><label htmlFor="card-sku">{t('card.select')}</label>
-          <select id="card-sku" value={data.sku} onChange={(event) => pick(event.target.value)} data-testid="select-card-sku">
-            {data.products.map((product) => <option key={product.sku} value={product.sku}>{product.name} · {product.sku}</option>)}
-          </select>
-        </div>
+      <Card padding="default" className="card-selector">
+        <Select id="card-sku" className="card-selector__field" label={t('card.select')} value={data.sku} onChange={(event) => pick(event.target.value)} data-testid="select-card-sku"
+          options={data.products.map((product) => ({ value: product.sku, label: `${product.name} · ${product.sku}` }))} />
         <div className="card-facts">
           {data.revenue !== undefined && <span>{t('Выручка')} · {t('period.30')} <strong>{formatCurrency(data.revenue, locale)}</strong></span>}
           {data.trendPct !== null && data.trendPct !== undefined && <Delta pct={data.trendPct} />}
-          {data.kaspiUrl && <a href={data.kaspiUrl} target="_blank" rel="noreferrer noopener" className="btn secondary"><ExternalLink size={14} /> {t('card.openKaspi')}</a>}
+          {data.kaspiUrl && <a href={data.kaspiUrl} target="_blank" rel="noreferrer noopener" className="rf-button rf-button--secondary"><ExternalLink aria-hidden />{t('card.openKaspi')}</a>}
         </div>
-      </div>
-      {data.detail && <div className="card card-pad competitor-status" role="status"><p>{sourceT(data.detail)}</p>{data.detail === 'connector.redstat.connect_in_settings' && signedIn && <Link href="/settings" className="btn secondary">{t('competitors.openSettings')}</Link>}</div>}
-      {!data.kaspiCode && data.mode === 'USER' && <div className="assumption-note"><HelpCircle size={14} aria-hidden /><div><p>{t('card.noKaspiCode')}</p></div><Link href="/data" className="btn secondary">{t('nav.data')}</Link></div>}
+      </Card>
+      {data.detail && <InlineStatus tone="warning" className="competitor-status"
+        action={data.detail === 'connector.redstat.connect_in_settings' && signedIn ? <Link href="/settings" className="rf-button rf-button--secondary rf-button--sm">{t('competitors.openSettings')}</Link> : undefined}>{sourceT(data.detail)}</InlineStatus>}
+      {!data.kaspiCode && data.mode === 'USER' && <InlineStatus tone="info" className="competitor-status" announce="none"
+        action={<Link href="/data" className="rf-button rf-button--secondary rf-button--sm">{t('nav.data')}</Link>}>{t('card.noKaspiCode')}</InlineStatus>}
 
       <SectionTitle title={t('card.checklist')} note={t('card.checklist.note')} />
       <div className="grid grid-3">{data.checklist.filter((item) => !(data.detail === 'connector.redstat.connect_in_settings' && item.status === 'UNKNOWN' && marketChecks.has(item.key))).map((item) => <CheckCard key={item.key} item={item} />)}</div>
@@ -96,15 +96,15 @@ export default function ContentPage() {
         <>
           <SectionTitle title={data.reviews ? text('card.reviewsSummary', { count: data.reviews.count, rating: data.reviews.averageRating ?? 0 }) : t('card.themes.praise')} note={t(data.themes.mode === 'AI' ? 'card.themes.ai' : 'card.themes.rules')} />
           <div className="grid grid-2">
-            <div className="card card-pad theme-card positive"><div className="check-head"><ThumbsUp size={15} aria-hidden /><span className="card-title">{t('card.themes.praise')}</span></div><div className="chips">{data.themes.praise.length ? data.themes.praise.map((theme) => <span className="chip" key={theme}>{t(theme)}</span>) : <MissingValue reason="notProvided" />}</div></div>
-            <div className="card card-pad theme-card negative"><div className="check-head"><ThumbsDown size={15} aria-hidden /><span className="card-title">{t('card.themes.complaints')}</span></div><div className="chips">{data.themes.complaints.length ? data.themes.complaints.map((theme) => <span className="chip" key={theme}>{t(theme)}</span>) : <MissingValue reason="notProvided" />}</div></div>
+            <Card padding="default" className="theme-card positive"><div className="check-head"><ThumbsUp size={15} aria-hidden /><span className="rf-card__title">{t('card.themes.praise')}</span></div><div className="chips">{data.themes.praise.length ? data.themes.praise.map((theme) => <span className="chip" key={theme}>{t(theme)}</span>) : <MissingValue reason="notProvided" />}</div></Card>
+            <Card padding="default" className="theme-card negative"><div className="check-head"><ThumbsDown size={15} aria-hidden /><span className="rf-card__title">{t('card.themes.complaints')}</span></div><div className="chips">{data.themes.complaints.length ? data.themes.complaints.map((theme) => <span className="chip" key={theme}>{t(theme)}</span>) : <MissingValue reason="notProvided" />}</div></Card>
           </div>
         </>
       )}
 
       <SectionTitle title={t('card.events')} note={t('card.events.note')} />
       {signedIn && data.mode === 'USER' ? <AddEvent sku={data.sku} /> : <p className="section-note standalone">{t('card.events.signin')}</p>}
-      <div className="card table-wrap">
+      <Card padding="none" className="table-wrap">
         {data.events.length ? <table className="data-table"><thead><tr><th>{t('Дата')}</th><th>{t('card.events.kind')}</th><th className="num">{t('outcomes.before')}</th><th className="num">{t('outcomes.after')}</th><th className="num">{t('Рост')}</th></tr></thead><tbody>
           {data.events.map((event) => <tr key={event.id}>
             <td>{formatDate(event.happenedAt, locale)}</td>
@@ -114,7 +114,7 @@ export default function ContentPage() {
             <td className="num"><Delta pct={event.changePct} /></td>
           </tr>)}
         </tbody></table> : <EmptyState label="events" message={t('card.events.empty')} />}
-      </div>
+      </Card>
       <div className="section-gap" />
       <SourcePill source={data.source} />
     </PageFrame>

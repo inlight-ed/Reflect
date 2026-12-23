@@ -558,11 +558,9 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 .connection-status { white-space:nowrap; align-self:start; }
 
 .card-selector { display:flex; justify-content:space-between; align-items:end; gap:16px; flex-wrap:wrap; margin-bottom:16px; }
-.card-selector .field { min-width:280px; flex:1; max-width:560px; }
-.card-selector select { width:100%; padding:10px 11px; color:var(--rf-color-text); background:var(--rf-color-surface-inset); border:1px solid var(--rf-color-border); border-radius:5px; font-size:13px; }
+.card-selector__field { min-width:280px; flex:1; max-width:560px; margin:0; }
 .card-facts { display:flex; align-items:center; gap:14px; flex-wrap:wrap; color:var(--rf-color-neutral); font-size:13px; }
 .card-facts strong { color:var(--rf-color-text-strong); margin-left:4px; }
-.check-card { padding:16px 18px; }
 .check-card p { margin:8px 0 0; color:var(--rf-color-neutral); font-size:13px; line-height:1.45; }
 .check-head { display:flex; align-items:center; gap:8px; }
 .check-card.pass .check-head svg { color:var(--app-positive); }
@@ -574,9 +572,8 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 .theme-card.positive .check-head svg { color:var(--app-positive); }
 .theme-card.negative .check-head svg { color:var(--app-negative); }
 .event-form { display:flex; align-items:end; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
-.event-form .field { min-width:150px; }
-.event-form .field.grow { flex:1; min-width:220px; }
-.event-form select { width:100%; padding:10px 11px; color:var(--rf-color-text); background:var(--rf-color-surface-inset); border:1px solid var(--rf-color-border); border-radius:4px; }
+.event-form > .rf-field { min-width:150px; margin:0; }
+.event-form .event-form__note { flex:1; min-width:220px; }
 .impact-basis { border-top:1px solid var(--rf-color-border-subtle); }
 
 

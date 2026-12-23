@@ -3,7 +3,7 @@ import type { Catalog } from './types';
 /** File import: datasets, column names, errors and import history. */
 export const data: Catalog = {
   "data.title": ["Загрузка и обновление данных", "Деректерді жүктеу және жаңарту", "Upload and refresh data"],
-  "data.subtitle": ["Перетащите выгрузку Kaspi, шаблон или файл из 1С / МоегоСклада. Мы распознаем колонки — вы проверите.", "Kaspi үзіндісін, үлгіні немесе 1С / МойСклад файлын сүйреп әкеліңіз. Біз бағандарды танимыз — сіз тексересіз.", "Drop a Kaspi export, the template or a 1C / MoySklad file. We recognise the columns; you check them."],
+  "data.subtitle": ["Перетащите выгрузку Kaspi, шаблон или файл из 1С / МоегоСклада. Мы распознаем колонки, а вы проверите.", "Kaspi үзіндісін, үлгіні немесе 1С / МойСклад файлын сүйреп әкеліңіз. Біз бағандарды танимыз, ал сіз тексересіз.", "Drop a Kaspi export, the template or a 1C / MoySklad file. We recognise the columns; you check them."],
   "data.drop": ["Перетащите файлы сюда или выберите на компьютере", "Файлдарды осында сүйреңіз немесе компьютерден таңдаңыз", "Drop files here or choose from your computer"],
   "data.reading": ["Читаем {name}…", "{name} оқылуда…", "Reading {name}…"],
   "data.drop.hint": ["Excel (.xlsx, .xls) или CSV, до 25 МБ. Можно несколько файлов сразу.", "Excel (.xlsx, .xls) немесе CSV, 25 МБ дейін. Бірнеше файл бірден болады.", "Excel (.xlsx, .xls) or CSV, up to 25 MB. Several files at once are fine."],

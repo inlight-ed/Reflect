@@ -343,7 +343,7 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 
 /* Settings */
 .settings-policy { margin-bottom:18px; }
-.settings-policy .summary-title { font-size:21px; }
+.settings-policy .summary-title { margin:0; font-size:21px; }
 .connection-status.idle { color:var(--rf-color-text-secondary); }
 .error-box .btn { text-decoration:none; }
 
@@ -543,7 +543,7 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 .import-foot svg { vertical-align:-2px; }
 .import-buttons { display:flex; gap:8px; }
 
-.account-row { display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:6px; color:#c3c8cf; font-size:14px; }
+.account-row { display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:6px; color:var(--rf-color-text-secondary); font-size:var(--rf-text-md); }
 .account-actions { display:flex; gap:8px; flex-wrap:wrap; }
 .connection-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
 .connection-card { padding:18px; display:grid; gap:12px; align-content:start; }
@@ -783,9 +783,12 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 /* Team (settings) */
 .team { margin-top:22px; }
 .team-card { display:flex; flex-direction:column; gap:14px; }
-.team-rename, .team-invite, .team-link { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:13px; color:var(--rf-color-text-secondary); }
-.team-rename input, .team-link input { min-width:240px; flex:1; padding:7px 9px; color:var(--rf-color-text); background:var(--rf-color-bg); border:1px solid var(--rf-color-border); border-radius:6px; }
-.team-invite select, .team-card td select { padding:6px 8px; color:var(--rf-color-text); background:var(--rf-color-bg); border:1px solid var(--rf-color-border); border-radius:6px; }
+.team-rename, .team-invite, .team-link { display:flex; flex-wrap:wrap; align-items:flex-end; gap:var(--rf-space-2); font-size:var(--rf-text-md); color:var(--rf-color-text-secondary); }
+.team-link { align-items:center; }
+.team-rename__field { flex:1; min-width:240px; max-width:420px; margin:0; }
+.team-invite__role { min-width:180px; margin:0; }
+.team-link input { min-width:240px; flex:1; min-height:var(--rf-control-height); padding:0 var(--rf-space-3); color:var(--rf-color-text); background:var(--rf-color-surface-inset); border:1px solid var(--rf-color-border-control); border-radius:var(--rf-radius-md); }
+.team-card td select { padding:6px 8px; color:var(--rf-color-text); background:var(--rf-color-bg); border:1px solid var(--rf-color-border); border-radius:6px; }
 .team-link small { flex-basis:100%; }
 .client-picker { flex-basis:100%; margin:0; padding:10px 12px; border:1px solid var(--rf-color-border); border-radius:var(--rf-radius-md); display:flex; flex-direction:column; gap:6px; }
 .client-picker legend { padding:0 6px; font-size:var(--rf-text-sm); color:var(--rf-color-text-secondary); }

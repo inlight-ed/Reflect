@@ -52,6 +52,14 @@ describe('TextField and Select', () => {
     assert.equal(attr(markup, 'input', 'aria-invalid'), undefined);
   });
 
+  it('keeps aria-invalid set by the form when the error is shown outside the field', () => {
+    const markup = html(h(TextField, { id: 'secret', label: 'Ключ', 'aria-invalid': true, 'aria-describedby': 'form-error' }));
+    assert.equal(attr(markup, 'input', 'aria-invalid'), 'true');
+    assert.equal(attr(markup, 'input', 'aria-describedby'), 'form-error');
+    const select = html(h(Select, { id: 'role', label: 'Роль', options: [{ value: 'a', label: 'A' }], 'aria-invalid': true }));
+    assert.equal(attr(select, 'select', 'aria-invalid'), 'true');
+  });
+
   it('generates an id when none is given, so the label still points at the control', () => {
     const markup = html(h(TextField, { label: 'Имя' }));
     const id = attr(markup, 'input', 'id');

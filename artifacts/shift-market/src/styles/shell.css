@@ -106,7 +106,7 @@
 .ws-option:hover, .ws-option.active { color: var(--rf-color-text-strong); background: var(--rf-color-surface-control); }
 .ws-divider { height: 1px; margin: var(--rf-space-1) 2px; background: var(--rf-color-surface-control); }
 .ws-create { display: flex; flex-direction: column; gap: 6px; padding: 6px; font-size: var(--rf-text-sm); color: var(--rf-color-text-secondary); }
-.ws-create input { min-height: 36px; padding: 0 var(--rf-space-2); color: var(--rf-color-text-strong); background: var(--rf-color-surface-inset); border: 1px solid var(--rf-color-border-control); border-radius: var(--rf-radius-sm); }
+.ws-create .rf-field { margin: 0; }
 .ws-create-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
 /* ---- Tablet: sections move to the menu ---- */

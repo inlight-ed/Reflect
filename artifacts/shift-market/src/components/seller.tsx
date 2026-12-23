@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, CircleDashed, Database, FileSpreadsheet, KeyRound, LoaderCircle, PlugZap } from 'lucide-react';
+import { CheckCircle2, CircleDashed, Database, FileSpreadsheet, KeyRound, PlugZap } from 'lucide-react';
 import { Link } from 'wouter';
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useGetIntegrations, useListFeedback, useSaveConnection, useSyncConnection, type Assumptions, type ForecastItem, type SeriesPoint } from '@workspace/api-client-react';
@@ -9,7 +9,7 @@ import { useSession } from '@/lib/session';
 import { axisTick, chartColors, gridProps, tooltipProps } from '@/lib/chart-theme';
 import { downloadTemplate } from '@/lib/template';
 import { EmptyState, SectionTitle, useText } from './common';
-import { InlineStatus, Select } from '@/components/ui';
+import { Button, Card, InlineStatus, Select } from '@/components/ui';
 import { BlockError, MissingValue } from '@/components/states';
 import { useShownError } from '@/lib/query-state';
 import { Delta } from '@/components/delta';
@@ -74,9 +74,9 @@ export function RevenueChart({ series, dataAsOf }: { series: SeriesPoint[]; data
 export function ForecastList({ items }: { items: ForecastItem[] }) {
   const { locale, t } = useI18n();
   const text = useText();
-  if (!items.length) return <div className="card"><EmptyState label="forecast" message={t('forecast.empty')} /></div>;
+  if (!items.length) return <Card padding="default"><EmptyState label="forecast" message={t('forecast.empty')} /></Card>;
   return (
-    <div className="card forecast-list" data-testid="forecast">
+    <Card padding="none" className="forecast-list" data-testid="forecast">
       {items.map((item) => {
         const urgent = item.coverDays < item.leadTimeDays;
         return (
@@ -89,7 +89,7 @@ export function ForecastList({ items }: { items: ForecastItem[] }) {
           </div>
         );
       })}
-    </div>
+    </Card>
   );
 }
 
@@ -138,7 +138,7 @@ export function Outcomes() {
     <>
       <SectionTitle title={t('outcomes.title')} note={t('outcomes.note')} />
       {notice}
-      <div className="card table-wrap" data-testid="outcomes">
+      <Card padding="none" className="table-wrap" data-testid="outcomes">
         <table className="data-table">
           <thead><tr><th>{t('Дата')}</th><th>{t('Товар')}</th><th>{t('Статус')}</th><th className="num">{t('outcomes.before')}</th><th className="num">{t('outcomes.after')}</th><th className="num">{t('Рост')}</th></tr></thead>
           <tbody>{items.slice(0, 12).map((item) => (
@@ -152,7 +152,7 @@ export function Outcomes() {
             </tr>
           ))}</tbody>
         </table>
-      </div>
+      </Card>
     </>
   );
 }
@@ -212,9 +212,9 @@ function TokenConnect({ kind }: { kind: 'KASPI_API' | 'MOYSKLAD' }) {
       <div className="token-row">
         <KeyRound size={15} aria-hidden className="token-icon" />
         <input id={id} type="password" autoComplete="off" spellCheck={false} placeholder={t('onboarding.token.placeholder')} value={token} maxLength={4096} disabled={phase !== 'idle'} onChange={(event) => setToken(event.target.value)} data-testid={`input-onboarding-${kind.toLowerCase()}`} />
-        <button type="submit" className="btn" disabled={phase !== 'idle' || !token.trim()}>
-          {phase === 'idle' ? t('onboarding.token.connect') : <><LoaderCircle size={14} className="spin" aria-hidden /> {t(phase === 'checking' ? 'onboarding.token.checking' : kind === 'KASPI_API' ? 'onboarding.token.syncing.kaspi' : 'onboarding.token.syncing.moysklad')}</>}
-        </button>
+        <Button type="submit" disabled={!token.trim()} pending={phase !== 'idle'}>
+          {phase === 'idle' ? t('onboarding.token.connect') : t(phase === 'checking' ? 'onboarding.token.checking' : kind === 'KASPI_API' ? 'onboarding.token.syncing.kaspi' : 'onboarding.token.syncing.moysklad')}
+        </Button>
       </div>
       <InlineStatus tone="error" compact>{error}</InlineStatus>
     </form>
@@ -238,7 +238,7 @@ export function Onboarding() {
     },
     {
       done: Boolean(integrations.data?.connections?.some((connection) => connection.kind === 'REDSTAT_MCP' && connection.status === 'CONNECTED')), icon: Database, title: 'onboarding.step3.title', body: 'onboarding.step3.body',
-      action: <Link href="/settings" className="btn secondary">{t('onboarding.go.connect')}</Link>,
+      action: <Link href="/settings" className="rf-button rf-button--secondary">{t('onboarding.go.connect')}</Link>,
     },
   ];
   const current = steps.findIndex((step) => !step.done);

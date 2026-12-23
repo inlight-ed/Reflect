@@ -348,6 +348,8 @@ test('first screen: a Kaspi token loads orders and the plan without any file', a
 });
 
 test('overview: the period\'s figures come first, then actions with their kind, effect and confidence', async ({ page }) => {
+  // Wait for the loaded overview: right after opening, the skeleton has no section titles yet.
+  await expect(page.getByRole('heading', { name: 'Что сделать сегодня', exact: true })).toBeVisible();
   const order = await page.locator('#main-content h2.section-title').allTextContents();
   expect(order.indexOf('Пульс бизнеса')).toBeGreaterThanOrEqual(0);
   expect(order.indexOf('Пульс бизнеса')).toBeLessThan(order.indexOf('Что сделать сегодня'));

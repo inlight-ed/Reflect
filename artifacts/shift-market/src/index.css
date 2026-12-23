@@ -179,7 +179,7 @@ button { cursor: pointer; }
 .advertising-note { display:flex; align-items:flex-start; gap:9px; margin:-13px 0 3px; padding:10px 12px; color:var(--rf-color-neutral); background:var(--rf-color-surface-2); border:1px solid var(--rf-color-border); border-radius:5px; font-size:11px; line-height:1.45; }
 .advertising-note svg { flex:0 0 auto; margin-top:1px; color:var(--rf-color-info); }
 .ad-channel-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
-.ad-channel-card { display:grid; gap:16px; padding:19px; background:var(--app-surface); border:1px solid var(--rf-color-border); border-radius:7px; }
+.ad-channel-card { display:grid; gap:16px; }
 .ad-channel-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
 .ad-channel-heading h2 { margin:9px 0 0; color:var(--rf-color-text-strong); font:600 22px var(--app-font-serif); letter-spacing:-.025em; }
 .ad-channel-source { max-width:154px; color:var(--app-text-muted); font:var(--rf-text-sm)/1.4 var(--rf-font-sans); text-align:right; font-variant-numeric:tabular-nums; }

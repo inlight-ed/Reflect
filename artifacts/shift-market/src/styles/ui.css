@@ -304,3 +304,10 @@
   .rf-state { margin: var(--rf-space-4) 0; padding: var(--rf-space-5) var(--rf-space-4); }
 }
 @media (prefers-reduced-motion: reduce) { .rf-refreshing-icon { animation: none; } }
+
+/* Workspace report (F2-1, pages/report.tsx). */
+.report-page > section { margin-top: var(--rf-space-6); }
+.report-period { margin: calc(-1 * var(--rf-space-2)) 0 var(--rf-space-4); color: var(--rf-color-text-secondary); font-size: var(--rf-text-md); }
+.report-missing-list { margin: 0; padding-left: 18px; }
+.report-table { margin-top: var(--rf-space-4); }
+.report-estimate { color: var(--rf-color-warning-text); font-size: var(--rf-text-sm); }

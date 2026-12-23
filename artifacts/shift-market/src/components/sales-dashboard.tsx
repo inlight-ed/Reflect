@@ -17,7 +17,7 @@ import {
   type SalesSeries,
 } from '@/lib/sales-report';
 import { Reveal, SectionTitle } from './common';
-import { InlineStatus } from '@/components/ui';
+import { Button, InlineStatus } from '@/components/ui';
 import { Delta, percentChange } from '@/components/delta';
 import { KpiGrid, KpiTile } from '@/components/kpi';
 
@@ -90,15 +90,15 @@ export function SalesDashboard() {
     <section className="sales-dashboard" id="sales-report" ref={sectionRef} data-testid="sales-dashboard">
       <div className="sales-dashboard-head">
         <div>
-          <div className="eyebrow">{t(report ? 'sales.source.uploaded' : 'sales.source.demo')}</div>
           <h2>{t('Динамика заказов бренда')}</h2>
-          {/* The report has its own months; the page period (30/90 days) does not apply to it (analytics-ui 2.6). */}
-          {firstPeriod && lastPeriod && <p className="block-scope" data-testid="sales-report-scope">{fill(t('sales.scope'), { from: formatMonthYear(firstPeriod, locale), to: formatMonthYear(lastPeriod, locale) })}</p>}
+          {/* Source and months under the heading, never a caption above it (DESIGN.md). The report has its own
+              months; the page period (30/90 days) does not apply to it (analytics-ui 2.6). */}
+          <p className="block-scope" data-testid="sales-report-scope">{[t(report ? 'sales.source.uploaded' : 'sales.source.demo'), firstPeriod && lastPeriod ? fill(t('sales.scope'), { from: formatMonthYear(firstPeriod, locale), to: formatMonthYear(lastPeriod, locale) }) : null].filter(Boolean).join(' · ')}</p>
         </div>
         <div className="report-actions">
-          <label className="btn secondary upload-button" htmlFor="sales-report-upload"><UploadCloud size={14} /> {t('Загрузить отчёт')}</label>
+          <label className="rf-button rf-button--secondary upload-button" htmlFor="sales-report-upload"><UploadCloud aria-hidden />{t('Загрузить отчёт')}</label>
           <input id="sales-report-upload" type="file" accept=".csv,.xlsx,.xls" onChange={(event) => { void uploadReport(event.target.files?.[0]); event.currentTarget.value = ''; }} data-testid="input-sales-report" />
-          {report && <button className="btn secondary clear-report" onClick={resetReport} data-testid="button-clear-sales-report"><Trash2 size={14} /> {t('Очистить')}</button>}
+          {report && <Button variant="danger" icon={<Trash2 />} onClick={resetReport} data-testid="button-clear-sales-report">{t('Очистить')}</Button>}
         </div>
       </div>
       <Reveal className="report-reveal" label={t('О файле')} meta={activeReport.fileName} testId="reveal-report">
@@ -150,7 +150,7 @@ export function SalesDashboard() {
       <div className="distributor-chart-grid">
         {activeReport.series.map((series) => <SeriesChart key={series.key} series={series} label={seriesLabel(series)} data={activeReport.points} color={colors[series.label]} max={seriesMax} />)}
       </div>
-    </> : <p className="section-note standalone" data-testid="status-no-breakdown">{t('В отчёте нет разбивки по дистрибьюторам — показан только общий итог.')}</p>}
+    </> : <p className="section-note standalone" data-testid="status-no-breakdown">{t('В отчёте нет разбивки по дистрибьюторам, показан только общий итог.')}</p>}
   </>;
 }
 

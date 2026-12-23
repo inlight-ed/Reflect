@@ -8,7 +8,7 @@ import { useSession } from '@/lib/session';
 import type { GlossaryTerm } from '@/lib/i18n';
 import { useAnimatedNumber } from '@/components/motion';
 import { DataFreshness, DataSourceBadge, type SourceStatus } from '@/components/data-trust';
-import { Badge, InlineStatus, type BadgeTone } from '@/components/ui';
+import { Badge, Card, CardHeader, InlineStatus, type BadgeTone } from '@/components/ui';
 import { EmptyState, MissingValue } from '@/components/states';
 import { KpiGrid, KpiTile } from '@/components/kpi';
 import { changeTone } from '@/components/delta';
@@ -363,8 +363,8 @@ export function ActionCard({ action, index }: { action: DashboardAction; index: 
 export function Timeline({ events, windowLabel }: { events: TimelineEvent[]; windowLabel?: string }) {
   const { locale, t } = useI18n();
   return (
-    <div className="card rf-timeline-card">
-      <div className="card-header"><span className="card-title">{t('Лента сигналов')}</span>{windowLabel && <span className="rf-timeline-window">{windowLabel}</span>}</div>
+    <Card padding="none" className="rf-timeline-card">
+      <CardHeader title={t('Лента сигналов')} meta={windowLabel} />
       {events.length ? <ol className="timeline">
         {events.map((event) => (
           <li className="timeline-item" key={event.id} data-testid={`timeline-event-${event.id}`}>
@@ -374,7 +374,7 @@ export function Timeline({ events, windowLabel }: { events: TimelineEvent[]; win
           </li>
         ))}
       </ol> : <EmptyState label="timeline events" />}
-    </div>
+    </Card>
   );
 }
 

@@ -34,7 +34,6 @@
 /* ---- Trend, stock, log ---- */
 .rf-overview .revenue-chart, .rf-overview .forecast-list, .rf-overview .rf-timeline-card { border-radius: var(--rf-radius-lg); }
 .rf-overview .timeline { margin: 0; list-style: none; }
-.rf-timeline-window { color: var(--rf-color-text-muted); font-size: var(--rf-text-sm); }
 
 /* ---- Updating: the figures stay, dimmed, while a new period or a refresh loads ---- */
 .rf-overview[aria-busy='true'] .rf-overview-section { opacity: .6; transition: opacity var(--rf-duration) var(--rf-ease-out); }
@@ -68,9 +67,9 @@
 .rf-brand-more { margin: var(--rf-space-3) 0 0; font-size: var(--rf-text-md); }
 .rf-brand-more a { color: var(--rf-color-text-strong); text-underline-offset: 3px; }
 .rf-brand-campaign { font-size: var(--rf-text-lg); overflow-wrap: anywhere; }
-.rf-brand-card-form { display: flex; align-items: center; flex-wrap: wrap; gap: var(--rf-space-2); margin: 0 0 var(--rf-space-3); }
-.rf-brand-card-form label { color: var(--rf-color-text-secondary); font-size: var(--rf-text-md); }
-.rf-brand-card-form input { width: 160px; }
+.rf-brand-card-form { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--rf-space-2); margin: 0 0 var(--rf-space-3); }
+.rf-brand-card-field { width: 220px; margin: 0; }
+@media (max-width: 640px) { .rf-brand-card-field { width: 100%; } }
 .rf-brand-hint { margin: 0; color: var(--rf-color-text-secondary); }
 .rf-brand-cards { display: flex; flex-wrap: wrap; gap: var(--rf-space-2); margin: 0 0 var(--rf-space-3); }
 .rf-brand-chip { min-height: 36px; padding: 6px 12px; border: 1px solid var(--rf-color-border); border-radius: var(--rf-radius-pill); background: transparent; color: var(--rf-color-text-secondary); font: inherit; font-size: var(--rf-text-md); cursor: pointer; }

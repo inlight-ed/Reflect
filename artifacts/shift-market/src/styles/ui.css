@@ -104,6 +104,12 @@
 .rf-card { min-width: 0; background: var(--rf-color-surface-1); border: 1px solid var(--rf-color-border); border-radius: var(--rf-radius-lg); }
 .rf-card--pad { padding: var(--rf-space-5); }
 @media (max-width: 760px) { .rf-card--pad { padding: var(--rf-space-4); } }
+.rf-card__head { display: flex; align-items: center; justify-content: space-between; gap: var(--rf-space-3); padding: var(--rf-space-4) var(--rf-space-5); border-bottom: 1px solid var(--rf-color-border-subtle); }
+.rf-card__title { margin: 0; color: var(--rf-color-text); font: var(--rf-weight-semibold) var(--rf-text-md) / 1.3 var(--rf-font-sans); }
+.rf-card__meta { color: var(--rf-color-text-muted); font-size: var(--rf-text-sm); font-variant-numeric: tabular-nums; }
+.rf-card__body { padding: var(--rf-space-5); }
+.rf-card__body + .rf-card__body { padding-top: 0; }
+@media (max-width: 760px) { .rf-card__head { padding: var(--rf-space-3) var(--rf-space-4); } .rf-card__body { padding: var(--rf-space-4); } }
 
 /* ---- InlineStatus ---- */
 /* One border around the whole block in the tone's colour, never a stripe down one side (DESIGN.md, Shapes). */

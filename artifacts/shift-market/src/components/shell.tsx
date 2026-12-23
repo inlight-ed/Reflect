@@ -102,7 +102,9 @@ export function Shell({ children }: { children: ReactNode }) {
   const closeMenu = useCallback(() => setMenuOpen(false), []);
 
   useEffect(() => { document.title = `Reflect — ${currentName}`; }, [currentName]);
-  useEffect(() => { setMenuOpen(false); }, [location]);
+  // Going to another page closes the menu.
+  const [menuLocation, setMenuLocation] = useState(location);
+  if (menuLocation !== location) { setMenuLocation(location); setMenuOpen(false); }
   // Shared with Dialog: focus moves in, Tab wraps, Escape closes, focus returns to the menu button, page scroll is locked.
   const onDrawerKeyDown = useFocusTrap({ open: menuOpen, container: drawer, onEscape: closeMenu });
 

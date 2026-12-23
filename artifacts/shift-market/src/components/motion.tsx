@@ -13,8 +13,10 @@ export function prefersReducedMotion() {
 export function useAnimatedNumber(target: number, duration = 650) {
   const [value, setValue] = useState(() => (prefersReducedMotion() ? target : 0));
   const from = useRef(value);
+  // Nothing to animate: the number is shown as it is, and the next animation starts from it.
+  const still = !Number.isFinite(target) || prefersReducedMotion() || typeof requestAnimationFrame === 'undefined';
   useEffect(() => {
-    if (!Number.isFinite(target) || prefersReducedMotion() || typeof requestAnimationFrame === 'undefined') { from.current = target; setValue(target); return; }
+    if (still) { from.current = target; return; }
     const start = from.current;
     let frame = 0;
     let began: number | undefined;
@@ -29,8 +31,8 @@ export function useAnimatedNumber(target: number, duration = 650) {
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [target, duration]);
-  return value;
+  }, [target, duration, still]);
+  return still ? target : value;
 }
 
 /**

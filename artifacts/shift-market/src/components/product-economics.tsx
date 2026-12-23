@@ -4,7 +4,7 @@ import { X } from 'lucide-react';
 import { useUpdateProductCosts, type DataIssue, type Product } from '@workspace/api-client-react';
 import { fill, formatCurrency, formatNumber, useI18n } from '@/lib/i18n';
 import { MissingValue, SectionTitle } from '@/components/common';
-import { InlineStatus } from '@/components/ui';
+import { Button, Card, IconButton, InlineStatus } from '@/components/ui';
 import { formatPercentValue } from '@/lib/format';
 
 /**
@@ -105,14 +105,13 @@ export function ProductEconomics({ product, onClose }: { product: Product; onClo
   };
 
   return (
-    <section className="card card-pad economics fade-in" data-testid="product-economics" aria-label={t('economics.title')}>
+    <Card as="section" padding="default" className="economics fade-in" data-testid="product-economics" aria-label={t('economics.title')}>
       <div className="economics-head">
         <div>
-          <span className="eyebrow">{t('economics.title')}</span>
           <strong>{product.name}</strong>
-          <span className="table-sub">{product.sku}</span>
+          <span className="table-sub">{t('economics.title')} · {product.sku}</span>
         </div>
-        <button type="button" className="economics-close" onClick={onClose} aria-label={t('economics.close')}><X size={16} aria-hidden /></button>
+        <IconButton variant="secondary" size="sm" label={t('economics.close')} icon={<X />} onClick={onClose} />
       </div>
       <div className="economics-body">
         <dl className="economics-lines">
@@ -134,12 +133,12 @@ export function ProductEconomics({ product, onClose }: { product: Product; onClo
             </label>
           ))}
           <div className="economics-actions">
-            <button type="submit" className="btn" disabled={save.isPending} data-testid="economics-save">{t(save.isPending ? 'economics.saving' : 'economics.save')}</button>
+            <Button type="submit" pending={save.isPending} data-testid="economics-save">{t(save.isPending ? 'economics.saving' : 'economics.save')}</Button>
             {status === 'saved' && <InlineStatus tone="success" compact testId="economics-status">{t('economics.saved')}</InlineStatus>}
             {status === 'error' && <InlineStatus tone="error" compact testId="economics-error">{t('economics.error')}</InlineStatus>}
           </div>
         </form>
       </div>
-    </section>
+    </Card>
   );
 }

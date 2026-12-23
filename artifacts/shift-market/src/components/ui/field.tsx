@@ -46,7 +46,8 @@ export function TextField({ label, description, error, id, className, required, 
   const ids = fieldIds(controlId, Boolean(description), Boolean(error), extra);
   return (
     <FieldShell id={controlId} label={label} description={description} error={error} required={required} descriptionId={ids.descriptionId} errorId={ids.errorId} className={className}>
-      <input {...input} ref={ref} id={controlId} required={required} className="rf-field__control" aria-invalid={error ? true : undefined} aria-describedby={ids.describedBy} />
+      {/* aria-invalid follows the field's own error, or the caller's when the error is shown elsewhere (a form-level message). */}
+      <input {...input} ref={ref} id={controlId} required={required} className="rf-field__control" aria-invalid={error ? true : input['aria-invalid']} aria-describedby={ids.describedBy} />
     </FieldShell>
   );
 }
@@ -73,7 +74,7 @@ export function Select({ label, description, error, id, className, required, opt
   return (
     <FieldShell id={controlId} label={label} hideLabel={hideLabel} description={description} error={error} required={required} descriptionId={ids.descriptionId} errorId={ids.errorId} className={className}>
       <div className={cn('rf-select', size === 'sm' && 'rf-select--sm')}>
-        <select {...select} ref={ref} id={controlId} required={required} className="rf-field__control" aria-invalid={error ? true : undefined} aria-describedby={ids.describedBy}>
+        <select {...select} ref={ref} id={controlId} required={required} className="rf-field__control" aria-invalid={error ? true : select['aria-invalid']} aria-describedby={ids.describedBy}>
           {placeholder !== undefined && <option value="">{placeholder}</option>}
           {options.map((option) => <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>)}
         </select>

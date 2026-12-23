@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { getGetBrandCardsQueryKey, getGetBrandSignalsQueryKey, getGetCompetitorsQueryKey, useAddBrandCard, useGetBrandCards, useGetCompetitors, useGetDashboard, useGetExternalMedia, useImportBrandPrices, useRemoveBrandCard } from '@workspace/api-client-react';
 import { parseMatrices } from '@/lib/import-parse';
 import { readPriceList } from '@/lib/price-list';
-import { InlineStatus } from '@/components/ui';
+import { Button, Card, InlineStatus, TextField } from '@/components/ui';
 import { HoldButton } from '@/components/motion';
 import { Link } from 'wouter';
 import { fill, formatCurrency, formatDate, formatLongDate, useI18n } from '@/lib/i18n';
@@ -98,25 +98,23 @@ export default function BrandOverviewPage() {
           {cards.map((card) => <button type="button" key={card.kaspiSku} className={`rf-brand-chip ${card.kaspiSku === kaspiSku ? 'active' : ''}`} aria-pressed={card.kaspiSku === kaspiSku} onClick={() => setPicked(card.kaspiSku)} data-testid={`brand-card-${card.kaspiSku}`}>{card.name ?? card.kaspiSku}</button>)}
         </div>}
         {writer && <form className="rf-brand-card-form" onSubmit={chooseCard}>
-          <label htmlFor="brand-card">{t('brand.card.label')}</label>
-          <input id="brand-card" inputMode="numeric" value={cardInput} onChange={(event) => setCardInput(event.target.value)} placeholder="11700213" data-testid="input-brand-card" />
-          <button type="submit" className="btn secondary btn-small" disabled={!validInput || add.isPending} data-testid="button-brand-card">{t('brand.card.add')}</button>
+          <TextField id="brand-card" className="rf-brand-card-field" label={t('brand.card.label')} inputMode="numeric" value={cardInput} onChange={(event) => setCardInput(event.target.value)} placeholder="11700213" data-testid="input-brand-card" />
+          <Button type="submit" variant="secondary" disabled={!validInput} pending={add.isPending} data-testid="button-brand-card">{t('brand.card.add')}</Button>
           {kaspiSku && <HoldButton className="btn-small secondary danger" description={fill(t('brand.card.remove.confirm'), { sku: kaspiSku })} onConfirm={() => remove.mutate({ kaspiSku })} testId="button-brand-card-remove">{t('brand.card.remove')}</HoldButton>}
         </form>}
         {writer && openCard && <form className="rf-brand-card-form" onSubmit={saveRrp}>
-          <label htmlFor="brand-rrp">{fill(t('brand.rrp.label'), { sku: openCard.name ?? openCard.kaspiSku })}</label>
-          <input id="brand-rrp" inputMode="decimal" value={rrpInput ?? (openCard.rrp ? String(openCard.rrp) : '')} onChange={(event) => setRrpInput(event.target.value)} placeholder="6990" data-testid="input-brand-rrp" />
-          <button type="submit" className="btn secondary btn-small" disabled={!validRrp || add.isPending || Number(rrpValue) === openCard.rrp} data-testid="button-brand-rrp">{t('brand.rrp.save')}</button>
-          {openCard.rrp && <button type="button" className="btn secondary btn-small" onClick={() => { setRrpInput(''); add.mutate({ data: { kaspiSku: openCard.kaspiSku, clearRrp: true } }); }} data-testid="button-brand-rrp-clear">{t('brand.rrp.clear')}</button>}
+          <TextField id="brand-rrp" className="rf-brand-card-field" label={fill(t('brand.rrp.label'), { sku: openCard.name ?? openCard.kaspiSku })} inputMode="decimal" value={rrpInput ?? (openCard.rrp ? String(openCard.rrp) : '')} onChange={(event) => setRrpInput(event.target.value)} placeholder="6990" data-testid="input-brand-rrp" />
+          <Button type="submit" variant="secondary" disabled={!validRrp || Number(rrpValue) === openCard.rrp} pending={add.isPending} data-testid="button-brand-rrp">{t('brand.rrp.save')}</Button>
+          {openCard.rrp && <Button variant="secondary" onClick={() => { setRrpInput(''); add.mutate({ data: { kaspiSku: openCard.kaspiSku, clearRrp: true } }); }} data-testid="button-brand-rrp-clear">{t('brand.rrp.clear')}</Button>}
         </form>}
         {writer && <div className="rf-brand-card-form">
-          <label className="btn secondary btn-small" htmlFor="brand-price-list">{t('brand.priceList.upload')}</label>
+          <label className="rf-button rf-button--secondary" htmlFor="brand-price-list">{t('brand.priceList.upload')}</label>
           <input id="brand-price-list" className="visually-hidden" type="file" accept=".xlsx,.xls,.csv" onChange={(event) => { void uploadPriceList(event.target.files?.[0]); event.target.value = ''; }} data-testid="input-brand-price-list" />
           <span className="rf-brand-hint">{t('brand.priceList.hint')}</span>
           <InlineStatus tone={importNote?.tone ?? 'success'} compact testId="brand-price-list-status">{importNote?.text ?? ''}</InlineStatus>
         </div>}
         {!kaspiSku
-          ? <div className="card"><p className="rf-brand-hint" data-testid="brand-card-empty">{t('brand.card.empty')}</p></div>
+          ? <Card padding="default"><p className="rf-brand-hint" data-testid="brand-card-empty">{t('brand.card.empty')}</p></Card>
           : competitors.isError
             ? <BlockError error={competitors.error} onRetry={competitors.refetch} what={t('brand.prices')} testId="brand-prices-error" />
             : prices
@@ -125,7 +123,7 @@ export default function BrandOverviewPage() {
                 <SellerPriceTiles prices={prices} />
                 <p className="rf-brand-more"><Link href={`/competitors?sku=${kaspiSku}`} data-testid="link-brand-sellers">{t('brand.prices.more')}</Link></p>
               </>
-              : <div className="card"><EmptyState label="seller offers" /></div>}
+              : <Card padding="default"><EmptyState label="seller offers" /></Card>}
       </section>
 
       <section className="rf-overview-section" aria-labelledby="brand-media" data-testid="brand-media">
@@ -137,7 +135,7 @@ export default function BrandOverviewPage() {
             <KpiTile label={t('Дополнительный GMV')} value={formatCurrency(impact.incremental, locale)} valueTestId="brand-media-incremental" estimated note={t('brand.media.estimate')} />
             <KpiTile label={t('brand.media.confidence')} value={`${impact.confidence}%`} />
           </KpiGrid>
-          : <div className="card"><EmptyState label="campaigns" /></div>}
+          : <Card padding="default"><EmptyState label="campaigns" /></Card>}
         <p className="rf-brand-more"><Link href="/external-media">{t('brand.media.more')}</Link></p>
       </section>
 

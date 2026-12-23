@@ -358,7 +358,7 @@ test('overview: the period\'s figures come first, then actions with their kind, 
   await expect(first.getByRole('meter')).toHaveAttribute('aria-valuenow', /\d+/);
   await expect(first.locator('.rf-action-impact')).toContainText('Ожидаемый эффект');
   // The demo's log covers a fixed window, and says so.
-  await expect(page.locator('.rf-timeline-window')).toHaveText('последние 7 дней');
+  await expect(page.locator('.rf-timeline-card .rf-card__meta')).toHaveText('последние 7 дней');
 });
 
 test('overview: while loading, the page shows its own outline', async ({ page }) => {
@@ -593,7 +593,7 @@ test('freshness: with seller data, ads and campaigns show no update time the API
   await expect(page.getByTestId('page-data-as-of')).toBeVisible();
   // A workspace's log is its latest imports and verdicts, not a fixed window: no "last 7 days".
   await expect(page.locator('.rf-timeline-card')).toBeVisible();
-  await expect(page.locator('.rf-timeline-window')).toHaveCount(0);
+  await expect(page.locator('.rf-timeline-card .rf-card__meta')).toHaveCount(0);
   for (const route of ['/advertising', '/external-media']) {
     await page.goto(route);
     await expect(page.locator('.page-head')).toBeVisible();

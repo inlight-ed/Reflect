@@ -39,7 +39,7 @@ const expectations: LocaleExpectation[] = [
     currency: '92,40 ₸',
     demoLabel: 'Демо · оценка',
     demoSource: 'Демо-данные',
-    signalLabel: 'Сигнал ИИ · демо-оценка',
+    signalLabel: 'Сигнал ИИ',
     // A 503 is a failure on the server's side, and the state says so.
     errorTitle: 'Сервис временно недоступен',
     errorBody: 'Ошибка на стороне сервера. Повторите попытку чуть позже.',
@@ -58,7 +58,7 @@ const expectations: LocaleExpectation[] = [
     currency: '92,40 ₸',
     demoLabel: 'Демо · бағалау',
     demoSource: 'Демо деректер',
-    signalLabel: 'AI сигналы · демо бағалау',
+    signalLabel: 'AI сигналы',
     errorTitle: 'Сервис уақытша қолжетімсіз',
     errorBody: 'Сервер жағындағы қате. Сәл кейінірек қайталап көріңіз.',
     retryLabel: 'Қайталау',
@@ -76,7 +76,7 @@ const expectations: LocaleExpectation[] = [
     currency: '₸92.40',
     demoLabel: 'Demo · estimate',
     demoSource: 'Demo data',
-    signalLabel: 'AI signal · demo estimate',
+    signalLabel: 'AI signal',
     errorTitle: 'The service is temporarily unavailable',
     errorBody: 'Something went wrong on our side. Try again a little later.',
     retryLabel: 'Retry',
@@ -178,9 +178,10 @@ for (const expected of expectations) {
     for (const channelId of channelIds) {
       const card = page.getByTestId(`card-ad-channel-${channelId}`);
       await expect(card).toBeVisible();
-      await expect(card).toContainText(expected.demoLabel);
+      await expect(card).not.toContainText(expected.demoLabel); // demo is marked once, in the page head (#38)
       await expect(card).toContainText(expected.signalLabel);
     }
+    await expect(page.getByTestId('status-data-source')).toHaveCount(1);
   });
 }
 
@@ -218,7 +219,7 @@ for (const expected of expectations) {
     await page.getByTestId('button-retry').click();
     await expect(page.getByTestId('empty-channels')).toBeVisible();
     await expect(page.getByTestId('status-data-source')).toContainText(expected.demoSource);
-    await expect(page.getByTestId('advertising-demo-notice')).toContainText(expected.locale === 'en' ? 'Demo data' : expected.locale === 'kk' ? 'Демо деректер' : 'Демо-данные');
+    await expect(page.getByTestId('advertising-demo-notice')).toHaveCount(0); // demo is marked once, in the page head
 
     await page.getByTestId('link-nav-settings').click();
     const kaspiConnector = page.getByTestId('row-integration-Kaspi Seller API');

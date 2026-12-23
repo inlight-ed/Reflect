@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { Database, FlaskConical } from 'lucide-react';
 import { Link } from 'wouter';
 import { useGetAdvertising, type AdvertisingActivity, type AdvertisingChannel, type SkuAd } from '@workspace/api-client-react';
 import { usePeriod } from '@/lib/period';
@@ -8,7 +7,6 @@ import { PeriodBar } from '@/components/seller';
 import { formatCurrency, formatDate, formatNumber, useI18n } from '@/lib/i18n';
 import { EmptyState, ErrorState, Hint, LoadingState, MetricCards, MissingValue, PageFrame, PageHead, Reveal, SectionTitle, SummaryCard, demoSource } from '@/components/common';
 import { DataSourceBadge } from '@/components/data-trust';
-import { Badge } from '@/components/ui';
 import { Card } from '@/components/ui/card';
 import { formatMultiplier, formatPercentValue } from '@/lib/format';
 
@@ -43,8 +41,7 @@ export default function AdvertisingPage() {
   return (
     <PageFrame>
       <PageHead title="Реклама" lead="Покупайте внимание с пониманием причины." subtitle="Эффективность каждого канала, а не усреднённая картина." source={data.source ?? demoSource} mode={data.mode} refreshedAt={data.refreshedAt} />
-      <div className="advertising-note" data-testid="advertising-demo-notice"><Database size={14} /><span>{t('Демо-данные и причинное влияние оценены, а не подтверждены live-источником.')}</span></div>
-      <SectionTitle title={t('Рекламные каналы')} note={t('source.demoEstimate')} />
+      <SectionTitle title={t('Рекламные каналы')} />
       {channels.length ? <div className="ad-channel-grid">{channels.map((channel) => <AdvertisingChannelCard channel={channel} key={channel.id} />)}</div> : <Card padding="none"><EmptyState label="channels" /></Card>}
       <SectionTitle title={t('Последние активности')} note={t('последние изменения, повлиявшие на оценку заказов')} />
       <AdvertisingActivityFeed activities={activities} />
@@ -63,9 +60,8 @@ function AdvertisingChannelCard({ channel }: { channel: AdvertisingChannel }) {
   ];
   return <Card as="section" padding="default" className="ad-channel-card" data-testid={`card-ad-channel-${channel.id.toLowerCase()}`}>
     <div className="ad-channel-heading">
-      <div>{channel.source === 'DEMO DATA' || channel.source === 'MOCK'
-        ? <Badge tone="warning" icon={<FlaskConical />} description={t('source.demoEstimate.hint')}>{t('source.demoEstimate')}</Badge>
-        : <DataSourceBadge source={channel.source} testId={`channel-source-${channel.id.toLowerCase()}`} />}<h2>{t(channel.name)}</h2></div>
+      {/* Demo is marked once, in the page head; a card names its source only when it is real. */}
+      <div>{channel.source !== 'DEMO DATA' && channel.source !== 'MOCK' && <DataSourceBadge source={channel.source} testId={`channel-source-${channel.id.toLowerCase()}`} />}<h2>{t(channel.name)}</h2></div>
       <span className="ad-channel-source">{t(channel.id === 'KASPI' ? 'Внутренняя реклама Kaspi' : `Канал ${channel.id[0]}${channel.id.slice(1).toLowerCase()}`)}</span>
     </div>
     <div className="channel-metrics">

@@ -222,7 +222,7 @@ export function getAdvertising() {
       cpc: 92.4,
       estimatedOrders: 341,
       signal: {
-        eyebrow: "AI SIGNAL · DEMO ESTIMATE",
+        eyebrow: "Сигнал ИИ",
         title: "Google captures the strongest purchase intent.",
         body: "High-intent search queries are sustaining efficient estimated orders. Expand the best-performing non-brand terms before widening reach.",
         confidence: 86,
@@ -244,7 +244,7 @@ export function getAdvertising() {
       cpc: 74.1,
       estimatedOrders: 235,
       signal: {
-        eyebrow: "AI SIGNAL · DEMO ESTIMATE",
+        eyebrow: "Сигнал ИИ",
         title: "Meta creative is driving discovery, not yet conversion.",
         body: "Video reach grew faster than estimated orders. Keep the winning beauty audience, but refresh the product proof in the first frame.",
         confidence: 78,
@@ -266,7 +266,7 @@ export function getAdvertising() {
       cpc: 63.8,
       estimatedOrders: 130,
       signal: {
-        eyebrow: "AI SIGNAL · DEMO ESTIMATE",
+        eyebrow: "Сигнал ИИ",
         title: "TikTok has low-cost attention but a weaker order signal.",
         body: "The demo creative attracts clicks efficiently, while estimated orders remain below the account benchmark. Test a clearer product offer before scaling budget.",
         confidence: 72,
@@ -288,7 +288,7 @@ export function getAdvertising() {
       cpc: Number(adTotals.cpc.toFixed(2)),
       estimatedOrders: adTotals.orders,
       signal: {
-        eyebrow: "AI SIGNAL · DEMO ESTIMATE",
+        eyebrow: "Сигнал ИИ",
         title: "Kaspi internal ads remain the largest estimated order driver.",
         body: "Search placement is efficient, but CPC is rising in the synthetic snapshot. Reallocate from competitor cards before increasing the total budget.",
         confidence: 83,

@@ -7,7 +7,7 @@ import { EmptyState, ErrorState, Hint, LoadingState, MissingValue, PageFrame, Pa
 import { KpiTile } from '@/components/kpi';
 import { Onboarding, PeriodBar } from '@/components/seller';
 import { DataIssues, ProductEconomics } from '@/components/product-economics';
-import { Button } from '@/components/ui';
+import { Button, Card } from '@/components/ui';
 import { formatMultiplier } from '@/lib/format';
 import { Delta } from '@/components/delta';
 
@@ -58,14 +58,14 @@ export default function ProductsPage() {
       <div className={`grid ${seller ? 'grid-5' : 'grid-4'}`}>
         {matrix.length ? matrix.map((item, index) => (
           <KpiTile key={`${item.label}-${index}`} className="matrix-summary" label={t(statusLabel(item.label))} value={formatNumber(item.count, locale)} title={t(item.description)} active={filter === item.label} onClick={() => setFilter(filter === item.label ? 'ALL' : item.label as Filter)} testId={`matrix-summary-${index}`} />
-        )) : <div className="card"><EmptyState label="items" /></div>}
+        )) : <Card padding="none"><EmptyState label="items" /></Card>}
       </div>
       {(() => {
         const active = matrix.find((item) => item.label === filter);
         return active ? <p className="matrix-filter-note fade-in" key={active.label} data-testid="matrix-filter-note">{t(active.description)}</p> : null;
       })()}
       <SectionTitle title={t('Матрица возможностей')} note={t('динамика и экономика')} />
-      <div className="card card-pad">
+      <Card padding="default">
         <div className="matrix-frame">
           <span className="matrix-axis-y">{t('Рост спроса →')}</span>
           <div className="matrix" role="group" aria-label={t('Матрица возможностей')}>
@@ -95,15 +95,15 @@ export default function ProductsPage() {
             : t('Нажмите на точку, чтобы увидеть товар.')}
         </div>
         <div className="matrix-legend"><span><i className="legend-dot green" />{t('Масштабировать')}</span><span><i className="legend-dot" />{t('Исправить / защищать')}</span><span><i className="legend-dot red" />{t('Остановить')}</span>{seller && <span><i className="legend-dot grey" />{t('НАБЛЮДАТЬ')}</span>}</div>
-      </div>
+      </Card>
       <SectionTitle title={t('Таблица решений по SKU')}>
         <div className="filter-row">{filters.map((item) => <button className={`filter ${filter === item ? 'active' : ''}`} onClick={() => setFilter(item)} key={item} aria-pressed={filter === item} data-testid={`filter-products-${item.toLowerCase()}`}>{item === 'ALL' ? t('ВСЕ') : t(statusLabel(item))}</button>)}</div>
       </SectionTitle>
       {seller && selected && <ProductEconomics product={selected} onClose={() => setSelectedSku(undefined)} />}
-      <div className="card"><div className="table-wrap table-scroll">{products.length ? (seller ? <SellerTable products={products} selectedSku={selectedSku} onPick={pick} /> : <DemoTable products={products} />)
+      <Card padding="none"><div className="table-wrap table-scroll">{products.length ? (seller ? <SellerTable products={products} selectedSku={selectedSku} onPick={pick} /> : <DemoTable products={products} />)
         : filter !== 'ALL' && allProducts.length
           ? <EmptyState label="filtered products" title={fill(t('products.filterEmpty.title'), { decision: t(statusLabel(filter)) })} hint={t('products.filterEmpty.hint')} action={<Button variant="secondary" size="sm" onClick={() => setFilter('ALL')} data-testid="button-reset-filter">{t('products.filterEmpty.reset')}</Button>} />
-          : <EmptyState label="товаров" />}</div></div>
+          : <EmptyState label="товаров" />}</div></Card>
     </PageFrame>
   );
 }

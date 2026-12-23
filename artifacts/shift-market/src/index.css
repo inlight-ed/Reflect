@@ -313,9 +313,7 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 /* Product economics */
 .economics { margin-bottom:16px; }
 .economics-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
-.economics-head strong { display:block; margin-top:6px; color:var(--rf-color-text-strong); font-size:16px; font-weight:500; }
-.economics-close { display:inline-grid; place-items:center; width:36px; height:36px; border:1px solid var(--rf-color-border); border-radius:8px; background:transparent; color:#c3c9d1; cursor:pointer; }
-.economics-close:hover { color:var(--rf-color-text-strong); border-color:#3a414c; }
+.economics-head strong { display:block; margin:0 0 4px; color:var(--rf-color-text-strong); font-size:16px; font-weight:500; }
 .economics-body { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:40px; margin-top:20px; }
 .economics-lines { margin:0; }
 .economics-lines div { display:flex; justify-content:space-between; gap:16px; padding:9px 0; border-bottom:1px solid var(--rf-color-border-subtle); font-size:13px; }

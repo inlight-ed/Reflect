@@ -134,12 +134,10 @@ button { cursor: pointer; }
 /* Section title: one style on every page (was Overview-only, C01-08). */
 .section-title { margin:0; color:var(--rf-color-text-strong); font:var(--rf-weight-semibold) var(--rf-text-lg)/1.3 var(--rf-font-sans); }
 .section-note { color:var(--app-text-muted); font:var(--rf-text-sm)/1.4 var(--rf-font-sans); font-variant-numeric:tabular-nums; }
-.competitor-query { display:flex; align-items:end; gap:12px; margin-bottom:16px; }
-.competitor-query .field { flex:1; max-width:520px; }
-.competitor-status { margin:16px 0; }
-.competitor-status strong { color:var(--rf-color-text); font-size:12px; }
-.competitor-status p { margin:8px 0 0; color:var(--rf-color-neutral); font-size:12px; line-height:1.5; }
-@media (max-width:640px) { .competitor-query { align-items:stretch; flex-direction:column; } .competitor-query .field { max-width:none; } .competitor-query .btn { width:100%; } }
+.competitor-query { display:flex; align-items:flex-end; gap:var(--rf-space-3); margin-bottom:var(--rf-space-4); }
+.competitor-query__field { flex:1; max-width:520px; }
+.competitor-status { margin:var(--rf-space-4) 0; }
+@media (max-width:640px) { .competitor-query { align-items:stretch; flex-direction:column; } .competitor-query__field { max-width:none; } .competitor-query .rf-button { width:100%; } }
 .action-explanation { min-height:36px; margin:7px 0 13px; color:var(--rf-color-text-muted); font-size:12px; line-height:1.45; }
 .bar { flex:1; height:3px; background:var(--rf-color-border); border-radius:4px; overflow:hidden; }
 .bar > span { display:block; height:100%; background:var(--app-accent); border-radius:4px; }
@@ -580,7 +578,6 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 .event-form .field.grow { flex:1; min-width:220px; }
 .event-form select { width:100%; padding:10px 11px; color:var(--rf-color-text); background:var(--rf-color-surface-inset); border:1px solid var(--rf-color-border); border-radius:4px; }
 .impact-basis { border-top:1px solid var(--rf-color-border-subtle); }
-.competitor-status .btn { margin-top:10px; }
 
 
 

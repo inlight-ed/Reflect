@@ -8,7 +8,7 @@ export type CardProps = Omit<HTMLAttributes<HTMLElement>, 'className'> & {
    */
   padding: 'none' | 'default';
   /** section/article when the card is a self-contained region with its own heading. */
-  as?: 'div' | 'section' | 'article';
+  as?: 'div' | 'section' | 'article' | 'form' | 'ol';
   className?: string;
   children: ReactNode;
 };

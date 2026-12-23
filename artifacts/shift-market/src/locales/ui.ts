@@ -375,6 +375,8 @@ export const ui: Catalog = {
   "prices.vsMedian": ["К медиане", "Медианаға", "Vs median"],
   "Sellers on this Kaspi card": ["Продавцы этой карточки Kaspi", "Осы Kaspi карточкасындағы сатушылар", "Sellers on this Kaspi card"],
   "offers": ["предложений", "ұсыныс", "offers"],
+  "competitors.offersCount": ["Предложений: {count}", "Ұсыныстар: {count}", "Offers: {count}"],
+  "competitors.productsCount": ["Товаров: {count}", "Тауарлар: {count}", "Products: {count}"],
   "Seller": ["Продавец", "Сатушы", "Seller"],
   "Comparable products": ["Сопоставимые товары", "Салыстырмалы тауарлар", "Comparable products"],
   "products": ["товаров", "тауар", "products"],

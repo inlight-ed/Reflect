@@ -4,6 +4,7 @@ import type { MarketContext, MarketPoint } from '@workspace/api-client-react';
 import { axisTick, chartColors, formatMonthShort, gridProps, tooltipProps } from '@/lib/chart-theme';
 import { fill, formatCompactCurrency, formatCurrency, formatMonthYear, formatNumber, useI18n } from '@/lib/i18n';
 import { MissingValue, Reveal, SectionTitle } from '@/components/common';
+import { Card, InlineStatus } from '@/components/ui';
 import { formatChange, formatPercentValue } from '@/lib/format';
 import { changeTone } from '@/components/delta';
 import { ChartCard } from '@/components/chart-card';
@@ -32,7 +33,7 @@ export function MarketSection({ market }: { market: MarketContext }) {
     <section className="market" data-testid="market">
       <SectionTitle title={t('market.title')} note={monthLabel} />
       {product ? (
-        <div className="card card-pad market-product" data-testid="market-product">
+        <Card padding="default" className="market-product" data-testid="market-product">
           <div className="market-product-head">
             <div>
               <strong>{product.name}</strong>
@@ -55,15 +56,15 @@ export function MarketSection({ market }: { market: MarketContext }) {
             </p>
           )}
           {market.note && <Reveal label={t('market.note')} testId="market-note"><p className="market-note">{market.note}</p></Reveal>}
-        </div>
+        </Card>
       ) : (
-        <div className="card card-pad competitor-status" role="status">{t('market.notFound')}</div>
+        <InlineStatus tone="info" className="competitor-status">{t('market.notFound')}</InlineStatus>
       )}
 
       {category && category.segments.length > 0 && (
         <>
           <SectionTitle title={t('market.segments.title')} note={<>{category.name} {links(category.kaspiUrl, category.redstatUrl)}</>} />
-          <div className="card table-wrap">
+          <Card padding="none" className="table-wrap">
             <table className="data-table market-segments" data-testid="market-segments">
               <thead><tr><th>{t('market.segment')}</th><th className="num">{t('market.segments.range')}</th><th className="num">{t('market.segments.share')}</th><th className="num">{t('market.segments.sellers')}</th><th className="num">{t('market.segments.noBrand')}</th></tr></thead>
               <tbody>
@@ -81,7 +82,7 @@ export function MarketSection({ market }: { market: MarketContext }) {
                 })}
               </tbody>
             </table>
-          </div>
+          </Card>
         </>
       )}
 
@@ -90,7 +91,7 @@ export function MarketSection({ market }: { market: MarketContext }) {
       {category && category.brands.length > 0 && (
         <>
           <SectionTitle title={t('market.brands.title')} />
-          <ol className="card market-brands" data-testid="market-brands">
+          <Card as="ol" padding="none" className="market-brands" data-testid="market-brands">
             {category.brands.map((brand) => (
               <li key={brand.name}>
                 <span className="market-brand-name">{brand.redstatUrl ? <a href={brand.redstatUrl} target="_blank" rel="noreferrer noopener">{brand.name}</a> : brand.name}</span>
@@ -98,7 +99,7 @@ export function MarketSection({ market }: { market: MarketContext }) {
                 {brand.skuCount != null && <span className="neutral">{fill(t('market.brands.skus'), { count: formatNumber(brand.skuCount, locale) })}</span>}
               </li>
             ))}
-          </ol>
+          </Card>
         </>
       )}
     </section>
@@ -137,7 +138,7 @@ function MarketChart({ points, peakMonth, forecastPublished }: { points: MarketP
               labelFormatter={(value) => formatMonthYear(String(value), locale)}
               formatter={(value, _name, item) => {
                 const point = item?.payload as MarketPoint | undefined;
-                return [formatCurrency(Number(value), locale), point?.comparable ? t('market.dynamics.revenue') : `${t('market.dynamics.revenue')} — ${point?.note ?? t('market.dynamics.notComparable')}`];
+                return [formatCurrency(Number(value), locale), point?.comparable ? t('market.dynamics.revenue') : `${t('market.dynamics.revenue')} · ${point?.note ?? t('market.dynamics.notComparable')}`];
               }}
             />
             <Bar dataKey="revenue" radius={[3, 3, 0, 0]} isAnimationActive={false}>

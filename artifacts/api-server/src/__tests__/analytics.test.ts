@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { dataCoverage, overviewMetrics, recommendations, skuStats, windows, type CatalogItem, type OrderLine } from "../lib/analytics";
+import { adDayInWindow, dataCoverage, overviewMetrics, recommendations, skuStats, windows, type CatalogItem, type OrderLine } from "../lib/analytics";
 
 const NOW = new Date("2026-08-18T12:00:00Z");
 const day = (daysAgo: number) => new Date(NOW.getTime() - daysAgo * 86_400_000);
@@ -19,6 +19,19 @@ describe("windows", () => {
     assert.equal(previous.comparison.to.getTime(), previous.current.from.getTime());
     const year = windows(NOW, 30, "year");
     assert.equal(NOW.getTime() - year.comparison.to.getTime(), 365 * 86_400_000);
+  });
+});
+
+describe("adDayInWindow", () => {
+  const { current } = windows(NOW, 30, "previous");
+  const iso = (daysAgo: number) => day(daysAgo).toISOString().slice(0, 10);
+  it("gives a 30-day window exactly 30 days of ad spend", () => {
+    const counted = Array.from({ length: 40 }, (_, i) => iso(i)).filter((d) => adDayInWindow(d, current));
+    assert.equal(counted.length, 30);
+  });
+  it("leaves out today's spend until today's midday has passed", () => {
+    assert.equal(adDayInWindow(iso(0), windows(new Date("2026-08-18T09:00:00Z"), 30, "previous").current), false);
+    assert.equal(adDayInWindow(iso(0), windows(new Date("2026-08-18T15:00:00Z"), 30, "previous").current), true);
   });
 });
 
@@ -65,7 +78,25 @@ describe("skuStats", () => {
   it("does not count cancelled or returned orders as revenue, but tracks the return rate", () => {
     const [c] = skuStats([line(1, "C", 1_000), line(2, "C", 1_000, 1, "RETURNED"), line(3, "C", 1_000, 1, "CANCELLED"), line(4, "C", 1_000, 1, "PENDING")], [], [], NOW, 30, "previous");
     assert.equal(c!.revenue, 2_000); // SOLD + PENDING
-    assert.equal(c!.returnRate, 0.25);
+    // 1 returned of 2 delivered (SOLD + RETURNED); the cancelled and pending lines never reached a buyer.
+    assert.equal(c!.returnRate, 0.5);
+  });
+
+  it("has no return rate while nothing has been delivered yet", () => {
+    const [p] = skuStats([line(1, "P", 1_000, 1, "PENDING"), line(2, "P", 1_000, 1, "CANCELLED")], [], [], NOW, 30, "previous");
+    assert.equal(p!.returnRate, null);
+  });
+
+  it("flags returns above 10 % of deliveries even when cancellations would have diluted them", () => {
+    // 8 sold, 2 returned, 10 cancelled: 2 / 10 deliveries = 20 % (counting all 20 lines would say 10 % and miss it).
+    const lines = [
+      ...Array.from({ length: 8 }, (_, i) => line(i + 1, "R2", 1_000)),
+      ...Array.from({ length: 2 }, (_, i) => line(i + 10, "R2", 1_000, 1, "RETURNED")),
+      ...Array.from({ length: 10 }, (_, i) => line(i + 12, "R2", 1_000, 1, "CANCELLED")),
+    ];
+    const [r] = skuStats(lines, [item("R2", { costPrice: 100, commissionPct: 10 })], [], NOW, 30, "previous");
+    assert.equal(r!.returnRate, 0.2);
+    assert.equal(r!.opportunity, "FIX");
   });
 
   it("leaves margin empty without a cost price instead of guessing", () => {

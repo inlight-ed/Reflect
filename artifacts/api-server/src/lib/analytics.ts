@@ -35,14 +35,26 @@ export function windows(now: Date, period: Period, compare: Compare): { current:
 
 const inWindow = (date: Date, window: Window) => date >= window.from && date < window.to;
 
-type Totals = { revenue: number; units: number; orders: number; returned: number; lines: number };
+/**
+ * Ad spend comes per calendar day (YYYY-MM-DD), orders with an exact time. A day counts for the window
+ * when its midday falls inside it, so a window of N days gets N days of spend: the first, partly covered
+ * day does not add an extra day, and today's spend counts only once most of today's orders are in.
+ */
+export const adDayInWindow = (day: string, window: Window) => {
+  const midday = Date.parse(`${day}T12:00:00Z`);
+  return midday >= window.from.getTime() && midday < window.to.getTime();
+};
+
+/** `delivered` counts lines that reached the buyer (sold or returned): the base for the return rate. */
+type Totals = { revenue: number; units: number; orders: number; returned: number; delivered: number; lines: number };
 function totals(lines: OrderLine[], window: Window): Totals {
   const codes = new Set<string>();
-  const result: Totals = { revenue: 0, units: 0, orders: 0, returned: 0, lines: 0 };
+  const result: Totals = { revenue: 0, units: 0, orders: 0, returned: 0, delivered: 0, lines: 0 };
   for (const line of lines) {
     if (!inWindow(line.orderedAt, window)) continue;
     result.lines += 1;
     if (line.status === "RETURNED") result.returned += 1;
+    if (line.status === "SOLD" || line.status === "RETURNED") result.delivered += 1;
     if (!isDemand(line.status)) continue;
     result.revenue += line.amount;
     result.units += line.quantity;
@@ -118,10 +130,8 @@ export function skuStats(lines: OrderLine[], catalog: CatalogItem[], ads: AdLine
   const catalogBySku = new Map(catalog.map((item) => [item.sku, item]));
   const skus = new Set([...bySku.keys(), ...catalog.filter((item) => (item.stock ?? 0) > 0).map((item) => item.sku)]);
   const adBySku = new Map<string, number>();
-  const fromDay = current.from.toISOString().slice(0, 10);
-  const toDay = current.to.toISOString().slice(0, 10);
   for (const ad of ads) {
-    if (!ad.sku || ad.day < fromDay || ad.day > toDay) continue;
+    if (!ad.sku || !adDayInWindow(ad.day, current)) continue;
     adBySku.set(ad.sku, (adBySku.get(ad.sku) ?? 0) + ad.spend);
   }
 
@@ -195,7 +205,8 @@ export function skuStats(lines: OrderLine[], catalog: CatalogItem[], ads: AdLine
       adSpend: round(adSpend),
       roas: roas === null ? null : round(roas, 2),
       breakevenRoas: breakevenRoas === null ? null : round(breakevenRoas, 2),
-      returnRate: cur.lines > 0 ? round(cur.returned / cur.lines, 3) : null,
+      // Of what reached buyers, the share sent back. Cancelled and still pending lines are not deliveries.
+      returnRate: cur.delivered > 0 ? round(cur.returned / cur.delivered, 3) : null,
       historyDays,
       firstHalfRevenue: firstHalf.revenue,
       secondHalfRevenue: secondHalf.revenue,

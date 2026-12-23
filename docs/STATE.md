@@ -1,6 +1,6 @@
 # Состояние Reflect и показ L'Oréal
 
-Обновлено 10 декабря 2026. Один документ, где коротко сказано: что Reflect умеет сейчас, что в нём не так, как показывать его L'Oréal и что делать дальше. Подробные планы: `docs/product-roadmap.md` (функции), `docs/blueprint/REFLECT_BLUEPRINT_v3.md` (интерфейс), `docs/analytics-ui.md` (аналитика), `docs/product-experience.md` (кандидаты Phase 9), `DESIGN.md` (облик).
+Обновлено 10 декабря 2026. Один документ, где коротко сказано: что Reflect умеет сейчас, что в нём не так, как показывать его L'Oréal и что делать дальше. Подробные планы: `docs/product-roadmap.md` (функции), `docs/blueprint/REFLECT_BLUEPRINT_v3.md` (интерфейс), `docs/analytics-ui.md` (аналитика), `docs/screen-migration.md` (экраны и порядок переноса), `docs/product-experience.md` (кандидаты Phase 9), `DESIGN.md` (облик).
 
 ## 1. Что Reflect есть сейчас
 

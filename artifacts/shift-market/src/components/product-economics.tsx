@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { useUpdateProductCosts, type DataIssue, type Product } from '@workspace/api-client-react';
@@ -70,7 +70,9 @@ export function ProductEconomics({ product, onClose }: { product: Product; onClo
   const save = useUpdateProductCosts();
   const [values, setValues] = useState(() => initial(product));
   const [status, setStatus] = useState<'idle' | 'saved' | 'error'>('idle');
-  useEffect(() => { setValues(initial(product)); }, [product]);
+  // A new product object (another product, or this one after a save) refills the fields.
+  const [valuesFor, setValuesFor] = useState(product);
+  if (valuesFor !== product) { setValuesFor(product); setValues(initial(product)); }
   // The result belongs to this product: it resets when another product opens, not when a save refetches this one
   // (that refetch brings a new object, which used to wipe "Saved" right after it was set).
   const [statusSku, setStatusSku] = useState(product.sku);

@@ -1,0 +1,32 @@
+import type { Catalog } from './types';
+
+/** The workspace report for a client (F2). */
+export const report: Catalog = {
+  "nav.report": ["Отчёт", "Есеп", "Report"],
+  "report.title": ["Отчёт", "Есеп", "Report"],
+  "report.subtitle": ["Итоги пространства за период: продажи, реклама Kaspi, внешние кампании, медиапланы и рекомендации. У каждой цифры источник, оценки помечены.", "Кезеңдегі кеңістік қорытындысы: сату, Kaspi жарнамасы, сыртқы науқандар, медиапландар және ұсыныстар. Әр санның көзі бар, бағалаулар белгіленген.", "The workspace's results for the period: sales, Kaspi ads, external campaigns, media plans and recommendations. Every figure names its source; estimates are marked."],
+  "report.period": ["Последние {days} дн.", "Соңғы {days} күн", "Last {days} days"],
+  "report.compare.previous": ["сравнение с предыдущим таким же периодом", "алдыңғы осындай кезеңмен салыстыру", "compared with the previous period of the same length"],
+  "report.compare.year": ["сравнение с тем же периодом год назад", "бір жыл бұрынғы сол кезеңмен салыстыру", "compared with the same period a year ago"],
+  "report.missing.title": ["Чего не хватает в отчёте", "Есепте не жетіспейді", "What the report is missing"],
+  "report.missing.fix": ["Загрузить данные", "Деректерді жүктеу", "Upload data"],
+  "report.missing.sales": ["Продаж за период нет: загрузите заказы в «Данных» или подключите Kaspi в «Настройках».", "Кезеңде сату жоқ: тапсырыстарды «Деректер» бөліміне жүктеңіз немесе «Баптаулар» ішінде Kaspi қосыңыз.", "No sales for the period: upload orders in Data or connect Kaspi in Settings."],
+  "report.missing.ads": ["Нет данных о рекламе Kaspi: загрузите файл рекламного кабинета в «Данных».", "Kaspi жарнамасы туралы дерек жоқ: жарнама кабинетінің файлын «Деректер» бөліміне жүктеңіз.", "No Kaspi ads data: upload the ad account file in Data."],
+  "report.missing.media": ["Внешних кампаний нет: добавьте их во «Внешних медиа».", "Сыртқы науқандар жоқ: оларды «Сыртқы медиа» бөліміне қосыңыз.", "No external campaigns: add them in External media."],
+  "report.missing.plans": ["Медиапланов нет: загрузите файл медиаплана в «Медиапланах».", "Медиапландар жоқ: медиаплан файлын «Медиапландар» бөліміне жүктеңіз.", "No media plans: upload a media plan file in Media plans."],
+  "report.missing.outcomes": ["Итогов рекомендаций пока нет: отметьте выполненные действия на «Обзоре».", "Ұсыныстар қорытындысы әзірге жоқ: орындалған әрекеттерді «Шолу» бетінде белгілеңіз.", "No recommendation outcomes yet: mark actions as done on the Overview."],
+  "report.sales": ["Продажи", "Сату", "Sales"],
+  "report.ads": ["Реклама Kaspi", "Kaspi жарнамасы", "Kaspi ads"],
+  "report.media": ["Внешние кампании", "Сыртқы науқандар", "External campaigns"],
+  "report.media.campaigns": ["Кампаний", "Науқандар", "Campaigns"],
+  "report.media.budget": ["Бюджет кампаний", "Науқандар бюджеті", "Campaign budget"],
+  "report.confidence": ["Уверенность", "Сенімділік", "Confidence"],
+  "report.plans": ["Медиапланы", "Медиапландар", "Media plans"],
+  "report.plans.note": ["план и факт по размещениям", "орналастырулар бойынша жоспар мен факт", "plan and fact by placement"],
+  "report.plans.plan": ["План", "Жоспар", "Plan"],
+  "report.plans.client": ["Клиент", "Клиент", "Client"],
+  "report.plans.placements": ["Размещений", "Орналастырулар", "Placements"],
+  "report.plans.fact": ["Факт внесён", "Факт енгізілді", "Fact entered"],
+  "report.plans.signin": ["Медиапланы видны после входа.", "Медиапландар кіргеннен кейін көрінеді.", "Media plans are shown after you sign in."],
+  "report.plans.factOf": ["{done} из {total}", "{total} ішінен {done}", "{done} of {total}"],
+};

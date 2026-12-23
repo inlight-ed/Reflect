@@ -96,10 +96,12 @@ export function ForecastList({ items }: { items: ForecastItem[] }) {
 export function AssumptionsNote({ assumptions }: { assumptions?: Assumptions }) {
   const text = useText();
   const { locale, t } = useI18n();
+  // Read once: "data is N days old" does not need to tick while the page is open.
+  const [now] = useState(Date.now);
   if (!assumptions) return null;
   const coverage = assumptions.costCoveragePct;
   const lastOrder = assumptions.lastOrderAt ? Date.parse(assumptions.lastOrderAt) : NaN;
-  const staleDays = Number.isNaN(lastOrder) ? 0 : Math.floor((Date.now() - lastOrder) / 86_400_000);
+  const staleDays = Number.isNaN(lastOrder) ? 0 : Math.floor((now - lastOrder) / 86_400_000);
   const notes = [
     assumptions.commissionAssumed ? text('assumption.commission', { pct: assumptions.defaultCommissionPct ?? 12 }) : null,
     // Revenue-weighted: "profit is preliminary, cost is known for 82% of revenue".
@@ -170,16 +172,18 @@ function TokenConnect({ kind }: { kind: 'KASPI_API' | 'MOYSKLAD' }) {
   const [syncStartedAt, setSyncStartedAt] = useState(0);
   const integrations = useGetIntegrations({ query: { enabled: phase === 'syncing', refetchInterval: 2000 } as never });
 
-  useEffect(() => {
-    // Only answers fetched after the sync started count; the cache may still hold the old status.
-    if (phase !== 'syncing' || integrations.dataUpdatedAt <= syncStartedAt) return;
+  // The sync ends when an answer fetched after it started (the cache may still hold the old status)
+  // no longer says SYNCING. A success clears the token and, after render, reloads the session.
+  const [doneSyncs, setDoneSyncs] = useState(0);
+  if (phase === 'syncing' && integrations.dataUpdatedAt > syncStartedAt) {
     const connection = integrations.data?.connections?.find((item) => item.kind === kind);
-    if (!connection || connection.status === 'SYNCING') return;
-    setPhase('idle');
-    if (connection.status === 'ERROR') { setError(connection.detail ? sourceT(connection.detail) : t('conn.error.input')); return; }
-    setToken('');
-    void refresh();
-  }, [integrations.data, integrations.dataUpdatedAt, syncStartedAt, phase, kind, refresh, sourceT, t]);
+    if (connection && connection.status !== 'SYNCING') {
+      setPhase('idle');
+      if (connection.status === 'ERROR') setError(connection.detail ? sourceT(connection.detail) : t('conn.error.input'));
+      else { setToken(''); setDoneSyncs((count) => count + 1); }
+    }
+  }
+  useEffect(() => { if (doneSyncs > 0) void refresh(); }, [doneSyncs, refresh]);
 
   const submit = async () => {
     if (!token.trim()) return;

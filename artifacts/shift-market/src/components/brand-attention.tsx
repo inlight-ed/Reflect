@@ -3,6 +3,7 @@ import { Link } from 'wouter';
 import { getGetBrandSignalsQueryKey, useGetBrandSignals, type BrandSignal } from '@workspace/api-client-react';
 import { fill, formatCurrency, formatNumber, useI18n } from '@/lib/i18n';
 import { UNDERCUT_PCT } from '@/lib/seller-prices';
+import { Card } from '@/components/ui/card';
 import { ErrorState, LoadingState, PageFrame, PageHead, SectionTitle, demoSource } from '@/components/common';
 
 /** Worst first: a seller undercutting, then a card nobody sells, then one RedStat could not check. */
@@ -39,8 +40,8 @@ export function BrandAttention() {
   return (
     <PageFrame>
       {head}
-      {!data.connected && <div className="card card-pad" data-testid="brand-signals-offline">{t('brandSignal.offline')} <Link href="/settings">{t('brandSignal.offline.link')}</Link></div>}
-      {data.connected && cards.length === 0 && data.unchecked === 0 && <div className="card card-pad" data-testid="brand-signals-empty">{t('brandSignal.empty')} <Link href="/overview">{t('brandSignal.empty.link')}</Link></div>}
+      {!data.connected && <Card padding="default" data-testid="brand-signals-offline">{t('brandSignal.offline')} <Link href="/settings">{t('brandSignal.offline.link')}</Link></Card>}
+      {data.connected && cards.length === 0 && data.unchecked === 0 && <Card padding="default" data-testid="brand-signals-empty">{t('brandSignal.empty')} <Link href="/overview">{t('brandSignal.empty.link')}</Link></Card>}
       {serious.length > 0 && <>
         <SectionTitle title={t('attention.high')} note={String(serious.length)} />
         <ul className="attention-list" data-testid="brand-signals-high">{serious.map((signal) => <Row signal={signal} key={signal.kaspiSku} />)}</ul>

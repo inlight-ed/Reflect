@@ -57,10 +57,12 @@ services:
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
+    # Host ports are 80 and 443 unless HTTP_PORT / HTTPS_PORT say otherwise (CI uses free high ports,
+    # because a GitHub runner sometimes already has something on 443).
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
     environment:
       DOMAIN: ${DOMAIN:?set DOMAIN in .env}
     volumes:

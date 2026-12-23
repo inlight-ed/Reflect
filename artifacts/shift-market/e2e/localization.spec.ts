@@ -1303,7 +1303,7 @@ test('seller: settings tell help from errors, give each card one main action, an
   await expect(page.getByTestId('button-remove-kaspi_api')).toHaveClass(/\bdanger\b/);
   for (const kind of ['moysklad', 'redstat_mcp', 'custom_mcp']) expect(await isPrimary(`button-save-${kind}`), `${kind}: connecting is the main action`).toBe(true);
   for (const card of await page.locator('[data-testid^="connection-"]').all()) {
-    const primaries = await card.locator('button.btn').evaluateAll((buttons) => buttons.filter((button) => !/\b(secondary|danger)\b/.test(button.className)).length);
+    const primaries = await card.locator('button.btn, button.rf-button').evaluateAll((buttons) => buttons.filter((button) => !/\b(secondary|danger)\b/.test(button.className)).length);
     expect(primaries, `${await card.getAttribute('data-testid')}: primary actions`).toBe(1);
   }
   await expect(page.getByTestId('button-logout-all')).toHaveClass(/\bdanger\b/);

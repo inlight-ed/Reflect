@@ -518,22 +518,21 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 .step-copy h3 { margin:0 0 4px; color:var(--rf-color-text-strong); font-size:15px; }
 .step-copy p { margin:0; color:var(--rf-color-text-secondary); font-size:13px; line-height:1.45; }
 
-.dropzone { display:grid; justify-items:center; gap:8px; padding:34px 20px; text-align:center; color:var(--rf-color-neutral); background:var(--rf-color-surface-1); border:1.5px dashed #3a4350; border-radius:10px; transition:border-color .16s, background .16s; }
-.import-reading { display:flex; align-items:center; gap:10px; margin-top:12px; color:#c9d0d9; }
+.dropzone { display:grid; justify-items:center; gap:8px; padding:34px 20px; text-align:center; color:var(--rf-color-neutral); background:var(--rf-color-surface-1); border:1.5px dashed var(--rf-color-border-control); border-radius:10px; transition:border-color .16s, background .16s; }
+.import-reading { display:flex; align-items:center; gap:10px; margin-top:12px; color:var(--rf-color-text-secondary); }
 .spin { animation:spin 1s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .spin { animation:none; } }
 .dropzone.dragging { border-color:var(--app-accent); background:var(--rf-color-accent-surface); }
 .dropzone svg { color:var(--app-accent); }
 .dropzone-title { margin:0; color:var(--rf-color-text-strong); font-size:15px; font-weight:600; }
 .dropzone-hint { margin:0; color:var(--rf-color-text-muted); font-size:12px; }
-.import-card { margin-top:14px; padding:16px 18px; }
+.import-card { margin-top:14px; }
 .import-card.done { border-color:var(--rf-color-success-border); }
 .import-card.error { border-color:var(--rf-color-danger-border); }
 .import-head { display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; }
 .import-head strong { color:var(--rf-color-text-strong); font-size:14px; }
-.import-kind { display:grid; gap:5px; min-width:240px; }
-.import-kind label { color:var(--rf-color-text-muted); font-size:11px; }
-.import-kind select, .mapping-row select { padding:8px 9px; color:var(--rf-color-text); background:var(--rf-color-surface-inset); border:1px solid var(--rf-color-border); border-radius:5px; font-size:13px; }
+.import-kind { min-width:240px; margin:0; }
+.mapping-row select { padding:8px 9px; color:var(--rf-color-text); background:var(--rf-color-surface-inset); border:1px solid var(--rf-color-border); border-radius:5px; font-size:13px; }
 .mapping { margin-top:12px; }
 .mapping summary { cursor:pointer; color:#c3c8cf; font-size:13px; }
 .mapping-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:10px; margin-top:10px; }

@@ -41,7 +41,12 @@ const VIEWPORTS = [
   { name: 'phone', width: 390, height: 844 },
 ] as const;
 
+// The demo data is pinned to this day (DEMO_SNAPSHOT_DATE in CI); the browser clock is pinned too, so
+// "today", the greeting and relative dates on screen do not change from one day to the next.
+const SNAPSHOT_TIME = new Date('2026-08-18T09:00:00Z');
+
 async function open(page: Page, path: string, demo: Demo) {
+  await page.clock.setFixedTime(SNAPSHOT_TIME);
   await page.goto('/');
   await page.evaluate((flag) => {
     window.localStorage.clear();

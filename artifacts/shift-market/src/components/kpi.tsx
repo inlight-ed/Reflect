@@ -37,7 +37,7 @@ export type KpiTileProps = {
 
 export function KpiTile({ label, value, missing = 'notProvided', change, changeTone, changeTestId, note, estimated, partial, valueTone, size = 'md', className = '', testId, valueTestId, onClick, active, title }: KpiTileProps) {
   const { t } = useI18n();
-  const classes = ['card', 'metric-card', 'kpi-tile', size === 'sm' ? 'kpi-tile--sm' : '', onClick ? 'kpi-tile--button' : '', active ? 'active' : '', className].filter(Boolean).join(' ');
+  const classes = ['rf-card', 'metric-card', 'kpi-tile', size === 'sm' ? 'kpi-tile--sm' : '', onClick ? 'kpi-tile--button' : '', active ? 'active' : '', className].filter(Boolean).join(' ');
   const body = <>
     <div className="eyebrow">{label}</div>
     <div className={`metric-value ${valueTone ?? ''}`} data-testid={valueTestId}>

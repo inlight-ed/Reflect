@@ -1,6 +1,5 @@
 /*
- * Base UI components (src/components/ui). Every class starts with rf- so these rules never touch the
- * existing .btn / .field / .card styles; screens move to the components one by one.
+ * Base UI components (src/components/ui). Every class starts with rf-.
  * Values come from styles/tokens.css only.
  */
 

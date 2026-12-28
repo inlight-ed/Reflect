@@ -75,20 +75,20 @@ function rulesAnswer(question: string, locale: Locale): AskResult {
       const gmv = money(accountTotals.revenue, locale);
       const roas = num(advertising.placements.reduce((s, p) => s + p.revenue, 0) / advertising.placements.reduce((s, p) => s + p.spend, 0), locale, 2);
       lines.push({
-        ru: `По текущему снимку продажи не падают: GMV за 30 дней — ${gmv} (+12,4%), заказов — ${num(accountTotals.orders, locale)} (+8,7%).`,
-        kk: `Ағымдағы деректер бойынша сату төмендеген жоқ: 30 күндегі GMV — ${gmv} (+12,4%), тапсырыстар — ${num(accountTotals.orders, locale)} (+8,7%).`,
+        ru: `По текущему снимку продажи не падают: GMV за 30 дней ${gmv} (+12,4%), заказов ${num(accountTotals.orders, locale)} (+8,7%).`,
+        kk: `Ағымдағы деректер бойынша сату төмендеген жоқ: 30 күндегі GMV ${gmv} (+12,4%), тапсырыстар ${num(accountTotals.orders, locale)} (+8,7%).`,
         en: `Sales are not falling in the current snapshot: 30-day GMV is ${gmv} (+12.4%) and orders are ${num(accountTotals.orders, locale)} (+8.7%).`,
       }[locale]);
       lines.push({
-        ru: `Слабое место — эффективность рекламы: ROAS ${roas}x (−11,2%), стоимость клика выросла на 17%.`,
-        kk: `Әлсіз жері — жарнама тиімділігі: ROAS ${roas}x (−11,2%), бір клик құны 17%-ға өсті.`,
+        ru: `Слабое место в эффективности рекламы: ROAS ${roas}x (−11,2%), стоимость клика выросла на 17%.`,
+        kk: `Әлсіз жері: жарнама тиімділігі. ROAS ${roas}x (−11,2%), бір клик құны 17%-ға өсті.`,
         en: `The weak spot is ad efficiency: ROAS is ${roas}x (−11.2%) and cost per click rose 17%.`,
       }[locale]);
       const stop = demoProducts.filter((p) => p.opportunity === "STOP");
       if (stop.length) {
         lines.push({
-          ru: `Риск на ближайшие дни — остатки: у ${stop.length} товаров запаса меньше чем на ${opportunityRules.minStockCoverDays} дней (например, ${stop[0].name}).`,
-          kk: `Жақын күндердегі тәуекел — қор: ${stop.length} тауардың қоры ${opportunityRules.minStockCoverDays} күннен аз (мысалы, ${stop[0].name}).`,
+          ru: `Риск на ближайшие дни в остатках: у ${stop.length} товаров запаса меньше чем на ${opportunityRules.minStockCoverDays} дней (например, ${stop[0].name}).`,
+          kk: `Жақын күндердегі тәуекел: қор. ${stop.length} тауардың қоры ${opportunityRules.minStockCoverDays} күннен аз (мысалы, ${stop[0].name}).`,
           en: `The near-term risk is stock: ${stop.length} products have less than ${opportunityRules.minStockCoverDays} days of cover (for example, ${stop[0].name}).`,
         }[locale]);
         references.push(stop[0].sku);
@@ -124,7 +124,7 @@ function rulesAnswer(question: string, locale: Locale): AskResult {
       }[locale]);
       lines.push({
         ru: `Слабее всего размещение «${worst.name}»: ROAS ${num(worst.roas, locale, 2)}x против ${num(best.roas, locale, 2)}x у размещения «${best.name}». Перенесите часть бюджета оттуда.`,
-        kk: `Ең әлсіз орналастыру — «${worst.name}»: ROAS ${num(worst.roas, locale, 2)}x, ал «${best.name}» — ${num(best.roas, locale, 2)}x. Бюджеттің бір бөлігін сол жерден ауыстырыңыз.`,
+        kk: `Ең әлсіз орналастыру «${worst.name}»: ROAS ${num(worst.roas, locale, 2)}x, ал «${best.name}» орналастыруында ${num(best.roas, locale, 2)}x. Бюджеттің бір бөлігін сол жерден ауыстырыңыз.`,
         en: `The weakest placement is "${worst.name}": ROAS ${num(worst.roas, locale, 2)}x versus ${num(best.roas, locale, 2)}x for "${best.name}". Move part of its budget.`,
       }[locale]);
       break;
@@ -147,8 +147,8 @@ function rulesAnswer(question: string, locale: Locale): AskResult {
         }[locale]);
       }
       lines.push({
-        ru: "Кто именно этот конкурент, покажет только подключённый RedStat — сейчас он не подключён.",
-        kk: "Бәсекелестің кім екенін тек қосылған RedStat көрсетеді — қазір ол қосылмаған.",
+        ru: "Кто именно этот конкурент, покажет только подключённый RedStat, а сейчас он не подключён.",
+        kk: "Бәсекелестің кім екенін тек қосылған RedStat көрсетеді, ал қазір ол қосылмаған.",
         en: "Only a connected RedStat source can name the competitor, and it is not connected yet.",
       }[locale]);
       break;
@@ -158,8 +158,8 @@ function rulesAnswer(question: string, locale: Locale): AskResult {
       const extra = advertising.placements.reduce((s, p) => s + p.spend, 0) * 0.2;
       lines.push(INSUFFICIENT[locale]);
       lines.push({
-        ru: `+20% — это примерно ${money(extra, locale)} в месяц. Чтобы предсказать отдачу, нужна история, как продажи реагировали на прошлые изменения бюджета, а её в данных нет.`,
-        kk: `+20% — айына шамамен ${money(extra, locale)}. Қайтарымды болжау үшін сатудың бұрынғы бюджет өзгерістеріне қалай әсер еткені туралы тарих керек, ал деректерде ол жоқ.`,
+        ru: `+20% это примерно ${money(extra, locale)} в месяц. Чтобы предсказать отдачу, нужна история, как продажи реагировали на прошлые изменения бюджета, а её в данных нет.`,
+        kk: `+20% айына шамамен ${money(extra, locale)} болады. Қайтарымды болжау үшін сатудың бұрынғы бюджет өзгерістеріне қалай әсер еткені туралы тарих керек, ал деректерде ол жоқ.`,
         en: `+20% is about ${money(extra, locale)} a month. Predicting the return needs a history of how sales responded to past budget changes, and that history is not in the data.`,
       }[locale]);
       lines.push({
@@ -290,8 +290,8 @@ function userRulesAnswer(question: string, locale: Locale, ctx: UserContext & ob
     case "sales": {
       const change = revenue.changePct;
       lines.push(change === null
-        ? { ru: `Выручка за 30 дней — ${money(revenue.amount, locale)}. Для сравнения нужен прошлый период в данных.`, kk: `30 күндегі түсім — ${money(revenue.amount, locale)}. Салыстыру үшін деректерде өткен кезең керек.`, en: `Revenue for 30 days is ${money(revenue.amount, locale)}. A comparison needs the previous period in the data.` }[locale]
-        : { ru: `Выручка за 30 дней — ${money(revenue.amount, locale)} (${change > 0 ? "+" : ""}${num(change, locale, 1)}% к прошлым 30 дням).`, kk: `30 күндегі түсім — ${money(revenue.amount, locale)} (өткен 30 күнмен салыстырғанда ${change > 0 ? "+" : ""}${num(change, locale, 1)}%).`, en: `Revenue for 30 days is ${money(revenue.amount, locale)} (${change > 0 ? "+" : ""}${num(change, locale, 1)}% vs the previous 30 days).` }[locale]);
+        ? { ru: `Выручка за 30 дней: ${money(revenue.amount, locale)}. Для сравнения нужен прошлый период в данных.`, kk: `30 күндегі түсім: ${money(revenue.amount, locale)}. Салыстыру үшін деректерде өткен кезең керек.`, en: `Revenue for 30 days is ${money(revenue.amount, locale)}. A comparison needs the previous period in the data.` }[locale]
+        : { ru: `Выручка за 30 дней: ${money(revenue.amount, locale)} (${change > 0 ? "+" : ""}${num(change, locale, 1)}% к прошлым 30 дням).`, kk: `30 күндегі түсім: ${money(revenue.amount, locale)} (өткен 30 күнмен салыстырғанда ${change > 0 ? "+" : ""}${num(change, locale, 1)}%).`, en: `Revenue for 30 days is ${money(revenue.amount, locale)} (${change > 0 ? "+" : ""}${num(change, locale, 1)}% vs the previous 30 days).` }[locale]);
       const falling = top([...ctx.stats].filter((s) => (s.trendPct ?? 0) <= -15).sort((a, b) => (b.previousRevenue - b.revenue) - (a.previousRevenue - a.revenue)));
       if (falling.length) {
         lines.push({ ru: "Сильнее всего упали:", kk: "Ең көп төмендегендер:", en: "The biggest drops:" }[locale]);
@@ -301,7 +301,7 @@ function userRulesAnswer(question: string, locale: Locale, ctx: UserContext & ob
         }
       }
       const out = ctx.stats.filter((s) => s.coverDays !== null && s.coverDays < 7);
-      if (out.length) lines.push({ ru: `У ${out.length} товаров запаса меньше чем на неделю — это может тормозить продажи.`, kk: `${out.length} тауардың қоры бір аптадан аз — бұл сатуды тежеуі мүмкін.`, en: `${out.length} products have less than a week of stock, which can hold sales back.` }[locale]);
+      if (out.length) lines.push({ ru: `У ${out.length} товаров запаса меньше чем на неделю, это может тормозить продажи.`, kk: `${out.length} тауардың қоры бір аптадан аз, бұл сатуды тежеуі мүмкін.`, en: `${out.length} products have less than a week of stock, which can hold sales back.` }[locale]);
       break;
     }
     case "scale": {
@@ -347,7 +347,7 @@ function userRulesAnswer(question: string, locale: Locale, ctx: UserContext & ob
       insufficientData = !pressured.length;
       if (!pressured.length) lines.push(INSUFFICIENT[locale]);
       else {
-        lines.push({ ru: "Продажи падают у этих товаров — проверьте цены конкурентов на их карточках:", kk: "Мына тауарлардың сатуы төмендеп жатыр — карточкаларындағы бәсекелес бағаларын тексеріңіз:", en: "Sales are falling for these products; check competitor prices on their cards:" }[locale]);
+        lines.push({ ru: "Продажи падают у этих товаров. Проверьте цены конкурентов на их карточках:", kk: "Мына тауарлардың сатуы төмендеп жатыр. Карточкаларындағы бәсекелес бағаларын тексеріңіз:", en: "Sales are falling for these products; check competitor prices on their cards:" }[locale]);
         for (const s of pressured) {
           references.push(s.sku);
           lines.push(`• ${s.name}: ${num(s.trendPct ?? 0, locale, 1)}%`);
@@ -427,8 +427,8 @@ async function aiAnswer(question: string, locale: Locale, fallback: AskResult, s
 }
 
 const NO_SELLER_DATA: Record<Locale, string> = {
-  ru: "Ваших заказов пока нет, поэтому отвечать не на чем. Подключите Kaspi по токену на обзоре или загрузите выгрузку заказов — после этого я разберу ваши продажи.",
-  kk: "Сіздің тапсырыстарыңыз әзірге жоқ, сондықтан жауап беруге дерек жоқ. Шолудағы токен арқылы Kaspi-ді қосыңыз немесе тапсырыстар выгрузкасын жүктеңіз — содан кейін сатылымдарыңызды талдаймын.",
+  ru: "Ваших заказов пока нет, поэтому отвечать не на чем. Подключите Kaspi по токену на обзоре или загрузите выгрузку заказов, и после этого я разберу ваши продажи.",
+  kk: "Сіздің тапсырыстарыңыз әзірге жоқ, сондықтан жауап беруге дерек жоқ. Шолудағы токен арқылы Kaspi-ді қосыңыз немесе тапсырыстар выгрузкасын жүктеңіз, содан кейін сатылымдарыңызды талдаймын.",
   en: "There are no orders of yours yet, so there is nothing to answer from. Connect Kaspi with a token on the overview or upload an orders export, and I will go through your sales.",
 };
 

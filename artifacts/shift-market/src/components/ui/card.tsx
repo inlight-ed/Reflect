@@ -10,6 +10,8 @@ export type CardProps = Omit<HTMLAttributes<HTMLElement>, 'className'> & {
   /** section/article when the card is a self-contained region with its own heading. */
   as?: 'div' | 'section' | 'article' | 'aside' | 'form' | 'ol';
   className?: string;
+  /** With as="form": the form validates in code and shows its own messages. */
+  noValidate?: boolean;
   children: ReactNode;
 };
 

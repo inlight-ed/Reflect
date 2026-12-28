@@ -266,6 +266,15 @@ test('guests without demo are sent to the start page', async ({ page }) => {
   await expect(page.getByTestId('link-register')).toBeVisible();
 });
 
+test('a missing page is a calm empty state and names itself, not the Overview', async ({ page }) => {
+  await openDemo(page);
+  await page.goto('/no-such-page');
+  await expect(page.getByTestId('empty-page')).toContainText('Страница не найдена');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.locator('.rf-crumb-page')).toHaveText('Страница не найдена');
+  await expect(page).toHaveTitle(/Страница не найдена/);
+});
+
 /**
  * The orders fixture has fixed dates. Stock forecasts only look at recent sales, so the dates are
  * shifted to end yesterday; otherwise this test starts failing a few weeks after the fixture was made.
@@ -1304,7 +1313,7 @@ test('seller: settings tell help from errors, give each card one main action, an
   await expect(page.getByTestId('button-remove-kaspi_api')).toHaveClass(/\bdanger\b/);
   for (const kind of ['moysklad', 'redstat_mcp', 'custom_mcp']) expect(await isPrimary(`button-save-${kind}`), `${kind}: connecting is the main action`).toBe(true);
   for (const card of await page.locator('[data-testid^="connection-"]').all()) {
-    const primaries = await card.locator('button.btn, button.rf-button').evaluateAll((buttons) => buttons.filter((button) => !/\b(secondary|danger)\b/.test(button.className)).length);
+    const primaries = await card.locator('button.rf-button').evaluateAll((buttons) => buttons.filter((button) => !/\b(secondary|danger)\b/.test(button.className)).length);
     expect(primaries, `${await card.getAttribute('data-testid')}: primary actions`).toBe(1);
   }
   await expect(page.getByTestId('button-logout-all')).toHaveClass(/\bdanger\b/);

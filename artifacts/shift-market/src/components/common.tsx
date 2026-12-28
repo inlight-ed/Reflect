@@ -228,7 +228,7 @@ export function SummaryCard({ insight, compact = false }: { insight: Insight; co
   const body = insight.bodyKey ? text(insight.bodyKey, insight.params) : t(insight.body);
   const impact = insight.impactAmount !== undefined && insight.impact === 'summary.impact' ? text('summary.impact', { amount: insight.impactAmount }) : t(insight.impact);
   return (
-    <div className={`card summary ${compact ? 'signal-card' : ''}`} data-testid="card-ai-summary">
+    <div className={`rf-card summary ${compact ? 'signal-card' : ''}`} data-testid="card-ai-summary">
       <div className="summary-top">
         <span className="signal-mark"><BrainCircuit size={14} /></span>
         <span className="eyebrow">{t(insight.eyebrow || 'Сигнал ИИ')}</span>

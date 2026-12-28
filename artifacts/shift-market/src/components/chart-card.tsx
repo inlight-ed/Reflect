@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils';
 import { useId, useState, type ReactNode } from 'react';
 import { fill, formatDate, useI18n } from '@/lib/i18n';
 import type { ChartSummaryParts } from '@/lib/chart-summary';
@@ -40,7 +41,7 @@ export function ChartCard<Row>({ title, legend, dataAsOf, summary, rows, columns
     ? fill(t('chart.summary'), { title, from: summary.from, to: summary.to, last: summary.last, change: summary.change ? fill(t('chart.summary.change'), { change: summary.change }) : '', min: summary.min, minAt: summary.minAt, max: summary.max, maxAt: summary.maxAt })
     : '';
   return (
-    <section className={`${bare ? '' : 'card card-pad'} ${className}`.trim()} data-testid={testId}>
+    <section className={cn(!bare && 'rf-card rf-card--pad', className) || undefined} data-testid={testId}>
       {!bare && <div className={headClassName}>
         <span className="card-title">{title}{dataAsOf && <span className="chart-asof" data-testid="chart-data-as-of">{fill(t('chart.dataAsOf'), { date: formatDate(dataAsOf, locale) })}</span>}</span>
         {legend && rows.length > 1 && <span className="chart-legend">{legend}</span>}

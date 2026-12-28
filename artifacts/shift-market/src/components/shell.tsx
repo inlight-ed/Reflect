@@ -98,11 +98,11 @@ export function Shell({ children }: { children: ReactNode }) {
   const urgent = brand
     ? (brandSignals.data?.cards ?? []).filter((card) => card.status === 'UNDERCUT' || card.status === 'NO_SELLERS').length
     : attention.data?.high ?? 0;
-  const currentName = t(labelFor(location, pageNames[location] || (location.startsWith('/media-plans/') ? 'nav.media' : 'Обзор'), brand));
+  const currentName = t(labelFor(location, pageNames[location] || (location.startsWith('/media-plans/') ? 'nav.media' : 'Страница не найдена'), brand));
   const workspaceName = workspace?.name ?? (demo ? t(demoKind === 'brand' ? 'nav.demoBrand' : 'nav.demoWorkspace') : t('Workspace'));
   const closeMenu = useCallback(() => setMenuOpen(false), []);
 
-  useEffect(() => { document.title = `Reflect — ${currentName}`; }, [currentName]);
+  useEffect(() => { document.title = `${currentName} · Reflect`; }, [currentName]);
   // Going to another page closes the menu.
   const [menuLocation, setMenuLocation] = useState(location);
   if (menuLocation !== location) { setMenuLocation(location); setMenuOpen(false); }

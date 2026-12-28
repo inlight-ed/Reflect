@@ -2,6 +2,7 @@ import { ArrowUpRight, BadgeCheck, FileSpreadsheet, LineChart, ShieldCheck } fro
 import { Link, useLocation } from 'wouter';
 import { fill, localeOptions, useI18n, type Locale } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
+import { Button, Card } from '@/components/ui';
 
 /** Looping, decorative hero animation: a growing revenue line, a forecast band and pulsing signals. */
 function HeroAnimation() {
@@ -12,8 +13,8 @@ function HeroAnimation() {
       <div className="orbit orbit-2" />
       <svg viewBox="0 0 520 340" className="hero-chart">
         <defs>
-          <linearGradient id="hero-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#f2f4f7" stopOpacity="0.18" /><stop offset="100%" stopColor="#f2f4f7" stopOpacity="0" /></linearGradient>
-          <linearGradient id="hero-line" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor="#a7adb8" /><stop offset="100%" stopColor="#f2f4f7" /></linearGradient>
+          <linearGradient id="hero-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" style={{ stopColor: 'var(--rf-color-text-strong)' }} stopOpacity="0.18" /><stop offset="100%" style={{ stopColor: 'var(--rf-color-text-strong)' }} stopOpacity="0" /></linearGradient>
+          <linearGradient id="hero-line" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" style={{ stopColor: 'var(--rf-color-text-secondary)' }} /><stop offset="100%" style={{ stopColor: 'var(--rf-color-text-strong)' }} /></linearGradient>
         </defs>
         {[60, 120, 180, 240].map((y) => <line key={y} x1="20" x2="500" y1={y} y2={y} className="hero-grid" />)}
         <path className="hero-previous" d="M20 250 C 80 240, 120 236, 170 228 S 260 214, 300 206 S 400 196, 500 182" />
@@ -47,18 +48,19 @@ export default function LandingPage() {
           <select className="top-language-select" aria-label={t('Язык интерфейса')} value={locale} onChange={(event) => setLocale(event.target.value as Locale)} data-testid="select-language">
             {localeOptions.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}
           </select>
-          <Link href="/login" className="btn secondary" data-testid="link-login">{t('landing.cta.login')}</Link>
+          <Link href="/login" className="rf-button rf-button--secondary" data-testid="link-login">{t('landing.cta.login')}</Link>
         </div>
       </header>
       <main className="landing-hero">
         <div className="hero-copy">
-          <div className="eyebrow">{t('landing.eyebrow')}</div>
           <h1>{t('landing.title')}</h1>
+          {/* Who it is for, under the heading: DESIGN.md puts no caption above a heading. */}
+          <p className="hero-context">{t('landing.eyebrow')}</p>
           <p>{t('landing.subtitle')}</p>
           <div className="hero-actions">
-            <Link href="/register" className="btn hero-primary" data-testid="link-register">{t('landing.cta.start')}</Link>
-            <button type="button" className="btn secondary" onClick={() => { enterDemo(); navigate('/overview'); }} data-testid="button-demo">{t('landing.cta.demo')}</button>
-            <button type="button" className="btn secondary" onClick={() => { enterDemo('brand'); navigate('/overview'); }} data-testid="button-demo-brand">{t('landing.cta.demoBrand')}</button>
+            <Link href="/register" className="rf-button rf-button--primary" data-testid="link-register">{t('landing.cta.start')}</Link>
+            <Button variant="secondary" onClick={() => { enterDemo(); navigate('/overview'); }} data-testid="button-demo">{t('landing.cta.demo')}</Button>
+            <Button variant="secondary" onClick={() => { enterDemo('brand'); navigate('/overview'); }} data-testid="button-demo-brand">{t('landing.cta.demoBrand')}</Button>
           </div>
           <p className="hero-steps">{t('landing.steps')}</p>
         </div>
@@ -66,11 +68,11 @@ export default function LandingPage() {
       </main>
       <section className="landing-features">
         {features.map(({ icon: Icon, title, body }) => (
-          <article key={title} className="feature">
+          <Card as="article" padding="default" key={title} className="feature">
             <span className="feature-icon"><Icon size={18} /></span>
             <h2>{t(title)}</h2>
             <p>{t(body)}</p>
-          </article>
+          </Card>
         ))}
       </section>
       <footer className="landing-footer"><ShieldCheck size={14} aria-hidden /> {t('landing.footer')}</footer>

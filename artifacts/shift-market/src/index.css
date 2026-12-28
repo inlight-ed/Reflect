@@ -602,11 +602,11 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 .landing-top .brand { padding:0; }
 .landing-top-actions { display:flex; gap:10px; align-items:center; }
 .landing-hero { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:40px; align-items:center; max-width:1200px; margin:0 auto; padding:40px 24px 30px; }
-.hero-copy h1 { margin:12px 0 16px; color:var(--rf-color-text-strong); font:700 clamp(34px,4.6vw,58px)/1.04 var(--app-font-serif); letter-spacing:-.04em; }
+.hero-copy h1 { margin:0 0 10px; color:var(--rf-color-text-strong); font:700 clamp(34px,4.6vw,58px)/1.04 var(--app-font-serif); letter-spacing:-.04em; }
 .hero-copy p { max-width:560px; margin:0; color:var(--rf-color-neutral); font-size:17px; line-height:1.55; }
 .hero-actions { display:flex; gap:12px; flex-wrap:wrap; margin:26px 0 16px; }
-.hero-primary { padding:13px 20px; font-size:14px; }
-.hero-actions .btn.secondary { padding:13px 20px; font-size:14px; }
+.hero-copy .hero-context { margin:0 0 16px; color:var(--rf-color-text-secondary); font-size:15px; }
+.hero-actions .rf-button { height:44px; padding:0 20px; font-size:14px; }
 .hero-steps { color:var(--rf-color-text-muted) !important; font-size:13px !important; }
 .hero-visual { position:relative; aspect-ratio:520/380; }
 .hero-chart { position:absolute; inset:8% 0 0; width:100%; height:auto; }
@@ -637,7 +637,6 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 .fc-3 { bottom:4%; left:30%; animation-delay:-5s; }
 @keyframes float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-10px); } }
 .landing-features { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; max-width:1200px; margin:0 auto; padding:20px 24px 30px; }
-.feature { padding:20px; background:var(--app-surface); border:1px solid var(--rf-color-border-subtle); border-radius:10px; }
 .feature-icon { display:inline-grid; place-items:center; width:36px; height:36px; color:var(--app-accent); background:var(--rf-color-accent-surface); border-radius:8px; }
 .feature h2 { margin:14px 0 6px; color:var(--rf-color-text-strong); font-size:16px; }
 .feature p { margin:0; color:var(--rf-color-text-secondary); font-size:14px; line-height:1.5; }

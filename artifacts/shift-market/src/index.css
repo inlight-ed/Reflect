@@ -80,8 +80,6 @@ button { cursor: pointer; }
 .grid-3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .grid-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .split-7-5 { grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr); }
-.card { background:var(--app-surface); border:1px solid var(--rf-color-border-subtle); border-radius:6px; }
-.card-pad { padding:20px; }
 .card-header { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:17px 19px 14px; border-bottom:1px solid var(--rf-color-border-subtle); }
 .card-title { color:var(--rf-color-text); font-size:13px; font-weight:600; }
 .card-kicker { color:var(--app-text-muted); font:var(--rf-text-sm) var(--rf-font-sans); font-variant-numeric:tabular-nums; }
@@ -208,21 +206,8 @@ button { cursor: pointer; }
 .filter-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .filter { padding:7px 10px; color:var(--rf-color-text-subtle); background:var(--rf-color-surface-raised); border:1px solid var(--rf-color-border); border-radius:4px; font:var(--rf-text-sm) var(--rf-font-sans); font-variant-numeric:tabular-nums; }
 .filter.active, .filter:hover { color:var(--rf-color-accent-text); border-color:var(--rf-color-accent-border); background:var(--rf-color-accent-surface); }
-/* Legacy .btn looks exactly like the shared Button (styles/ui.css, .rf-button) until each screen moves to it (#38).
-   .btn = primary, .btn.secondary, .btn.danger, .btn-small = size sm. */
-.btn { position:relative; display:inline-flex; align-items:center; justify-content:center; gap:var(--rf-space-2); min-height:var(--rf-control-height); padding:0 var(--rf-space-4); color:var(--rf-color-text-on-accent); background:var(--rf-color-accent); border:1px solid var(--rf-color-accent); border-radius:var(--rf-radius-md); font:var(--rf-weight-semibold) var(--rf-text-md) / 1.2 var(--rf-font-sans); white-space:nowrap; text-decoration:none; cursor:pointer; transition:background-color var(--rf-duration) var(--rf-ease-out), border-color var(--rf-duration) var(--rf-ease-out), color var(--rf-duration) var(--rf-ease-out); }
-.btn:hover:not(:disabled) { background:var(--rf-color-accent-hover); border-color:var(--rf-color-accent-hover); }
-.btn:focus-visible { outline:2px solid var(--rf-color-focus-ring); outline-offset:2px; }
-.btn.secondary { color:var(--rf-color-text); background:var(--rf-color-surface-2); border-color:var(--rf-color-border-control); }
-.btn.secondary:hover:not(:disabled) { color:var(--rf-color-accent-text); background:var(--rf-color-surface-control); border-color:var(--rf-color-accent-border); }
-.btn svg { width:16px; height:16px; flex:0 0 auto; }
 /* Campaign form in the shared Dialog (External media). */
 .campaign-form { display:grid; gap:var(--rf-space-4); }
-.field { display:grid; gap:7px; }.field label { color:var(--rf-color-neutral); font:var(--rf-text-sm) var(--rf-font-sans); font-variant-numeric:tabular-nums; }
-.field input, .field select { width:100%; padding:10px 11px; color:var(--rf-color-text); background:var(--rf-color-surface-inset); border:1px solid var(--rf-color-border); border-radius:4px; outline:0; }
-.field input:focus, .field select:focus { border-color:var(--rf-color-accent-border-focus); box-shadow:0 0 0 2px rgba(242,244,247,.1); }/* A field's own helper (.hint-text) is guidance, not an error: only other <small> notes take the error colour (C01-09). */
-.field small:not(.hint-text) { color:var(--app-negative); font-size:10px; }
-.field input[aria-invalid="true"], .field select[aria-invalid="true"] { border-color:var(--rf-color-danger); }
 .skeleton { height:110px; background:linear-gradient(90deg,var(--rf-color-surface-raised),var(--rf-color-surface-control),var(--rf-color-surface-raised)); background-size:200% 100%; animation:shimmer 1.35s infinite; border-radius:6px; border:1px solid var(--rf-color-border-subtle); }.skeleton.large { height:250px; }.skeleton.wide { grid-column:span 2; }
 @keyframes shimmer { 0% { background-position:200% 0; } 100% { background-position:-200% 0; } }
 .error-box { padding:30px; text-align:center; border:1px solid var(--rf-color-danger-border); background:var(--rf-color-danger-surface); border-radius:6px; }.error-box h3 { margin:0 0 7px; color:var(--rf-color-danger-text); font:600 17px var(--app-font-serif); }.error-box p { margin:0 0 17px; color:var(--rf-color-text-secondary); font-size:12px; }
@@ -341,7 +326,6 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 .settings-policy { margin-bottom:18px; }
 .settings-policy .summary-title { margin:0; font-size:21px; }
 .connection-status.idle { color:var(--rf-color-text-secondary); }
-.error-box .btn { text-decoration:none; }
 
 /* Assistant */
 .assistant-layout { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:16px; align-items:start; }
@@ -367,7 +351,6 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 .assistant-form { position:sticky; bottom:0; display:flex; gap:10px; margin-top:16px; padding:12px 0; background:linear-gradient(180deg, rgba(14,17,23,0), var(--app-bg) 30%); }
 .assistant-form input { flex:1; min-width:0; padding:12px 13px; color:var(--rf-color-text); background:var(--rf-color-surface-inset); border:1px solid var(--rf-color-border); border-radius:5px; outline:0; font-size:13px; }
 .assistant-form input:focus { border-color:var(--rf-color-accent-border-focus); box-shadow:0 0 0 2px rgba(242,244,247,.1); }
-.btn:disabled { opacity:.55; cursor:not-allowed; }
 
 /* Mobile navigation */
 
@@ -387,7 +370,7 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 }
 
 /* ======================= v0.11: readability pass ======================= */
-.eyebrow, .card-kicker, .page-meta, .section-note, .filter, .timeline-date, .field label { font-size:var(--rf-text-sm); }
+.eyebrow, .card-kicker, .page-meta, .section-note, .filter, .timeline-date { font-size:var(--rf-text-sm); }
 .eyebrow, .card-kicker, .section-note, .timeline-date, .data-table th, .matrix-axis-x, .matrix-axis-y, .activity-list-head, .channel-metrics span { color:var(--rf-color-text-muted); }
 .page-subtitle, .summary-body { font-size:14px; color:var(--rf-color-neutral); }
 .data-table th { font-size:var(--rf-text-sm); }
@@ -407,8 +390,6 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 .small-note { font-size:12px; }
 .visually-hidden-input { position:absolute; width:1px; height:1px; overflow:hidden; opacity:0; pointer-events:none; }
 .hint-text { color:var(--rf-color-text-muted); font-size:11px; }
-.btn.danger { color:var(--rf-color-danger-text); background:transparent; border-color:var(--rf-color-danger-border); }
-.btn.danger:hover:not(:disabled) { color:var(--rf-color-text-strong); background:var(--rf-color-danger-border); border-color:var(--rf-color-danger-border); }
 
 .period-bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .segmented { display:inline-flex; padding:3px; background:var(--rf-color-surface-raised); border:1px solid var(--rf-color-border); border-radius:6px; }
@@ -505,7 +486,6 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 .token-row:focus-within { border-color:var(--app-accent); }
 .token-icon { flex:none; color:var(--app-text-muted); }
 .token-row input { flex:1; min-width:0; padding:8px 0; border:0; background:none; color:var(--rf-color-text); font:13px var(--app-font-mono); outline:none; }
-.token-row .btn { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
 .onboarding-alt { display:inline-block; margin-top:10px; padding:0; border:0; background:none; color:var(--app-text-muted); font-size:12px; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
 .onboarding-alt:hover { color:var(--app-accent); }
 @media (max-width: 760px) { .onboarding-steps li { grid-template-columns:28px minmax(0,1fr); } .onboarding-steps .step-action { grid-column:2; } }
@@ -661,7 +641,6 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
   .forecast-meter, .forecast-stock { display:none; }
   .onboarding-steps li { grid-template-columns:36px minmax(0,1fr); }
   .step-action { grid-column:2; }
-  .landing-top .btn.secondary { padding:8px 12px; }
 }
 
 .import-all { display:flex; justify-content:flex-end; margin-top:14px; }
@@ -751,8 +730,6 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 .media-fact { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
 .media-fact input { width:96px; height:32px; box-sizing:border-box; padding:0 8px; border:1px solid var(--rf-color-border); border-radius:6px; background:var(--rf-color-bg); color:var(--rf-color-text-strong); font:400 var(--rf-text-sm) var(--rf-font-sans); font-variant-numeric:tabular-nums; }
 .media-fact input:focus { outline:none; border-color:var(--app-accent); }
-.btn.btn-small { min-height:32px; padding:0 var(--rf-space-3); font-size:var(--rf-text-sm); gap:6px; }
-.btn.btn-small svg { width:14px; height:14px; }
 @media (max-width: 900px) { .media-totals { grid-template-columns:repeat(2,minmax(0,1fr)); } .media-preview__client { width:100%; } }
 
 /* Workspace switcher (sidebar foot and mobile menu) */
@@ -801,7 +778,7 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 .hold-button .hold-label { display:inline-grid; }
 .hold-button .hold-label > span { grid-area:1 / 1; display:inline-flex; align-items:center; justify-content:center; gap:8px; }
 .hold-button .hold-ghost { visibility:hidden; }
-.btn.danger.hold-button.holding { color:var(--rf-color-text-strong); background:var(--rf-color-danger-border); }
+.rf-button--danger.hold-button.holding { color:var(--rf-color-text-strong); background:var(--rf-color-danger-border); }
 .progress { position:relative; height:4px; margin-top:8px; overflow:hidden; background:var(--rf-color-surface-control); border-radius:999px; }
 .progress-fill { position:absolute; inset:0 auto 0 0; background:var(--app-accent); border-radius:inherit; transition:width .35s ease-out; }
 .progress-fill::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent); background-size:200% 100%; animation:shimmer 1.2s linear infinite; }

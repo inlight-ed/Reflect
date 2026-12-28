@@ -29,8 +29,8 @@ describe('KpiTile (analytics-ui 2.3)', () => {
 
   it('is a pressed button when it filters the page, a plain block otherwise', () => {
     const button = render(h(KpiTile, { label: 'Риск', value: '4', onClick: () => undefined, active: true }));
-    assert.match(button, /^<button type="button" class="card metric-card kpi-tile kpi-tile--button active" aria-pressed="true"/);
-    assert.match(render(h(KpiTile, { label: 'Риск', value: '4' })), /^<div class="card metric-card kpi-tile"/);
+    assert.match(button, /^<button type="button" class="rf-card metric-card kpi-tile kpi-tile--button active" aria-pressed="true"/);
+    assert.match(render(h(KpiTile, { label: 'Риск', value: '4' })), /^<div class="rf-card metric-card kpi-tile"/);
   });
 
   it('names its grid for screen readers only when given a label', () => {

@@ -321,9 +321,6 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 .economics-lines .economics-total { border-bottom:1px solid var(--rf-color-border); }
 .economics-lines .economics-total dt, .economics-lines .economics-total dd { color:var(--rf-color-text-strong); font-weight:600; }
 .economics-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 16px; align-content:start; }
-.economics-form label { display:flex; flex-direction:column; gap:6px; color:var(--rf-color-text-secondary); font-size:12px; }
-.economics-form input { height:40px; box-sizing:border-box; padding:0 12px; border:1px solid var(--rf-color-border); border-radius:8px; background:var(--rf-color-bg); color:var(--rf-color-text-strong); font:400 var(--rf-text-base) var(--rf-font-sans); font-variant-numeric:tabular-nums; }
-.economics-form input:focus { outline:none; border-color:var(--app-accent); }
 .economics-actions { grid-column:1 / -1; display:flex; align-items:center; gap:14px; flex-wrap:wrap; font-size:13px; }
 @media (max-width: 900px) { .economics-body { grid-template-columns:1fr; gap:24px; } }
 @media (max-width: 420px) { .economics-form { grid-template-columns:1fr; } }
@@ -364,9 +361,8 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 .suggestion { padding:10px 12px; color:var(--rf-color-text); background:var(--app-surface-hover); border:1px solid var(--rf-color-border); border-radius:5px; text-align:left; font-size:12px; line-height:1.4; }
 .suggestion:hover:not(:disabled) { color:var(--rf-color-accent-text); border-color:var(--rf-color-accent-border); }
 .suggestion:disabled { opacity:.55; cursor:default; }
+.assistant-form .assistant-question { flex:1; min-width:0; }
 .assistant-form { position:sticky; bottom:0; display:flex; gap:10px; margin-top:16px; padding:12px 0; background:linear-gradient(180deg, rgba(14,17,23,0), var(--app-bg) 30%); }
-.assistant-form input { flex:1; min-width:0; padding:12px 13px; color:var(--rf-color-text); background:var(--rf-color-surface-inset); border:1px solid var(--rf-color-border); border-radius:5px; outline:0; font-size:13px; }
-.assistant-form input:focus { border-color:var(--rf-color-accent-border-focus); box-shadow:0 0 0 2px rgba(242,244,247,.1); }
 .btn:disabled { opacity:.55; cursor:not-allowed; }
 
 /* Mobile navigation */
@@ -528,7 +524,6 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 .import-head { display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; }
 .import-head strong { color:var(--rf-color-text-strong); font-size:14px; }
 .import-kind { min-width:240px; margin:0; }
-.mapping-row select { padding:8px 9px; color:var(--rf-color-text); background:var(--rf-color-surface-inset); border:1px solid var(--rf-color-border); border-radius:5px; font-size:13px; }
 .mapping { margin-top:12px; }
 .mapping summary { cursor:pointer; color:#c3c8cf; font-size:13px; }
 .mapping-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:10px; margin-top:10px; }

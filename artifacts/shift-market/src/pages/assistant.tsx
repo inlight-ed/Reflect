@@ -5,6 +5,7 @@ import { useI18n } from '@/lib/i18n';
 import { PageFrame, PageHead, demoSource } from '@/components/common';
 import { DataSourceBadge } from '@/components/data-trust';
 import { useSession } from '@/lib/session';
+import { Button, Card, CardHeader } from '@/components/ui';
 
 const suggestions = [
   'Почему продажи упали?',
@@ -50,7 +51,7 @@ export default function AssistantPage() {
     <PageFrame className="assistant-page">
       <PageHead title="Спросить Reflect" lead="Спросите о своих данных." subtitle="Ответы строятся только на данных Reflect. Если данных не хватает, ассистент так и скажет." />
       <div className="assistant-layout">
-        <div className="card assistant-thread" aria-live="polite" data-testid="assistant-thread">
+        <Card padding="none" className="assistant-thread" aria-live="polite" data-testid="assistant-thread">
           {turns.length === 0 && <p className="assistant-empty">{t('Выберите вопрос или задайте свой.')}</p>}
           {turns.map((turn) => (
             <div className="assistant-turn" key={turn.id}>
@@ -75,18 +76,20 @@ export default function AssistantPage() {
             </div>
           ))}
           <div ref={endRef} />
-        </div>
-        <aside className="card card-pad assistant-suggestions">
-          <div className="eyebrow">{t('Частые вопросы')}</div>
+        </Card>
+        <Card as="aside" padding="none" className="assistant-aside" aria-label={t('Частые вопросы')}>
+          <CardHeader title={t('Частые вопросы')} />
+          <div className="rf-card__body assistant-suggestions">
           {suggestions.map((suggestion) => (
             <button type="button" className="suggestion" key={suggestion} onClick={() => submit(t(suggestion))} disabled={ask.isPending} data-testid="assistant-suggestion">{t(suggestion)}</button>
           ))}
-        </aside>
+          </div>
+        </Card>
       </div>
       <form className="assistant-form" onSubmit={(event) => { event.preventDefault(); submit(question); }}>
         <label htmlFor="assistant-question" className="sr-only">{t('Ваш вопрос')}</label>
         <input id="assistant-question" value={question} maxLength={500} onChange={(event) => setQuestion(event.target.value)} placeholder={t('Например: какие товары скоро закончатся?')} autoComplete="off" data-testid="input-assistant-question" />
-        <button className="btn" type="submit" disabled={ask.isPending || question.trim().length < 2} data-testid="button-assistant-ask">{ask.isPending ? t('Думаю…') : t('Спросить')} <SendHorizontal size={14} /></button>
+        <Button type="submit" pending={ask.isPending} disabled={question.trim().length < 2} icon={<SendHorizontal />} data-testid="button-assistant-ask">{ask.isPending ? t('Думаю…') : t('Спросить')}</Button>
       </form>
     </PageFrame>
   );

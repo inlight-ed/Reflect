@@ -50,7 +50,7 @@ export default function ReportPage() {
         source={dashboard.data?.source ?? demoSource}
         mode={dashboard.data?.mode}
         dataAsOf={dashboard.data?.dataAsOf}
-        action={seller ? <div className="report-actions"><PeriodBar />{canEdit && <ShareLink period={params.period} compare={params.compare} />}<Button variant="secondary" size="sm" icon={<Printer />} onClick={() => window.print()} data-testid="report-print">{t('report.print')}</Button></div> : undefined}
+        action={<div className="report-actions">{seller && <PeriodBar />}{canEdit && <ShareLink period={params.period} compare={params.compare} />}<Button variant="secondary" size="sm" icon={<Printer />} onClick={() => window.print()} data-testid="report-print">{t('report.print')}</Button></div>}
       />
       <p className="report-period" data-testid="report-period">{fill(t('report.period'), { days })} · {t(compare)}</p>
 

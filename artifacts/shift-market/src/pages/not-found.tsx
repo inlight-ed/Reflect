@@ -10,7 +10,7 @@ export default function NotFound() {
         <AlertCircle size={22} />
         <h3>{t('Страница не найдена')}</h3>
         <p>{t('Проверьте адрес или вернитесь к нужному разделу.')}</p>
-        <Link href="/overview" className="btn secondary"><LayoutDashboard size={14} /> {t('Обзор')}</Link>
+        <Link href="/overview" className="rf-button rf-button--secondary"><span aria-hidden className="rf-button__icon"><LayoutDashboard /></span>{t('Обзор')}</Link>
       </div>
     </main>
   );

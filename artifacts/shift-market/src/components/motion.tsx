@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
 
 /** True when the viewer asked the system for less motion; animations then jump straight to their end state. */
@@ -40,12 +41,14 @@ export function useAnimatedNumber(target: number, duration = 650) {
  * Used for destructive actions instead of window.confirm: a stray click cannot trigger it,
  * and the consequence text stays visible as the tooltip and the accessible description.
  */
-export function HoldButton({ onConfirm, children, description, disabled, className = '', holdMs = 1100, testId }: {
+export function HoldButton({ onConfirm, children, description, disabled, className = '', size = 'md', holdMs = 1100, testId }: {
   onConfirm: () => void;
   children: ReactNode;
   description?: string;
   disabled?: boolean;
   className?: string;
+  /** Like Button: `sm` is the compact 32 px control for table rows and inline forms. */
+  size?: 'md' | 'sm';
   holdMs?: number;
   testId?: string;
 }) {
@@ -96,7 +99,7 @@ export function HoldButton({ onConfirm, children, description, disabled, classNa
   return (
     <button
       type="button"
-      className={`btn hold-button ${holding ? 'holding' : ''} ${className}`}
+      className={cn('rf-button rf-button--danger hold-button', size === 'sm' && 'rf-button--sm', holding && 'holding', className)}
       style={{ ['--hold-ms' as string]: `${holdMs}ms` }}
       disabled={disabled}
       title={description ? `${description}\n${t('motion.hold')}` : t('motion.hold')}

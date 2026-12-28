@@ -7,6 +7,7 @@ import { useIsBrand, useSession } from '@/lib/session';
 import { useNow } from '@/lib/use-now';
 import { useLastData, useShownError } from '@/lib/query-state';
 import { ActionCard, BlockError, EmptyState, ErrorState, MetricCards, PageFrame, PageHead, PageSkeleton, RefreshingNotice, SectionTitle, SummaryCard, Timeline, demoSource } from '@/components/common';
+import { Card } from '@/components/ui';
 import { SalesDashboard } from '@/components/sales-dashboard';
 import BrandOverviewPage from '@/pages/brand-overview';
 import { AssumptionsNote, ForecastList, Onboarding, Outcomes, PeriodBar, RevenueChart } from '@/components/seller';
@@ -78,9 +79,9 @@ function ShopOverview() {
         <SectionTitle title={<span id="overview-actions">{t('Что сделать сегодня')}</span>} note={t('по эффекту × уверенности')} />
         {actions.length
           ? <div className="grid grid-2 rf-overview-actions">{actions.map((action, index) => <ActionCard action={action} index={index} key={action.key ?? `${action.object}-${index}`} />)}</div>
-          : <div className="card">{seller
+          : <Card padding="none">{seller
             ? <EmptyState label="actions" title={t('overview.noActions.title')} hint={t('overview.noActions.hint')} action={<Link href="/attention" className="rf-button rf-button--secondary rf-button--sm">{t('overview.noActions.cta')}</Link>} />
-            : <EmptyState label="actions" />}</div>}
+            : <EmptyState label="actions" />}</Card>}
       </section>
 
       {seller ? (
@@ -95,7 +96,7 @@ function ShopOverview() {
 
       <section className="rf-overview-section" aria-labelledby="overview-signal">
         <SectionTitle title={<span id="overview-signal">{t('Сигнал по рынку')}</span>} note={t('на основе доступного снимка')} />
-        {dashboard.summary ? <SummaryCard insight={dashboard.summary} /> : <div className="card"><EmptyState label="market signal" /></div>}
+        {dashboard.summary ? <SummaryCard insight={dashboard.summary} /> : <Card padding="none"><EmptyState label="market signal" /></Card>}
       </section>
 
       {seller && <Outcomes />}

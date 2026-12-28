@@ -242,8 +242,8 @@ export function TeamSection() {
               {agency && <td><MemberClients value={member.clientIds ?? null} clients={clients} editable={isOwner && member.role !== 'OWNER'} saving={setClients.isPending} onSave={(value) => void run(() => setClients.mutateAsync({ userId: member.userId, data: { clientIds: value } }))} testId={`member-clients-${member.email}`} /></td>}
               <td>{formatDate(member.joinedAt, locale)}</td>
               <td className="team-actions">{member.userId === me
-                ? !soleOwner && <HoldButton className="btn-small secondary danger" description={t('workspace.leave.confirm')} onConfirm={() => void run(async () => { await remove.mutateAsync({ userId: member.userId }); await enteredWorkspace(); navigate('/overview'); })} testId="workspace-leave">{t('workspace.leave')}</HoldButton>
-                : isOwner && <HoldButton className="btn-small secondary danger" description={fill(t('workspace.remove.confirm'), { name: member.name || member.email })} onConfirm={() => void run(() => remove.mutateAsync({ userId: member.userId }))} testId={`member-remove-${member.email}`}>{t('workspace.remove')}</HoldButton>}</td>
+                ? !soleOwner && <HoldButton size="sm" description={t('workspace.leave.confirm')} onConfirm={() => void run(async () => { await remove.mutateAsync({ userId: member.userId }); await enteredWorkspace(); navigate('/overview'); })} testId="workspace-leave">{t('workspace.leave')}</HoldButton>
+                : isOwner && <HoldButton size="sm" description={fill(t('workspace.remove.confirm'), { name: member.name || member.email })} onConfirm={() => void run(() => remove.mutateAsync({ userId: member.userId }))} testId={`member-remove-${member.email}`}>{t('workspace.remove')}</HoldButton>}</td>
             </tr>
           ))}</tbody>
         </table></div>}

@@ -100,7 +100,7 @@ export default function BrandOverviewPage() {
         {writer && <form className="rf-brand-card-form" onSubmit={chooseCard}>
           <TextField id="brand-card" className="rf-brand-card-field" label={t('brand.card.label')} inputMode="numeric" value={cardInput} onChange={(event) => setCardInput(event.target.value)} placeholder="11700213" data-testid="input-brand-card" />
           <Button type="submit" variant="secondary" disabled={!validInput} pending={add.isPending} data-testid="button-brand-card">{t('brand.card.add')}</Button>
-          {kaspiSku && <HoldButton className="btn-small secondary danger" description={fill(t('brand.card.remove.confirm'), { sku: kaspiSku })} onConfirm={() => remove.mutate({ kaspiSku })} testId="button-brand-card-remove">{t('brand.card.remove')}</HoldButton>}
+          {kaspiSku && <HoldButton size="sm" description={fill(t('brand.card.remove.confirm'), { sku: kaspiSku })} onConfirm={() => remove.mutate({ kaspiSku })} testId="button-brand-card-remove">{t('brand.card.remove')}</HoldButton>}
         </form>}
         {writer && openCard && <form className="rf-brand-card-form" onSubmit={saveRrp}>
           <TextField id="brand-rrp" className="rf-brand-card-field" label={fill(t('brand.rrp.label'), { sku: openCard.name ?? openCard.kaspiSku })} inputMode="decimal" value={rrpInput ?? (openCard.rrp ? String(openCard.rrp) : '')} onChange={(event) => setRrpInput(event.target.value)} placeholder="6990" data-testid="input-brand-rrp" />

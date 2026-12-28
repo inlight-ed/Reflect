@@ -170,7 +170,7 @@ export function metricChangeTone(metric: Pick<Metric, 'change' | 'changePct' | '
 
 export function MetricCards({ metrics }: { metrics: Metric[] }) {
   const { locale, t } = useI18n();
-  if (!metrics.length) return <div className="card"><EmptyState label="metrics" /></div>;
+  if (!metrics.length) return <Card padding="none"><EmptyState label="metrics" /></Card>;
   return (
     <KpiGrid>
       {metrics.map((metric, index) => {

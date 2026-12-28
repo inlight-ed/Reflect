@@ -237,7 +237,7 @@ export function TeamSection() {
             <tr key={member.userId} data-testid={`member-${member.email}`}>
               <td><strong>{member.name || member.email}</strong>{member.name && <span className="table-sub">{member.email}</span>}</td>
               <td>{isOwner && member.userId !== me
-                ? <select aria-label={t('workspace.role')} value={member.role} onChange={(event) => void run(() => setRole.mutateAsync({ userId: member.userId, data: { role: event.target.value as WorkspaceRole } }))} data-testid={`member-role-${member.email}`}>{ROLES.map((role) => <option key={role} value={role}>{t(`workspace.role.${role}`)}</option>)}</select>
+                ? <Select label={t('workspace.role')} hideLabel size="sm" value={member.role} onChange={(event) => void run(() => setRole.mutateAsync({ userId: member.userId, data: { role: event.target.value as WorkspaceRole } }))} data-testid={`member-role-${member.email}`} options={ROLES.map((role) => ({ value: role, label: t(`workspace.role.${role}`) }))} />
                 : t(`workspace.role.${member.role}`)}</td>
               {agency && <td><MemberClients value={member.clientIds ?? null} clients={clients} editable={isOwner && member.role !== 'OWNER'} saving={setClients.isPending} onSave={(value) => void run(() => setClients.mutateAsync({ userId: member.userId, data: { clientIds: value } }))} testId={`member-clients-${member.email}`} /></td>}
               <td>{formatDate(member.joinedAt, locale)}</td>

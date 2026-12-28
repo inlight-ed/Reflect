@@ -5,7 +5,7 @@ import { useI18n } from '@/lib/i18n';
 import { PageFrame, PageHead, demoSource } from '@/components/common';
 import { DataSourceBadge } from '@/components/data-trust';
 import { useSession } from '@/lib/session';
-import { Button, Card, CardHeader } from '@/components/ui';
+import { Button, Card, CardHeader, TextField } from '@/components/ui';
 
 const suggestions = [
   'Почему продажи упали?',
@@ -87,8 +87,7 @@ export default function AssistantPage() {
         </Card>
       </div>
       <form className="assistant-form" onSubmit={(event) => { event.preventDefault(); submit(question); }}>
-        <label htmlFor="assistant-question" className="sr-only">{t('Ваш вопрос')}</label>
-        <input id="assistant-question" value={question} maxLength={500} onChange={(event) => setQuestion(event.target.value)} placeholder={t('Например: какие товары скоро закончатся?')} autoComplete="off" data-testid="input-assistant-question" />
+        <TextField id="assistant-question" className="assistant-question" label={t('Ваш вопрос')} hideLabel value={question} maxLength={500} onChange={(event) => setQuestion(event.target.value)} placeholder={t('Например: какие товары скоро закончатся?')} autoComplete="off" data-testid="input-assistant-question" />
         <Button type="submit" pending={ask.isPending} disabled={question.trim().length < 2} icon={<SendHorizontal />} data-testid="button-assistant-ask">{ask.isPending ? t('Думаю…') : t('Спросить')}</Button>
       </form>
     </PageFrame>

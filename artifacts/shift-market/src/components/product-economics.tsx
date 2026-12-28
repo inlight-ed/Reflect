@@ -4,7 +4,7 @@ import { X } from 'lucide-react';
 import { useUpdateProductCosts, type DataIssue, type Product } from '@workspace/api-client-react';
 import { fill, formatCurrency, formatNumber, useI18n } from '@/lib/i18n';
 import { MissingValue, SectionTitle } from '@/components/common';
-import { Button, Card, IconButton, InlineStatus } from '@/components/ui';
+import { Button, Card, IconButton, InlineStatus, TextField } from '@/components/ui';
 import { formatPercentValue } from '@/lib/format';
 
 /**
@@ -127,10 +127,7 @@ export function ProductEconomics({ product, onClose }: { product: Product; onClo
         </dl>
         <form className="economics-form" onSubmit={submit}>
           {FIELDS.map(({ key, label }) => (
-            <label key={key}>
-              <span>{t(label)}</span>
-              <input inputMode="decimal" value={values[key]} placeholder={key === 'commissionPct' ? '12' : '—'} onChange={(event) => { setValues({ ...values, [key]: event.target.value }); setStatus('idle'); }} data-testid={`economics-${key}`} />
-            </label>
+            <TextField key={key} id={`economics-${key}`} label={t(label)} inputMode="decimal" value={values[key]} placeholder={key === 'commissionPct' ? '12' : undefined} onChange={(event) => { setValues({ ...values, [key]: event.target.value }); setStatus('idle'); }} data-testid={`economics-${key}`} />
           ))}
           <div className="economics-actions">
             <Button type="submit" pending={save.isPending} data-testid="economics-save">{t(save.isPending ? 'economics.saving' : 'economics.save')}</Button>

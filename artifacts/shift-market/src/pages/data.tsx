@@ -165,13 +165,9 @@ function ImportCard({ item, onChange, onImport, onRemove }: { item: Item; onChan
           <summary>{t('data.mapping')}</summary>
           <div className="mapping-grid">
             {fields.map((field) => (
-              <label key={field.key} className="mapping-row">
-                <span>{t(`field.${field.key}`)}{field.required && <em> · {t('data.required')}</em>}</span>
-                <select value={candidate.mapping[field.key] ?? ''} onChange={(event) => onChange({ ...candidate, mapping: { ...candidate.mapping, [field.key]: event.target.value || undefined } })} disabled={busy} data-testid={`map-${field.key}`}>
-                  <option value="">{t('data.mapping.none')}</option>
-                  {candidate.headers.map((header) => <option key={header} value={header}>{header}</option>)}
-                </select>
-              </label>
+              <Select key={field.key} className="mapping-row" size="sm" label={<>{t(`field.${field.key}`)}{field.required && <em> · {t('data.required')}</em>}</>}
+                value={candidate.mapping[field.key] ?? ''} onChange={(event) => onChange({ ...candidate, mapping: { ...candidate.mapping, [field.key]: event.target.value || undefined } })} disabled={busy} data-testid={`map-${field.key}`}
+                placeholder={t('data.mapping.none')} options={candidate.headers.map((header) => ({ value: header, label: header }))} />
             ))}
           </div>
         </details>

@@ -194,6 +194,24 @@ jobs:
         if: failure()
         run: tail -n 200 app.log
 
+      # Screenshot baselines (e2e/visual.spec.ts): new ones are written by this job, in its own browser.
+      - name: New screenshot baselines
+        if: always()
+        run: |
+          new=$(git status --porcelain -- artifacts/shift-market/e2e/visual.spec.ts-snapshots | wc -l)
+          if [ "$new" -gt 0 ]; then echo "::warning::$new new screenshot baselines: download the visual-snapshots artifact and commit them to artifacts/shift-market/e2e/visual.spec.ts-snapshots"; fi
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-snapshots
+          path: |
+            artifacts/shift-market/e2e/visual.spec.ts-snapshots
+            artifacts/shift-market/test-results
+          if-no-files-found: ignore
+          retention-days: 14
+
   docker:
     name: Docker deployment (compose, backups, admin scripts)
     runs-on: ubuntu-latest

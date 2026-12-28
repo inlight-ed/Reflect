@@ -102,7 +102,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const workspaceName = workspace?.name ?? (demo ? t(demoKind === 'brand' ? 'nav.demoBrand' : 'nav.demoWorkspace') : t('Workspace'));
   const closeMenu = useCallback(() => setMenuOpen(false), []);
 
-  useEffect(() => { document.title = `Reflect — ${currentName}`; }, [currentName]);
+  useEffect(() => { document.title = `${currentName} · Reflect`; }, [currentName]);
   // Going to another page closes the menu.
   const [menuLocation, setMenuLocation] = useState(location);
   if (menuLocation !== location) { setMenuLocation(location); setMenuOpen(false); }

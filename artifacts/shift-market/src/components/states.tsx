@@ -185,13 +185,13 @@ const emptyLabelKeys: Record<string, string> = {
  * Nothing to show. With `title`, says what happened, `hint` says why (when known) and `action` what to
  * do next; without it, the short legacy line for blocks not yet migrated.
  */
-export function EmptyState({ label, message, title, hint, action }: { label: string; message?: string; title?: string; hint?: string; action?: ReactNode }) {
+export function EmptyState({ label, message, title, hint, action, icon }: { label: string; message?: string; title?: string; hint?: string; action?: ReactNode; /** Replaces the default "no data" picture where the reason is different (a missing page). */ icon?: ReactNode }) {
   const { t } = useI18n();
   const testId = `empty-${label.toLowerCase().replace(/\s/g, '-')}`;
   if (title) {
     return (
       <div className="empty-box rf-empty" data-testid={testId}>
-        <CloudOff size={24} aria-hidden />
+        {icon ?? <CloudOff size={24} aria-hidden />}
         <h3 className="rf-empty-title">{title}</h3>
         {hint && <p className="rf-empty-hint">{hint}</p>}
         {action && <div className="rf-empty-action">{action}</div>}

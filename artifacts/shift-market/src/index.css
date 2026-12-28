@@ -588,8 +588,8 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 .auth-brand { padding:0; text-decoration:none; }
 .auth-card { width:min(100%,420px); padding:26px; display:grid; gap:15px; }
 .auth-card h1 { margin:0 0 4px; color:var(--rf-color-text-strong); font:700 26px var(--app-font-serif); }
-.auth-submit { width:100%; padding:12px; }
-.auth-switch { color:#c3c8cf; font-size:13px; text-align:center; }
+.auth-submit { width:100%; }
+.auth-switch { color:var(--rf-color-text-secondary); font-size:13px; text-align:center; }
 .auth-switch:hover { color:var(--app-accent); }
 .auth-forgot { justify-self:end; margin-top:-6px; color:var(--app-text-muted); font-size:12px; }
 .auth-forgot:hover { color:var(--app-accent); }

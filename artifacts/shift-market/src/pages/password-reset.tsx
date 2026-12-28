@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { ArrowUpRight, MailCheck } from 'lucide-react';
+import { MailCheck } from 'lucide-react';
 import { Link, useLocation, useSearch } from 'wouter';
 import { ApiError, useRequestPasswordReset, useResetPassword } from '@workspace/api-client-react';
 import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
-import { InlineStatus } from '@/components/ui';
+import { Button, Card, InlineStatus, TextField } from '@/components/ui';
+import { AuthShell } from '@/components/auth-shell';
 
 function errorMessage(error: unknown, t: (key: string) => string) {
   if (error instanceof ApiError) {
@@ -13,15 +14,6 @@ function errorMessage(error: unknown, t: (key: string) => string) {
     if (code) return t(`auth.error.${code}`);
   }
   return t('auth.error.generic');
-}
-
-function Shell({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="auth-page">
-      <Link href="/" className="brand auth-brand"><span className="brand-mark"><ArrowUpRight size={15} /></span><span className="brand-name">Reflect</span></Link>
-      {children}
-    </div>
-  );
 }
 
 /** "Forgot password": asks for the email and always answers the same way. */
@@ -43,23 +35,23 @@ export function ForgotPasswordPage() {
   };
 
   if (sent) {
-    return <Shell><div className="card auth-card" data-testid="reset-sent">
+    return <AuthShell><Card padding="none" className="auth-card" data-testid="reset-sent">
       <MailCheck size={22} className="auth-icon" aria-hidden />
       <h1>{t('auth.reset.sent.title')}</h1>
       <p className="auth-lead">{t('auth.reset.sent.body')}</p>
       <Link href="/login" className="auth-switch">{t('auth.reset.back')}</Link>
-    </div></Shell>;
+    </Card></AuthShell>;
   }
-  return <Shell>
-    <form className="card auth-card" onSubmit={(event) => { event.preventDefault(); void submit(); }} noValidate>
+  return <AuthShell>
+    <Card as="form" padding="none" className="auth-card" onSubmit={(event) => { event.preventDefault(); void submit(); }} noValidate>
       <h1>{t('auth.reset.title')}</h1>
       <p className="auth-lead">{t('auth.reset.lead')}</p>
-      <div className="field"><label htmlFor="reset-email">{t('auth.email')}</label><input id="reset-email" type="email" required value={email} autoComplete="email" inputMode="email" onChange={(event) => setEmail(event.target.value)} data-testid="input-reset-email" /></div>
+      <TextField id="reset-email" label={t('auth.email')} type="email" required value={email} autoComplete="email" inputMode="email" onChange={(event) => setEmail(event.target.value)} data-testid="input-reset-email" />
       <InlineStatus tone="error">{error}</InlineStatus>
-      <button type="submit" className="btn auth-submit" disabled={request.isPending || !email} data-testid="button-reset-request">{request.isPending ? t('auth.pending') : t('auth.reset.submit')}</button>
+      <Button type="submit" className="auth-submit" pending={request.isPending} disabled={!email} data-testid="button-reset-request">{request.isPending ? t('auth.pending') : t('auth.reset.submit')}</Button>
       <Link href="/login" className="auth-switch">{t('auth.reset.back')}</Link>
-    </form>
-  </Shell>;
+    </Card>
+  </AuthShell>;
 }
 
 /** Opened from the link in the email (or from the administrator): sets a new password and signs in. */
@@ -87,19 +79,19 @@ export function ResetPasswordPage() {
   };
 
   if (!token) {
-    return <Shell><div className="card auth-card">
+    return <AuthShell><Card padding="none" className="auth-card">
       <h1>{t('auth.newPassword.title')}</h1>
       <InlineStatus tone="error">{t('auth.error.INVALID_RESET_LINK')}</InlineStatus>
       <Link href="/forgot-password" className="auth-switch">{t('auth.reset.again')}</Link>
-    </div></Shell>;
+    </Card></AuthShell>;
   }
-  return <Shell>
-    <form className="card auth-card" onSubmit={(event) => { event.preventDefault(); void submit(); }} noValidate>
+  return <AuthShell>
+    <Card as="form" padding="none" className="auth-card" onSubmit={(event) => { event.preventDefault(); void submit(); }} noValidate>
       <h1>{t('auth.newPassword.title')}</h1>
-      <div className="field"><label htmlFor="new-password">{t('auth.newPassword.label')}</label><input id="new-password" type="password" required minLength={8} value={password} autoComplete="new-password" onChange={(event) => setPassword(event.target.value)} data-testid="input-new-password" /><small>{t('auth.password.hint')}</small></div>
+      <TextField id="new-password" label={t('auth.newPassword.label')} description={t('auth.password.hint')} type="password" required minLength={8} value={password} autoComplete="new-password" onChange={(event) => setPassword(event.target.value)} data-testid="input-new-password" />
       <InlineStatus tone="error" testId="reset-error">{error}</InlineStatus>
-      <button type="submit" className="btn auth-submit" disabled={reset.isPending || !password} data-testid="button-reset-submit">{reset.isPending ? t('auth.pending') : t('auth.newPassword.submit')}</button>
+      <Button type="submit" className="auth-submit" pending={reset.isPending} disabled={!password} data-testid="button-reset-submit">{reset.isPending ? t('auth.pending') : t('auth.newPassword.submit')}</Button>
       {error && <Link href="/forgot-password" className="auth-switch">{t('auth.reset.again')}</Link>}
-    </form>
-  </Shell>;
+    </Card>
+  </AuthShell>;
 }

@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { ArrowUpRight } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 import { ApiError, useLoginAccount, useRegisterAccount } from '@workspace/api-client-react';
 import { useI18n } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { nextPath } from '@/lib/next-path';
-import { InlineStatus } from '@/components/ui';
+import { Button, Card, InlineStatus, TextField } from '@/components/ui';
+import { AuthShell } from '@/components/auth-shell';
 
 function errorMessage(error: unknown, t: (key: string) => string) {
   if (error instanceof ApiError) {
@@ -44,18 +44,17 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   };
 
   return (
-    <div className="auth-page">
-      <Link href="/" className="brand auth-brand"><span className="brand-mark"><ArrowUpRight size={15} /></span><span className="brand-name">Reflect</span></Link>
-      <form className="card auth-card" onSubmit={(event) => { event.preventDefault(); void submit(); }} noValidate>
+    <AuthShell>
+      <Card as="form" padding="none" className="auth-card" onSubmit={(event) => { event.preventDefault(); void submit(); }} noValidate>
         <h1>{t(isRegister ? 'auth.register.title' : 'auth.login.title')}</h1>
-        {isRegister && <div className="field"><label htmlFor="auth-name">{t('auth.name')}</label><input id="auth-name" value={name} maxLength={80} autoComplete="name" onChange={(event) => setName(event.target.value)} /></div>}
-        <div className="field"><label htmlFor="auth-email">{t('auth.email')}</label><input id="auth-email" type="email" required value={email} autoComplete="email" inputMode="email" onChange={(event) => setEmail(event.target.value)} data-testid="input-email" /></div>
-        <div className="field"><label htmlFor="auth-password">{t('auth.password')}</label><input id="auth-password" type="password" required minLength={isRegister ? 8 : 1} value={password} autoComplete={isRegister ? 'new-password' : 'current-password'} onChange={(event) => setPassword(event.target.value)} aria-describedby={isRegister ? 'password-hint' : undefined} data-testid="input-password" />{isRegister && <small id="password-hint" className="hint-text">{t('auth.password.hint')}</small>}</div>
+        {isRegister && <TextField id="auth-name" label={t('auth.name')} value={name} maxLength={80} autoComplete="name" onChange={(event) => setName(event.target.value)} />}
+        <TextField id="auth-email" label={t('auth.email')} type="email" required value={email} autoComplete="email" inputMode="email" onChange={(event) => setEmail(event.target.value)} data-testid="input-email" />
+        <TextField id="auth-password" label={t('auth.password')} description={isRegister ? t('auth.password.hint') : undefined} type="password" required minLength={isRegister ? 8 : 1} value={password} autoComplete={isRegister ? 'new-password' : 'current-password'} onChange={(event) => setPassword(event.target.value)} data-testid="input-password" />
         {!isRegister && <Link href="/forgot-password" className="auth-forgot" data-testid="link-forgot-password">{t('auth.forgot')}</Link>}
         <InlineStatus tone="error" testId="auth-error">{error}</InlineStatus>
-        <button type="submit" className="btn auth-submit" disabled={pending || !email || !password} data-testid="button-auth-submit">{pending ? t('auth.pending') : t(isRegister ? 'auth.submit.register' : 'auth.submit.login')}</button>
+        <Button type="submit" className="auth-submit" pending={pending} disabled={!email || !password} data-testid="button-auth-submit">{pending ? t('auth.pending') : t(isRegister ? 'auth.submit.register' : 'auth.submit.login')}</Button>
         <Link href={`${isRegister ? '/login' : '/register'}${window.location.search}`} className="auth-switch">{t(isRegister ? 'auth.switch.toLogin' : 'auth.switch.toRegister')}</Link>
-      </form>
-    </div>
+      </Card>
+    </AuthShell>
   );
 }

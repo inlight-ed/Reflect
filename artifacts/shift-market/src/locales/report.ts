@@ -10,6 +10,7 @@ export const report: Catalog = {
   "report.compare.year": ["сравнение с тем же периодом год назад", "бір жыл бұрынғы сол кезеңмен салыстыру", "compared with the same period a year ago"],
   "report.missing.title": ["Чего не хватает в отчёте", "Есепте не жетіспейді", "What the report is missing"],
   "report.missing.fix": ["Загрузить данные", "Деректерді жүктеу", "Upload data"],
+  "report.print": ["Печать или PDF", "Басып шығару немесе PDF", "Print or PDF"],
   "report.share": ["Ссылка для клиента", "Клиентке сілтеме", "Link for the client"],
   "report.share.copied": ["Ссылка на отчёт за этот период скопирована. Клиент с ролью «наблюдатель» увидит только отчёт.", "Осы кезеңдегі есепке сілтеме көшірілді. «Бақылаушы» рөліндегі клиент тек есепті көреді.", "Link to the report for this period copied. A client with the viewer role sees only the report."],
   "report.share.failed": ["Не получилось скопировать. Ссылка: {url}", "Көшіру мүмкін болмады. Сілтеме: {url}", "Could not copy. The link: {url}"],

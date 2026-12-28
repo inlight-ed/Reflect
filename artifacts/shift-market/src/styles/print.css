@@ -1,0 +1,67 @@
+/*
+ * Printing (F2-3): the report on A4 without the app around it. "Save as PDF" is the browser's own
+ * print dialog, so no PDF is generated on the server. Dark tokens are swapped for print ones, so every
+ * colour on paper still comes from tokens.
+ */
+@media print {
+  @page { size: A4; margin: 14mm 12mm; }
+
+  :root {
+    --rf-color-bg: #ffffff;
+    --rf-color-bg-sunken: #ffffff;
+    --rf-color-surface-1: #ffffff;
+    --rf-color-surface-2: #f4f5f7;
+    --rf-color-surface-inset: #f4f5f7;
+    --rf-color-surface-raised: #ffffff;
+    --rf-color-surface-control: #ffffff;
+    --rf-color-text-strong: #111214;
+    --rf-color-text: #1c1e22;
+    --rf-color-text-secondary: #43474f;
+    --rf-color-text-muted: #5a5f68;
+    --rf-color-text-subtle: #5a5f68;
+    --rf-color-border-subtle: #e2e4e8;
+    --rf-color-border: #c9ccd2;
+    --rf-color-border-control: #9a9fa8;
+    --rf-color-accent: #111214;
+    --rf-color-accent-text: #111214;
+    --rf-color-accent-surface: #f4f5f7;
+    --rf-color-success: #1d6b2c;
+    --rf-color-success-surface: #eef6ef;
+    --rf-color-success-border: #b9d9bf;
+    --rf-color-warning: #7a5a00;
+    --rf-color-warning-text: #6b4f00;
+    --rf-color-warning-surface: #fbf5e3;
+    --rf-color-warning-border: #e3d29a;
+    --rf-color-danger: #a32020;
+    --rf-color-danger-text: #a32020;
+    --rf-color-danger-surface: #fbeeee;
+    --rf-color-danger-border: #e6b8b8;
+    --rf-color-info: #1a5c8a;
+    --rf-color-decline: #9a4a12;
+    --rf-color-decline-surface: #fbf1ea;
+    --rf-color-neutral: #43474f;
+  }
+
+  html, body { background: #ffffff !important; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  /* The app around the page: menus, banners, the bottom bar, buttons that do nothing on paper. */
+  .rf-appbar, .rf-bottom-nav, .rf-drawer, .rf-drawer-backdrop, .rf-skip-link, .rf-banner,
+  .report-actions, [data-print="hide"] { display: none !important; }
+
+  .rf-shell { min-height: 0; }
+  .rf-workspace, .page { margin: 0 !important; padding: 0 !important; max-width: none !important; }
+
+  /* Cards and tables stay whole on a page where they fit; tables show every column. */
+  .rf-card, .kpi-tile, tr { break-inside: avoid; }
+  /* A4 is wide enough for the desktop grid; without this the narrow print width picks the phone layout. */
+  .grid-4.kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  .grid-3.kpi-grid, .grid-5.kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  h1, h2, h3 { break-after: avoid; }
+  .rf-card { box-shadow: none !important; }
+  .table-scroll, .table-wrap { overflow: visible !important; }
+  .data-table { min-width: 0 !important; width: 100%; font-size: 10pt; }
+
+  a { color: inherit; text-decoration: none; }
+  * { animation: none !important; transition: none !important; }
+}

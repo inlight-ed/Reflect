@@ -266,6 +266,20 @@ test('guests without demo are sent to the start page', async ({ page }) => {
   await expect(page.getByTestId('link-register')).toBeVisible();
 });
 
+test('F2-3: the report prints on A4 without the app around it', async ({ page }) => {
+  await openDemo(page);
+  await page.goto('/report');
+  await expect(page.getByTestId('report-period')).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.rf-appbar')).toBeHidden();
+  await expect(page.locator('.rf-bottom-nav')).toBeHidden();
+  await expect(page.getByTestId('demo-banner')).toBeHidden();
+  await expect(page.getByRole('heading', { level: 1, name: 'Отчёт' })).toBeVisible();
+  // Print colours come from the print tokens: dark text on white paper.
+  const colours = await page.evaluate(() => ({ bg: getComputedStyle(document.body).backgroundColor, text: getComputedStyle(document.querySelector('h1')!).color }));
+  expect(colours).toEqual({ bg: 'rgb(255, 255, 255)', text: 'rgb(17, 18, 20)' });
+});
+
 test('a missing page is a calm empty state and names itself, not the Overview', async ({ page }) => {
   await openDemo(page);
   await page.goto('/no-such-page');
@@ -935,6 +949,8 @@ test('agency: one sign-in, an agency next to the shop, and a viewer invited by l
   await expect(guest.getByTestId('report-period')).toBeVisible();
   await expect(guest.getByTestId('link-nav-обзор')).toHaveCount(0);
   await expect(guest.getByTestId('report-share')).toHaveCount(0);
+  // The client prints the report or saves it as PDF themselves.
+  await expect(guest.getByTestId('report-print')).toBeVisible();
   await guest.goto('/media-plans');
   await expect(guest).toHaveURL(/\/report$/);
   // A shared link opens the report for the period it was sent for.

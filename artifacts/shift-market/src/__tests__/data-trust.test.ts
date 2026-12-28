@@ -52,7 +52,7 @@ describe('DataSourceBadge', () => {
   it('keeps the test id and explains the source for screen readers', () => {
     const markup = render(h(DataSourceBadge, { source: 'DEMO DATA' }));
     assert.match(markup, /data-testid="status-data-source"/);
-    assert.match(markup, /class="visually-hidden"> — Снимок демо-магазина/);
+    assert.match(markup, /class="visually-hidden">\. Снимок демо-магазина/);
   });
 });
 

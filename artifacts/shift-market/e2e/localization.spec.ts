@@ -266,6 +266,20 @@ test('guests without demo are sent to the start page', async ({ page }) => {
   await expect(page.getByTestId('link-register')).toBeVisible();
 });
 
+test('F2-3: the report prints on A4 without the app around it', async ({ page }) => {
+  await openDemo(page);
+  await page.goto('/report');
+  await expect(page.getByTestId('report-period')).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.rf-appbar')).toBeHidden();
+  await expect(page.locator('.rf-bottom-nav')).toBeHidden();
+  await expect(page.getByTestId('demo-banner')).toBeHidden();
+  await expect(page.getByRole('heading', { level: 1, name: 'Отчёт' })).toBeVisible();
+  // Print colours come from the print tokens: dark text on white paper.
+  const colours = await page.evaluate(() => ({ bg: getComputedStyle(document.body).backgroundColor, text: getComputedStyle(document.querySelector('h1')!).color }));
+  expect(colours).toEqual({ bg: 'rgb(255, 255, 255)', text: 'rgb(17, 18, 20)' });
+});
+
 test('a missing page is a calm empty state and names itself, not the Overview', async ({ page }) => {
   await openDemo(page);
   await page.goto('/no-such-page');
@@ -930,11 +944,18 @@ test('agency: one sign-in, an agency next to the shop, and a viewer invited by l
   await guest.getByTestId('invite-accept').click();
   await expect(guest.getByTestId('workspace-name')).toHaveText(`Okori ${stamp}`);
   await expect(guest.getByTestId('viewer-banner')).toBeVisible();
+  // A viewer of the whole workspace is the agency's client: the report and nothing else.
+  await expect(guest).toHaveURL(/\/report$/);
+  await expect(guest.getByTestId('report-period')).toBeVisible();
+  await expect(guest.getByTestId('link-nav-обзор')).toHaveCount(0);
+  await expect(guest.getByTestId('report-share')).toHaveCount(0);
+  // The client prints the report or saves it as PDF themselves.
+  await expect(guest.getByTestId('report-print')).toBeVisible();
   await guest.goto('/media-plans');
-  await expect(guest.getByTestId('media-plan-list')).toContainText("L'Oréal");
-  await expect(guest.getByTestId('media-file')).toHaveCount(0);
-  await guest.getByTestId('media-plan-list').getByRole('link').first().click();
-  await expect(guest.getByTestId('media-fact-readonly-0')).toBeVisible();
+  await expect(guest).toHaveURL(/\/report$/);
+  // A shared link opens the report for the period it was sent for.
+  await guest.goto('/report?period=90&compare=year');
+  await expect(guest.getByTestId('report-period')).toContainText('90');
 
   await page.reload();
   await expect(page.getByTestId(`member-agency-viewer-${stamp}@example.kz`)).toContainText('Наблюдатель');
@@ -985,6 +1006,10 @@ test('agency: a brand representative invited to one client sees that client only
   await expect(guest.getByTestId('media-plan-list')).toContainText("L'Oréal");
   await expect(guest.getByTestId('media-plan-list')).not.toContainText('LG');
   await expect(guest.getByTestId('link-nav-обзор')).toHaveCount(0);
+  // A viewer limited to a client keeps their media plans, read-only.
+  await guest.getByTestId('media-plan-list').getByRole('link').first().click();
+  await expect(guest.getByTestId('media-fact-readonly-0')).toBeVisible();
+  await guest.goBack();
 
   // The owner sees what the guest was given, and can change it.
   await page.reload();
@@ -994,8 +1019,9 @@ test('agency: a brand representative invited to one client sees that client only
   await page.getByTestId(`member-clients-limited-brand-${stamp}@example.kz-picker-all`).check();
   await page.getByTestId(`member-clients-limited-brand-${stamp}@example.kz-save`).click();
   await expect(summary).toContainText('Все клиенты');
+  // A viewer of every client is a viewer of the whole workspace: the agency's client, who sees the report only.
   await guest.goto('/media-plans');
-  await expect(guest.getByTestId('media-plan-list')).toContainText('LG');
+  await expect(guest).toHaveURL(/\/report$/);
   await context.close();
 });
 

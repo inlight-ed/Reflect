@@ -23,6 +23,8 @@ type SessionContextValue = {
   workspaces: Workspace[];
   /** Viewers only read: no imports, edits, connections or syncs. */
   canEdit: boolean;
+  /** A viewer of the whole workspace is the agency's client: the report and nothing else (owner decision, 28.12.2026). A viewer limited to some clients keeps their media plans. */
+  reportOnly: boolean;
   isOwner: boolean;
   /** Opens another workspace; every page reloads its data for it. */
   openWorkspace: (id: string) => Promise<void>;
@@ -92,6 +94,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     workspace,
     workspaces: query.data?.workspaces ?? [],
     canEdit: signedIn && workspace?.role !== 'VIEWER',
+    reportOnly: signedIn && workspace?.role === 'VIEWER' && !workspace.restricted,
     isOwner: workspace?.role === 'OWNER',
     openWorkspace,
     enteredWorkspace,

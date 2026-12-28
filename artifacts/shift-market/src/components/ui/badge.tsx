@@ -21,7 +21,7 @@ export function Badge({ tone = 'neutral', children, icon, description, className
     <span className={cn('rf-badge', `rf-badge--${tone}`, className)} title={description} data-testid={testId}>
       {icon ? <span aria-hidden className="rf-badge__icon">{icon}</span> : <span aria-hidden className="rf-badge__dot" />}
       <span>{children}</span>
-      {description && <span className="visually-hidden">{` — ${description}`}</span>}
+      {description && <span className="visually-hidden">{`. ${description}`}</span>}
     </span>
   );
 }

@@ -1,6 +1,8 @@
 import { useGetAdvertising, useGetDashboard, useGetExternalMedia, useGetMediaPlans, useListFeedback } from '@workspace/api-client-react';
+import { Link2 } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'wouter';
-import { Card, InlineStatus } from '@/components/ui';
+import { Button, Card, InlineStatus } from '@/components/ui';
 import { MetricCards, PageFrame, PageHead, SectionTitle, demoSource } from '@/components/common';
 import { DataSourceBadge } from '@/components/data-trust';
 import { BlockError, EmptyState, MissingValue, PageSkeleton } from '@/components/states';
@@ -19,7 +21,7 @@ import { campaignRows, missingSections, totalIncremental, type ReportSection } f
  */
 export default function ReportPage() {
   const { locale, t } = useI18n();
-  const { signedIn } = useSession();
+  const { signedIn, canEdit } = useSession();
   const { params } = usePeriod();
   const periodParams = signedIn ? params : undefined;
   const dashboard = useGetDashboard(periodParams);
@@ -48,13 +50,13 @@ export default function ReportPage() {
         source={dashboard.data?.source ?? demoSource}
         mode={dashboard.data?.mode}
         dataAsOf={dashboard.data?.dataAsOf}
-        action={seller ? <PeriodBar /> : undefined}
+        action={seller ? <div className="report-actions"><PeriodBar />{canEdit && <ShareLink period={params.period} compare={params.compare} />}</div> : undefined}
       />
       <p className="report-period" data-testid="report-period">{fill(t('report.period'), { days })} · {t(compare)}</p>
 
       {missing.length > 0 && (
         <InlineStatus tone="info" title={t('report.missing.title')} announce="none" testId="report-missing"
-          action={signedIn ? <Link href="/data" className="rf-button rf-button--secondary rf-button--sm">{t('report.missing.fix')}</Link> : undefined}>
+          action={canEdit ? <Link href="/data" className="rf-button rf-button--secondary rf-button--sm">{t('report.missing.fix')}</Link> : undefined}>
           <ul className="report-missing-list">{missing.map((section) => <li key={section} data-testid={`report-missing-${section}`}>{missingNote[section]}</li>)}</ul>
         </InlineStatus>
       )}
@@ -132,5 +134,25 @@ export default function ReportPage() {
       {/* Outcomes are an account's own marks; a guest has none to show. */}
       {signedIn && <section data-testid="report-outcomes"><Outcomes /></section>}
     </PageFrame>
+  );
+}
+
+/**
+ * The link an agency sends its client: the report for the period on screen. The client, a viewer of
+ * this workspace, sees only the report after signing in.
+ */
+function ShareLink({ period, compare }: { period: string; compare: string }) {
+  const { t } = useI18n();
+  const [copied, setCopied] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const url = `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, '')}/report?period=${period}&compare=${compare}`;
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(url); setCopied('copied'); } catch { setCopied('failed'); }
+  };
+  return (
+    <span className="report-share">
+      <Button variant="secondary" size="sm" icon={<Link2 />} onClick={() => void copy()} data-testid="report-share">{t('report.share')}</Button>
+      {copied === 'copied' && <InlineStatus tone="success" compact testId="report-share-status">{t('report.share.copied')}</InlineStatus>}
+      {copied === 'failed' && <InlineStatus tone="error" compact testId="report-share-error">{fill(t('report.share.failed'), { url })}</InlineStatus>}
+    </span>
   );
 }

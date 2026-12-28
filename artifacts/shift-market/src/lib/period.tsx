@@ -14,7 +14,26 @@ type PeriodContextValue = {
 const STORAGE_KEY = 'reflect-period';
 const PeriodContext = createContext<PeriodContextValue | null>(null);
 
+/** A shared report link (`/report?period=90&compare=year`) opens on the period it was sent for. */
+function fromUrl(): { period?: PeriodValue; compare?: CompareValue } {
+  try {
+    const query = new URLSearchParams(window.location.search);
+    const period = query.get('period');
+    const compare = query.get('compare');
+    return {
+      ...(period === '7' || period === '30' || period === '90' ? { period } : {}),
+      ...(compare === 'previous' || compare === 'year' ? { compare } : {}),
+    };
+  } catch {
+    return {};
+  }
+}
+
 function read(): { period: PeriodValue; compare: CompareValue } {
+  return { ...readSaved(), ...fromUrl() };
+}
+
+function readSaved(): { period: PeriodValue; compare: CompareValue } {
   try {
     const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}') as { period?: string; compare?: string };
     return {

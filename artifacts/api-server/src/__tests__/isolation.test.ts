@@ -176,6 +176,27 @@ describe("agency workspaces and roles", { skip }, () => {
       const response = await viewer.call(method, path, body);
       assert.equal(response.status, 403, `${method} ${path} → ${response.status}`);
     }
+
+    // A viewer is the agency's client: the report's own reads stay open, every internal screen is closed.
+    for (const path of ["/auth/me", "/workspaces", "/shift-market/dashboard", "/shift-market/advertising", "/shift-market/external-media", "/feedback", `/media-plans/${planId.id}`]) {
+      const response = await viewer.call("GET", path);
+      assert.equal(response.status, 200, `GET ${path} → ${response.status}`);
+    }
+    for (const [method, path] of [
+      ["GET", "/shift-market/attention"],
+      ["GET", "/shift-market/products"],
+      ["GET", "/shift-market/competitors"],
+      ["GET", "/shift-market/integrations"],
+      ["GET", "/data/status"],
+      ["GET", "/integrations/runs"],
+      ["GET", "/clients"],
+      ["GET", "/workspace/members"],
+      ["POST", "/shift-market/ask"],
+    ] as const) {
+      const response = await viewer.call(method, path, method === "POST" ? { question: "Что с продажами?" } : undefined);
+      assert.equal(response.status, 403, `${method} ${path} → ${response.status}`);
+      assert.deepEqual(response.json, { error: "REPORT_ONLY" });
+    }
   });
 
   it("the owner sees the viewer and can raise the role; the viewer can leave", async () => {

@@ -1003,8 +1003,9 @@ test('agency: a brand representative invited to one client sees that client only
   await page.getByTestId(`member-clients-limited-brand-${stamp}@example.kz-picker-all`).check();
   await page.getByTestId(`member-clients-limited-brand-${stamp}@example.kz-save`).click();
   await expect(summary).toContainText('Все клиенты');
+  // A viewer of every client is a viewer of the whole workspace: the agency's client, who sees the report only.
   await guest.goto('/media-plans');
-  await expect(guest.getByTestId('media-plan-list')).toContainText('LG');
+  await expect(guest).toHaveURL(/\/report$/);
   await context.close();
 });
 

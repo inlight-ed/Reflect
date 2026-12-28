@@ -101,7 +101,7 @@ describe('Badge', () => {
 
   it('adds a longer description for screen readers', () => {
     const markup = html(h(Badge, { tone: 'info', description: 'Источник: демо-снимок' }, 'Демо'));
-    assert.match(markup, /class="visually-hidden"> — Источник: демо-снимок</);
+    assert.match(markup, /class="visually-hidden">\. Источник: демо-снимок</);
     assert.equal(attr(markup, 'span', 'title'), 'Источник: демо-снимок');
   });
 });

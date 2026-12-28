@@ -266,6 +266,15 @@ test('guests without demo are sent to the start page', async ({ page }) => {
   await expect(page.getByTestId('link-register')).toBeVisible();
 });
 
+test('a missing page is a calm empty state and names itself, not the Overview', async ({ page }) => {
+  await openDemo(page);
+  await page.goto('/no-such-page');
+  await expect(page.getByTestId('empty-page')).toContainText('Страница не найдена');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.locator('.rf-crumb-page')).toHaveText('Страница не найдена');
+  await expect(page).toHaveTitle(/Страница не найдена/);
+});
+
 /**
  * The orders fixture has fixed dates. Stock forecasts only look at recent sales, so the dates are
  * shifted to end yesterday; otherwise this test starts failing a few weeks after the fixture was made.

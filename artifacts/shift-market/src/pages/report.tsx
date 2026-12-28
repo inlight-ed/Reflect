@@ -1,5 +1,5 @@
 import { useGetAdvertising, useGetDashboard, useGetExternalMedia, useGetMediaPlans, useListFeedback } from '@workspace/api-client-react';
-import { Link2 } from 'lucide-react';
+import { Link2, Printer } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'wouter';
 import { Button, Card, InlineStatus } from '@/components/ui';
@@ -50,13 +50,13 @@ export default function ReportPage() {
         source={dashboard.data?.source ?? demoSource}
         mode={dashboard.data?.mode}
         dataAsOf={dashboard.data?.dataAsOf}
-        action={seller ? <div className="report-actions"><PeriodBar />{canEdit && <ShareLink period={params.period} compare={params.compare} />}</div> : undefined}
+        action={<div className="report-actions">{seller && <PeriodBar />}{canEdit && <ShareLink period={params.period} compare={params.compare} />}<Button variant="secondary" size="sm" icon={<Printer />} onClick={() => window.print()} data-testid="report-print">{t('report.print')}</Button></div>}
       />
       <p className="report-period" data-testid="report-period">{fill(t('report.period'), { days })} · {t(compare)}</p>
 
       {missing.length > 0 && (
         <InlineStatus tone="info" title={t('report.missing.title')} announce="none" testId="report-missing"
-          action={canEdit ? <Link href="/data" className="rf-button rf-button--secondary rf-button--sm">{t('report.missing.fix')}</Link> : undefined}>
+          action={canEdit ? <Link href="/data" data-print="hide" className="rf-button rf-button--secondary rf-button--sm">{t('report.missing.fix')}</Link> : undefined}>
           <ul className="report-missing-list">{missing.map((section) => <li key={section} data-testid={`report-missing-${section}`}>{missingNote[section]}</li>)}</ul>
         </InlineStatus>
       )}

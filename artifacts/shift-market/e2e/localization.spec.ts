@@ -930,11 +930,16 @@ test('agency: one sign-in, an agency next to the shop, and a viewer invited by l
   await guest.getByTestId('invite-accept').click();
   await expect(guest.getByTestId('workspace-name')).toHaveText(`Okori ${stamp}`);
   await expect(guest.getByTestId('viewer-banner')).toBeVisible();
+  // A viewer of the whole workspace is the agency's client: the report and nothing else.
+  await expect(guest).toHaveURL(/\/report$/);
+  await expect(guest.getByTestId('report-period')).toBeVisible();
+  await expect(guest.getByTestId('link-nav-обзор')).toHaveCount(0);
+  await expect(guest.getByTestId('report-share')).toHaveCount(0);
   await guest.goto('/media-plans');
-  await expect(guest.getByTestId('media-plan-list')).toContainText("L'Oréal");
-  await expect(guest.getByTestId('media-file')).toHaveCount(0);
-  await guest.getByTestId('media-plan-list').getByRole('link').first().click();
-  await expect(guest.getByTestId('media-fact-readonly-0')).toBeVisible();
+  await expect(guest).toHaveURL(/\/report$/);
+  // A shared link opens the report for the period it was sent for.
+  await guest.goto('/report?period=90&compare=year');
+  await expect(guest.getByTestId('report-period')).toContainText('90');
 
   await page.reload();
   await expect(page.getByTestId(`member-agency-viewer-${stamp}@example.kz`)).toContainText('Наблюдатель');
@@ -985,6 +990,10 @@ test('agency: a brand representative invited to one client sees that client only
   await expect(guest.getByTestId('media-plan-list')).toContainText("L'Oréal");
   await expect(guest.getByTestId('media-plan-list')).not.toContainText('LG');
   await expect(guest.getByTestId('link-nav-обзор')).toHaveCount(0);
+  // A viewer limited to a client keeps their media plans, read-only.
+  await guest.getByTestId('media-plan-list').getByRole('link').first().click();
+  await expect(guest.getByTestId('media-fact-readonly-0')).toBeVisible();
+  await guest.goBack();
 
   // The owner sees what the guest was given, and can change it.
   await page.reload();

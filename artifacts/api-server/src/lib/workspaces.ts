@@ -379,6 +379,32 @@ export function denyLimited(req: Request, res: Response, next: NextFunction) {
   next();
 }
 
+/**
+ * A viewer of a whole workspace is the agency's client (one client = one workspace): they see the
+ * report and nothing else (owner decision, 28.12.2026).
+ * Everything the report reads, plus signing out and switching or joining a workspace, stays open;
+ * every other endpoint answers 403 REPORT_ONLY, so internal screens cannot be read by a direct request.
+ */
+const REPORT_ONLY_ALLOWED: Array<[method: string, path: RegExp]> = [
+  ["GET", /^\/auth\/me$/],
+  ["POST", /^\/auth\/logout(-all)?$/],
+  ["GET", /^\/workspaces$/],
+  ["POST", /^\/workspaces\/[^/]+\/open$/],
+  ["GET", /^\/invites\/[^/]+$/],
+  ["POST", /^\/invites\/[^/]+\/accept$/],
+  ["GET", /^\/shift-market\/(dashboard|advertising|external-media)$/],
+  ["GET", /^\/media-plans(\/[^/]+)?$/],
+  ["GET", /^\/feedback$/],
+];
+
+export function reportOnlyForViewers(req: Request, res: Response, next: NextFunction) {
+  // A viewer limited to some clients of an agency keeps the older access: that client's media plans.
+  if (req.workspace?.role !== "VIEWER" || req.workspace.clientIds !== null) return next();
+  const path = req.path.replace(/\/+$/, "") || "/";
+  if (REPORT_ONLY_ALLOWED.some(([method, pattern]) => method === req.method && pattern.test(path))) return next();
+  res.status(403).json({ error: "REPORT_ONLY" });
+}
+
 export function requireOwner(req: Request, res: Response, next: NextFunction) {
   if (!req.user || !req.workspace) {
     res.status(401).json({ error: "UNAUTHORIZED" });

@@ -84,17 +84,18 @@ export function Shell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const drawer = useRef<HTMLDivElement>(null);
   const { t } = useI18n();
-  const { signedIn, demo, demoKind, session, signOut, leaveDemo, workspace } = useSession();
+  const { signedIn, demo, demoKind, session, signOut, leaveDemo, workspace, reportOnly } = useSession();
   // Someone limited to some clients of an agency works in media plans only; the rest is workspace-wide data.
   const limited = Boolean(workspace?.restricted);
-  const navItems = limited ? nav.filter((item) => item.href === '/media-plans') : nav;
+  // The agency's client (a viewer) sees the report and nothing else; the API closes the rest too.
+  const navItems = reportOnly ? [reportItem] : limited ? nav.filter((item) => item.href === '/media-plans') : nav;
   const bottomItems = navItems.slice(0, 4);
-  const systemItems = signedIn && !limited ? [reportItem, dataItem, settingsItem] : [reportItem, settingsItem];
+  const systemItems = reportOnly ? [] : signedIn && !limited ? [reportItem, dataItem, settingsItem] : [reportItem, settingsItem];
   // Serious items for the badge on "Needs attention"; refreshed with the rest of the app.
   const brand = useIsBrand();
-  const attention = useGetAttention(undefined, { query: { staleTime: 60_000, enabled: !limited && !brand } as never });
+  const attention = useGetAttention(undefined, { query: { staleTime: 60_000, enabled: !limited && !brand && !reportOnly } as never });
   // A brand's serious items are its cards where a seller undercuts or nobody sells.
-  const brandSignals = useGetBrandSignals({ query: { queryKey: getGetBrandSignalsQueryKey(), staleTime: 60_000, enabled: brand } });
+  const brandSignals = useGetBrandSignals({ query: { queryKey: getGetBrandSignalsQueryKey(), staleTime: 60_000, enabled: brand && !reportOnly } });
   const urgent = brand
     ? (brandSignals.data?.cards ?? []).filter((card) => card.status === 'UNDERCUT' || card.status === 'NO_SELLERS').length
     : attention.data?.high ?? 0;
@@ -103,6 +104,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const closeMenu = useCallback(() => setMenuOpen(false), []);
 
   useEffect(() => { document.title = `${currentName} · Reflect`; }, [currentName]);
+  // Any other address (an old bookmark, the post-invite landing) opens the report for a viewer.
+  useEffect(() => { if (reportOnly && location !== '/report') navigate('/report', { replace: true }); }, [reportOnly, location, navigate]);
   // Going to another page closes the menu.
   const [menuLocation, setMenuLocation] = useState(location);
   if (menuLocation !== location) { setMenuLocation(location); setMenuOpen(false); }
@@ -150,10 +153,10 @@ export function Shell({ children }: { children: ReactNode }) {
           <span className="rf-nav-heading" id="nav-group-work">{t('nav.group.work')}</span>
           <NavList items={navItems} isActive={isActive} urgent={urgent} variant="sidebar" testIdFor={(item) => `link-nav-${testId(item.label)}`} />
         </nav>
-        <nav className="rf-nav-group" aria-labelledby="nav-group-manage">
+        {systemItems.length > 0 && <nav className="rf-nav-group" aria-labelledby="nav-group-manage">
           <span className="rf-nav-heading" id="nav-group-manage">{t('nav.group.manage')}</span>
           <NavList items={systemItems} isActive={isActive} urgent={0} variant="sidebar" testIdFor={(item) => systemTestId(item.href)} />
-        </nav>
+        </nav>}
       </div>
     </header>
 
@@ -185,10 +188,10 @@ export function Shell({ children }: { children: ReactNode }) {
           <span className="rf-nav-heading" id="drawer-group-work">{t('nav.group.work')}</span>
           <NavList items={navItems} isActive={isActive} urgent={urgent} variant="drawer" testIdFor={(item) => `mobile-link-${testId(item.label)}`} />
         </nav>
-        <nav className="rf-nav-group" aria-labelledby="drawer-group-manage">
+        {systemItems.length > 0 && <nav className="rf-nav-group" aria-labelledby="drawer-group-manage">
           <span className="rf-nav-heading" id="drawer-group-manage">{t('nav.group.manage')}</span>
           <NavList items={systemItems} isActive={isActive} urgent={0} variant="drawer" testIdFor={(item) => `mobile-link-${testId(item.label)}`} />
-        </nav>
+        </nav>}
         <div className="rf-drawer-foot">{account ?? sourceMini}<div className="rf-version">Reflect v0.14.0</div></div>
       </div>
     )}

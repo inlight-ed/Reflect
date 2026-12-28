@@ -16,6 +16,7 @@ import {
   memberClientIds,
   previewInvite,
   removeMember,
+  reportOnlyForViewers,
   requireAllClients,
   resolveWorkspace,
   setMemberClients,
@@ -201,6 +202,25 @@ describe("guards for limited members", () => {
     assert.deepEqual(run(requireAllClients, limited), { status: 403, body: { error: "LIMITED_ACCESS" }, nexted: false });
     assert.deepEqual(run(requireAllClients, { role: "VIEWER", clientIds: null }), { status: 403, body: { error: "READ_ONLY" }, nexted: false });
     assert.equal(run(requireAllClients, undefined).status, 401);
+  });
+
+  it("a viewer of the whole workspace reads the report only; a viewer limited to clients keeps their access", () => {
+    const at = (method: string, path: string, workspace: unknown) => {
+      let status = 0;
+      let nexted = false;
+      const res = { status: (value: number) => ((status = value), res), json: () => res } as unknown as Response;
+      reportOnlyForViewers({ method, path, workspace } as unknown as Request, res, () => { nexted = true; });
+      return nexted ? "next" : status;
+    };
+    const client = { role: "VIEWER", clientIds: null };
+    assert.equal(at("GET", "/shift-market/dashboard", client), "next");
+    assert.equal(at("GET", "/media-plans/abc", client), "next");
+    assert.equal(at("POST", "/auth/logout", client), "next");
+    assert.equal(at("GET", "/shift-market/attention", client), 403);
+    assert.equal(at("GET", "/data/status", client), 403);
+    assert.equal(at("POST", "/shift-market/dashboard", client), 403, "the method counts, not only the path");
+    assert.equal(at("GET", "/shift-market/attention", { role: "VIEWER", clientIds: ["c1"] }), "next", "a limited viewer is handled by denyLimited");
+    assert.equal(at("GET", "/shift-market/attention", full), "next");
   });
 
   it("workspace-wide data is closed to limited members, including those limited to nothing", () => {

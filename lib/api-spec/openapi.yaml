@@ -1136,6 +1136,7 @@ components:
         skuAds:
           type: array
           items: { $ref: "#/components/schemas/SkuAd" }
+        unattributedSpend: { type: number, description: "Ad spend of the period tied to no product (no SKU, or an unknown one). Part of the total ad spend, not of ROAS." }
         source: { $ref: "#/components/schemas/DataSource" }
         refreshedAt: { type: string }
         primaryMetrics:

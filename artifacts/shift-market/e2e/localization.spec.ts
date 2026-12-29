@@ -341,6 +341,40 @@ test('seller: registers, imports a Kaspi export and marks a recommendation', asy
   await expect(page.getByTestId('period-7')).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('import: a large ads file without SKUs adds up, and orders without a number warn first', async ({ page }) => {
+  await page.goto('/register');
+  await page.getByTestId('input-email').fill(`e2e-ads-${Date.now()}@example.kz`);
+  await page.getByTestId('input-password').fill('password-123');
+  await page.getByTestId('button-auth-submit').click();
+  await expect(page.getByTestId('onboarding')).toBeVisible();
+  await page.goto('/data');
+
+  // The ads are a day older than the order: the report ends where the orders end.
+  const [orderDay, day] = [1, 2].map((ago) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10));
+  const folder = mkdtempSync(join(tmpdir(), 'reflect-e2e-ads-'));
+  const orders = join(folder, 'sales.csv');
+  writeFileSync(orders, `Дата,Артикул,Количество,Сумма\n${orderDay},ADS-1,1,9000\n`);
+  await page.getByTestId('input-data-file').setInputFiles(orders);
+  await expect(page.getByTestId('import-no-order-code')).toContainText('Нет номера заказа в строках: 1');
+  await page.getByTestId('button-import').click();
+  await expect(page.getByText('Загружено строк: 1. Пропущено: 0.')).toBeVisible();
+
+  // More rows than one request carries, all for the same day and channel.
+  const ads = join(folder, 'ads.csv');
+  writeFileSync(ads, `Дата,Канал,Расход\n${`${day},Kaspi,1\n`.repeat(6000)}`);
+  for (let round = 1; round <= 2; round += 1) {
+    await page.getByTestId('input-data-file').setInputFiles(ads);
+    await page.getByTestId('button-import').click();
+    await expect(page.getByText(/Загружено строк: 6\s?000\. Пропущено: 0\./)).toHaveCount(round);
+  }
+
+  await page.goto('/advertising');
+  await expect(page.getByTestId('text-metric-0')).toHaveText(/^6\sтыс/);
+  await expect(page.getByTestId('sku-ads-unattributed')).toContainText('Без привязки к товару');
+  await expect(page.getByTestId('sku-ads-unattributed')).toContainText(/6\s000/);
+  await expect(page.getByTestId('ads-unattributed-note')).toContainText('ROAS считается только по рекламе, привязанной к товарам');
+});
+
 test('forgot password: same answer for any address, link from the sign-in form', async ({ page }) => {
   await page.goto('/login');
   await page.getByTestId('link-forgot-password').click();

@@ -69,9 +69,36 @@ function csvRows(text: string) {
   return body.map((cells) => Object.fromEntries(headers.map((header, index) => [header, cells[index] ?? ''])));
 }
 
+/**
+ * A date cell holds a calendar date and a clock time without a time zone. SheetJS gives them back as the
+ * UTC parts of a Date (`UTC: true` below keeps it from moving them to the browser's zone), so they become
+ * text here and never pass through a local time: "2026-08-01", or "2026-08-01 14:30", which the server
+ * reads as Almaty time. A cell with only a time has no date and becomes "14:30".
+ */
+export function cellValue(value: unknown): unknown {
+  if (!(value instanceof Date)) return value;
+  if (Number.isNaN(value.valueOf())) return '';
+  // Excel keeps the time as a fraction of a day, so 10:00 may come out as 09:59:59.999.
+  const [day, time] = new Date(Math.round(value.valueOf() / 1000) * 1000).toISOString().split('T') as [string, string];
+  if (day < '1900-01-02') return time.slice(0, 5);
+  return time.startsWith('00:00:00') ? day : `${day} ${time.slice(0, 5)}`;
+}
+
+type Xlsx = typeof import('xlsx');
+
+export async function readWorkbook(file: File) {
+  const XLSX = await import('xlsx');
+  return { XLSX, workbook: XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true }) };
+}
+
+/** Every row of a sheet as a list of cells, dates as text. */
+function sheetMatrix(XLSX: Xlsx, sheet: import('xlsx').WorkSheet): unknown[][] {
+  return XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '', raw: true, UTC: true }).map((row) => Array.from(row, cellValue));
+}
+
 /** Finds the header row in sheets that start with a title block (common in marketplace exports). */
-function sheetRows(XLSX: typeof import('xlsx'), sheet: import('xlsx').WorkSheet) {
-  const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '', raw: true });
+function sheetRows(XLSX: Xlsx, sheet: import('xlsx').WorkSheet) {
+  const matrix = sheetMatrix(XLSX, sheet);
   let headerIndex = 0;
   for (let index = 0; index < Math.min(matrix.length, 15); index += 1) {
     const filled = (matrix[index] ?? []).filter((cell) => String(cell ?? '').trim()).length;
@@ -85,8 +112,7 @@ export async function parseFile(file: File): Promise<RawSheet[]> {
   assertImportable(file);
   const extension = fileExtension(file.name);
   if (extension === 'csv' || extension === 'txt') return [{ sheet: file.name, rows: csvRows(await file.text()) }];
-  const XLSX = await import('xlsx');
-  const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
+  const { XLSX, workbook } = await readWorkbook(file);
   return workbook.SheetNames.map((name) => ({ sheet: name, rows: sheetRows(XLSX, workbook.Sheets[name]) })).filter((sheet) => sheet.rows.length > 0);
 }
 
@@ -100,7 +126,6 @@ export async function parseMatrices(file: File): Promise<RawMatrix[]> {
   assertImportable(file);
   const extension = fileExtension(file.name);
   if (extension === 'csv' || extension === 'txt') return [{ sheet: file.name, matrix: parseCsv(await file.text()) }];
-  const XLSX = await import('xlsx');
-  const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
-  return workbook.SheetNames.map((name) => ({ sheet: name, matrix: XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets[name]!, { header: 1, defval: '', raw: true }) }));
+  const { XLSX, workbook } = await readWorkbook(file);
+  return workbook.SheetNames.map((name) => ({ sheet: name, matrix: sheetMatrix(XLSX, workbook.Sheets[name]!) }));
 }

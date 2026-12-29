@@ -512,6 +512,7 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 .mapping-row em { color:var(--app-accent); font-style:normal; }
 .import-foot { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-top:14px; font-size:13px; }
 .import-foot svg { vertical-align:-2px; }
+.import-warning { margin-top:14px; }
 .import-buttons { display:flex; gap:8px; }
 
 .account-row { display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:6px; color:var(--rf-color-text-secondary); font-size:var(--rf-text-md); }

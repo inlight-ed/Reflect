@@ -7,7 +7,7 @@ import { MetricCards, PageFrame, PageHead, SectionTitle, demoSource } from '@/co
 import { DataSourceBadge } from '@/components/data-trust';
 import { BlockError, EmptyState, MissingValue, PageSkeleton } from '@/components/states';
 import { KpiGrid, KpiTile } from '@/components/kpi';
-import { Outcomes, PeriodBar } from '@/components/seller';
+import { Outcomes, PeriodBar, UnattributedAdsNote } from '@/components/seller';
 import { fill, formatCurrency, formatDate, useI18n } from '@/lib/i18n';
 import { usePeriod } from '@/lib/period';
 import { useSession } from '@/lib/session';
@@ -73,7 +73,7 @@ export default function ReportPage() {
         <SectionTitle title={<span id="report-ads">{t('report.ads')}</span>} note={advertising.data ? <DataSourceBadge source={advertising.data.source} testId="report-ads-source" /> : undefined} />
         {advertising.error && !advertising.data
           ? <BlockError error={advertising.error} onRetry={advertising.refetch} what={t('report.ads')} />
-          : advertising.data && <MetricCards metrics={advertising.data.primaryMetrics ?? []} />}
+          : advertising.data && <><MetricCards metrics={advertising.data.primaryMetrics ?? []} /><UnattributedAdsNote spend={advertising.data.unattributedSpend} /></>}
       </section>}
 
       {!missing.includes('media') && <section aria-labelledby="report-media" data-testid="report-media">

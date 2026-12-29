@@ -3,7 +3,7 @@ import { CheckCircle2, FileSpreadsheet, Loader2, UploadCloud } from 'lucide-reac
 import { Link } from 'wouter';
 import { ApiError, importData, isWorkspaceRefused, useGetDataStatus, WORKSPACE_HEADER } from '@workspace/api-client-react';
 import { formatDate, formatNumber, formatTime, useI18n } from '@/lib/i18n';
-import { buildRows, FIELDS, missingRequired, readFile, remap, type Dataset, type SheetCandidate } from '@/lib/importer';
+import { buildRows, FIELDS, importChunks, missingRequired, readFile, remap, type Dataset, type SheetCandidate } from '@/lib/importer';
 import { useSession } from '@/lib/session';
 import { downloadTemplate } from '@/lib/template';
 import { BlockError, EmptyState, PageFrame, PageHead, SectionTitle, useText } from '@/components/common';
@@ -64,18 +64,20 @@ export default function DataPage() {
       return;
     }
     update(item.id, { state: 'importing', progress: { done: 0, total: rows.length } });
-    let accepted = 0;
+    const { chunks, merged } = importChunks(built, CHUNK);
+    let accepted = merged;
+    let done = 0;
     // A large file goes in parts: all of them to the workspace it was started in, even if another is opened meanwhile.
     const request = workspace ? { headers: { [WORKSPACE_HEADER]: workspace.id } } : undefined;
     let skipped = built.valid < item.candidate.rows.length ? item.candidate.rows.length - built.valid : 0;
     try {
-      for (let start = 0; start < rows.length; start += CHUNK) {
-        const part = rows.slice(start, start + CHUNK);
+      for (const part of chunks) {
         const body = dataset === 'ORDERS' ? { kind: dataset, fileName: item.fileName.slice(0, 200), orders: part as never } : dataset === 'PRODUCTS' ? { kind: dataset, fileName: item.fileName.slice(0, 200), products: part as never } : { kind: dataset, fileName: item.fileName.slice(0, 200), ads: part as never };
         const result = await importData(body, request);
         accepted += result.accepted;
         skipped += result.skipped;
-        update(item.id, { progress: { done: Math.min(rows.length, start + CHUNK), total: rows.length } });
+        done += part.length;
+        update(item.id, { progress: { done: done + merged, total: rows.length } });
       }
       update(item.id, { state: 'done', message: text('data.imported', { accepted, skipped }) });
       await refresh();
@@ -174,6 +176,9 @@ function ImportCard({ item, onChange, onImport, onRemove }: { item: Item; onChan
             ))}
           </div>
         </details>
+      )}
+      {item.state !== 'done' && !missing.length && Boolean(built.withoutCode) && (
+        <InlineStatus tone="warning" announce="none" className="import-warning" title={text('data.noOrderCode.title', { count: built.withoutCode! })} testId="import-no-order-code">{t('data.noOrderCode.body')}</InlineStatus>
       )}
       <div className="import-foot">
         {item.state === 'done' ? <span className="positive"><span className="success-pop"><CheckCircle2 size={14} /></span> {item.message}</span>

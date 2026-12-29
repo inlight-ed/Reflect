@@ -18,7 +18,7 @@ function errorMessage(error: unknown, t: (key: string) => string) {
 
 export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const { t } = useI18n();
-  const { refresh, leaveDemo } = useSession();
+  const { enteredWorkspace, leaveDemo } = useSession();
   const [, navigate] = useLocation();
   const login = useLoginAccount();
   const register = useRegisterAccount();
@@ -36,7 +36,8 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       if (isRegister) await register.mutateAsync({ data: { email: email.trim(), password, ...(name.trim() ? { name: name.trim() } : {}) } });
       else await login.mutateAsync({ data: { email: email.trim(), password } });
       leaveDemo();
-      await refresh();
+      // Perhaps another person than before in this tab: their own workspace opens, with nothing cached.
+      await enteredWorkspace(null);
       navigate(nextPath());
     } catch (err) {
       setError(errorMessage(err, t));

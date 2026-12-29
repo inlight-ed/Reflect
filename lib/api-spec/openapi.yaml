@@ -1014,7 +1014,7 @@ components:
         eyebrow: { type: string }
         title: { type: string }
         body: { type: string }
-        confidence: { type: number, minimum: 0, maximum: 100 }
+        confidence: { type: [number, "null"], minimum: 0, maximum: 100 }
         impact: { type: string }
         severity: { type: string, enum: [LOW, MEDIUM, HIGH] }
         titleKey: { type: string }
@@ -1451,7 +1451,12 @@ components:
         orders: { type: number }
         units: { type: number }
         aov: { type: number }
-        growth: { type: number }
+        growth:
+          type: [number, "null"]
+          description: Change of the daily revenue against BEFORE, %; null when there is nothing to compare with.
+        days: { type: number, description: Whole days of data the figures cover }
+        plannedDays: { type: number, description: Days the period has in full }
+        partial: { type: boolean, description: True when the data covers only part of the period }
     ExternalMediaOverview:
       type: object
       required: [source, refreshedAt, campaigns, insight, mode]
@@ -1715,16 +1720,22 @@ components:
         breakevenRoas: { type: [number, "null"] }
     CampaignImpact:
       type: object
-      required: [campaignId, periods, baseline, incremental, confidence, confidenceBasis]
+      required: [campaignId, periods, baseline, incremental, confidence]
       properties:
         campaignId: { type: string }
         periods:
           type: array
           items: { $ref: "#/components/schemas/ImpactPeriod" }
-        baseline: { type: number }
-        incremental: { type: number }
-        confidence: { type: number }
+        baseline: { type: [number, "null"] }
+        incremental:
+          type: [number, "null"]
+          description: Estimated extra revenue, negative when sales fell; null when there is no estimate (see noEstimate).
+        confidence: { type: [number, "null"] }
         confidenceBasis: { $ref: "#/components/schemas/ConfidenceBasis" }
+        noEstimate:
+          type: string
+          enum: [NO_ORDERS, SHORT_HISTORY, NO_SALES_BEFORE, NO_COVERED_DAYS]
+          description: Why there is no estimate. SHORT_HISTORY - the data does not cover the 14 days before the start; NO_COVERED_DAYS - it does not reach a whole day of the campaign.
     AuthUser:
       type: object
       required: [id, email]

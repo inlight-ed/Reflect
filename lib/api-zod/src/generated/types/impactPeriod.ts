@@ -12,5 +12,15 @@ export interface ImpactPeriod {
   orders: number;
   units: number;
   aov: number;
-  growth: number;
+  /**
+     * Change of the daily revenue against BEFORE, %; null when there is nothing to compare with.
+     * @nullable
+     */
+  growth: number | null;
+  /** Whole days of data the figures cover */
+  days?: number;
+  /** Days the period has in full */
+  plannedDays?: number;
+  /** True when the data covers only part of the period */
+  partial?: boolean;
 }

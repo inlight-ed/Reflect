@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { AdvertisingOverview, DashboardOverview, ExternalMediaOverview, MediaPlansOverview } from '@workspace/api-client-react';
-import { campaignRows, missingSections, totalIncremental } from '../lib/report';
+import { campaignRows, estimatesOverlap, missingSections, reportRange, totalIncremental } from '../lib/report';
 
 const dashboard = (mode: DashboardOverview['mode'], metrics = 1) => ({ mode, metrics: Array.from({ length: metrics }, () => ({ label: 'GMV', value: '1' })) }) as unknown as DashboardOverview;
 const ads = (mode: AdvertisingOverview['mode'], metrics = 1) => ({ mode, primaryMetrics: Array.from({ length: metrics }, () => ({ label: 'SPEND', value: '1' })) }) as unknown as AdvertisingOverview;
 const campaign = (id: string, startDate: string, budget = 100) => ({ id, name: id, channel: 'Meta', startDate, endDate: startDate, budget, objective: '', status: 'COMPLETE' });
-const external = (campaigns: ReturnType<typeof campaign>[], impacts: Array<{ campaignId: string; incremental: number }> = []) =>
+const external = (campaigns: ReturnType<typeof campaign>[], impacts: Array<{ campaignId: string; incremental: number | null }> = []) =>
   ({ campaigns, impacts: impacts.map((impact) => ({ ...impact, periods: [], baseline: 0, confidence: 70, confidenceBasis: {} })) }) as unknown as ExternalMediaOverview;
 const plans = (count: number) => ({ plans: Array.from({ length: count }, (_, i) => ({ id: String(i) })), benchmarks: [] }) as unknown as MediaPlansOverview;
 
@@ -44,5 +44,34 @@ describe('campaignRows and totalIncremental', () => {
     assert.equal(totalIncremental(both), 150);
     assert.equal(totalIncremental(campaignRows(external([campaign('a', '2026-08-01')]))), null);
     assert.equal(totalIncremental([]), null);
+  });
+
+  it('has no total when estimated campaigns share a day: one uplift would be counted twice', () => {
+    const long = { ...campaign('a', '2026-08-01'), endDate: '2026-08-10' };
+    const both = campaignRows(external([long, campaign('b', '2026-08-10')], [{ campaignId: 'a', incremental: 100 }, { campaignId: 'b', incremental: 100 }]));
+    assert.equal(estimatesOverlap(both), true);
+    assert.equal(totalIncremental(both), null);
+    // An overlap with a campaign that has no estimate adds nothing twice.
+    const one = campaignRows(external([long, campaign('b', '2026-08-10')], [{ campaignId: 'a', incremental: -100 }]));
+    assert.equal(estimatesOverlap(one), false);
+    assert.equal(totalIncremental(one), -100);
+  });
+
+  it('does not count a campaign whose estimate could not be made', () => {
+    const rows = campaignRows(external([campaign('a', '2026-08-01'), campaign('b', '2026-08-05')], [{ campaignId: 'a', incremental: null }, { campaignId: 'b', incremental: 50 }]));
+    assert.equal(totalIncremental(rows), 50);
+    assert.equal(totalIncremental(rows.filter((row) => row.campaign.id === 'a')), null);
+  });
+
+  it('keeps to campaigns that ran in the report period, in the list and in "missing"', () => {
+    const range = reportRange(30, '2026-08-18T20:30:00Z'); // 19 August in Almaty
+    assert.deepEqual(range, { from: '2026-07-21', to: '2026-08-19' });
+    const spring = campaign('spring', '2026-04-01');
+    const edge = { ...campaign('edge', '2026-07-01'), endDate: '2026-07-21' };
+    const later = campaign('later', '2026-08-20');
+    assert.deepEqual(campaignRows(external([spring, edge, later]), range).map((row) => row.campaign.id), ['edge']);
+    assert.deepEqual(missingSections({ external: external([spring, later]), range, signedIn: true }), ['media']);
+    const demo = { ...external([spring]), mode: 'DEMO' } as ExternalMediaOverview;
+    assert.equal(campaignRows(demo, range).length, 1);
   });
 });

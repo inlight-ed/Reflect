@@ -211,8 +211,9 @@ export interface Insight {
   /**
      * @minimum 0
      * @maximum 100
+     * @nullable
      */
-  confidence: number;
+  confidence: number | null;
   impact: string;
   severity: InsightSeverity;
   titleKey?: string;
@@ -973,7 +974,17 @@ export interface ImpactPeriod {
   orders: number;
   units: number;
   aov: number;
-  growth: number;
+  /**
+     * Change of the daily revenue against BEFORE, %; null when there is nothing to compare with.
+     * @nullable
+     */
+  growth: number | null;
+  /** Whole days of data the figures cover */
+  days?: number;
+  /** Days the period has in full */
+  plannedDays?: number;
+  /** True when the data covers only part of the period */
+  partial?: boolean;
 }
 
 export type ExternalMediaOverviewSelectedImpact = {
@@ -985,13 +996,34 @@ export type ExternalMediaOverviewSelectedImpact = {
   confidence: number;
 };
 
+/**
+ * Why there is no estimate. SHORT_HISTORY - the data does not cover the 14 days before the start; NO_COVERED_DAYS - it does not reach a whole day of the campaign.
+ */
+export type CampaignImpactNoEstimate = typeof CampaignImpactNoEstimate[keyof typeof CampaignImpactNoEstimate];
+
+
+export const CampaignImpactNoEstimate = {
+  NO_ORDERS: 'NO_ORDERS',
+  SHORT_HISTORY: 'SHORT_HISTORY',
+  NO_SALES_BEFORE: 'NO_SALES_BEFORE',
+  NO_COVERED_DAYS: 'NO_COVERED_DAYS',
+} as const;
+
 export interface CampaignImpact {
   campaignId: string;
   periods: ImpactPeriod[];
-  baseline: number;
-  incremental: number;
-  confidence: number;
-  confidenceBasis: ConfidenceBasis;
+  /** @nullable */
+  baseline: number | null;
+  /**
+     * Estimated extra revenue, negative when sales fell; null when there is no estimate (see noEstimate).
+     * @nullable
+     */
+  incremental: number | null;
+  /** @nullable */
+  confidence: number | null;
+  confidenceBasis?: ConfidenceBasis;
+  /** Why there is no estimate. SHORT_HISTORY - the data does not cover the 14 days before the start; NO_COVERED_DAYS - it does not reach a whole day of the campaign. */
+  noEstimate?: CampaignImpactNoEstimate;
 }
 
 export interface ExternalMediaOverview {

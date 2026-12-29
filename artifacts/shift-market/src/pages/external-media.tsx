@@ -33,6 +33,7 @@ export default function ExternalMediaPage() {
   const campaigns = Array.isArray(data.campaigns) ? data.campaigns : [];
   const selectedCampaign = campaigns.find((campaign) => campaign.id === selectedId);
   const selectedImpact = (data.impacts ?? []).find((impact) => impact.campaignId === selectedId) ?? null;
+  const incremental = selectedImpact?.incremental ?? null;
   const closeModal = () => { setModalOpen(false); setFormError(''); };
   const submitCampaign = () => {
     if (!form.name.trim() || !form.channel.trim() || !form.startDate || !form.endDate || !form.objective.trim() || form.budget === '') { setFormError(t('Заполните все поля перед добавлением кампании.')); return; }
@@ -63,17 +64,18 @@ export default function ExternalMediaPage() {
         </Card>
         {data.insight ? <SummaryCard insight={data.insight} compact /> : <Card padding="default"><EmptyState label="market signal" /></Card>}
       </div>
-      <SectionTitle title={<>{t('Разбор эффекта')}{selectedCampaign ? ` / ${selectedCampaign.name}` : ''}</>} note={selectedImpact ? <>{t('оценка влияния · уверенность')} {selectedImpact.confidence}%</> : undefined} />
+      <SectionTitle title={<>{t('Разбор эффекта')}{selectedCampaign ? ` / ${selectedCampaign.name}` : ''}</>} note={typeof selectedImpact?.confidence === 'number' ? <>{t('оценка влияния · уверенность')} {selectedImpact.confidence}%</> : undefined} />
       <Card padding="none">
         {selectedImpact ? <>
           <CardHeader title={t('До / во время / после')} meta={t('GMV и рост заказов')} />
-          {Array.isArray(selectedImpact.periods) ? <div className="table-wrap table-scroll"><table className="data-table"><thead><tr><th>{t('Период')}</th><th className="num"><Hint term="GMV">GMV</Hint></th><th className="num">{t('Заказы')}</th><th className="num">{t('Единицы')}</th><th className="num"><Hint term="AOV">{t('Средний чек')}</Hint></th><th className="num">{t('Рост')}</th></tr></thead><tbody>{selectedImpact.periods.map((period, index) => <tr key={`${period.label}-${index}`}><td>{t(period.label)}</td><td className="num">{formatCurrency(period.gmv, locale)}</td><td className="num">{formatNumber(period.orders, locale)}</td><td className="num">{formatNumber(period.units, locale)}</td><td className="num">{formatCurrency(period.aov, locale)}</td><td className="num"><Delta pct={period.growth} /></td></tr>)}</tbody></table></div> : <EmptyState label="breakdown" />}
-          <div className="rf-card__body impact-totals"><KpiGrid columns={3}>
-            <KpiTile size="sm" label={t('Базовый GMV')} value={formatCurrency(selectedImpact.baseline, locale)} />
-            <KpiTile size="sm" label={t('Дополнительный GMV')} value={formatCurrency(selectedImpact.incremental, locale)} estimated />
+          {selectedImpact.noEstimate && <div className="rf-card__body"><InlineStatus tone="info" announce="none" testId="impact-no-estimate">{t(`media.noEstimate.${selectedImpact.noEstimate}`)}</InlineStatus></div>}
+          {selectedImpact.noEstimate && !selectedImpact.periods?.length ? null : Array.isArray(selectedImpact.periods) ? <div className="table-wrap table-scroll"><table className="data-table"><thead><tr><th>{t('Период')}</th><th className="num"><Hint term="GMV">GMV</Hint></th><th className="num">{t('Заказы')}</th><th className="num">{t('Единицы')}</th><th className="num"><Hint term="AOV">{t('Средний чек')}</Hint></th><th className="num">{t('Рост')}</th></tr></thead><tbody>{selectedImpact.periods.map((period, index) => <tr key={`${period.label}-${index}`}><td>{t(period.label)}{period.partial && <span className="table-sub">{fill(t('media.partialDays'), { days: period.days ?? 0, planned: period.plannedDays ?? 0 })}</span>}</td><td className="num">{formatCurrency(period.gmv, locale)}</td><td className="num">{formatNumber(period.orders, locale)}</td><td className="num">{formatNumber(period.units, locale)}</td><td className="num">{formatCurrency(period.aov, locale)}</td><td className="num"><Delta pct={period.growth} /></td></tr>)}</tbody></table></div> : <EmptyState label="breakdown" />}
+          {incremental !== null && <div className="rf-card__body impact-totals"><KpiGrid columns={3}>
+            <KpiTile size="sm" label={t('Базовый GMV')} value={typeof selectedImpact.baseline === 'number' ? formatCurrency(selectedImpact.baseline, locale) : null} />
+            <KpiTile size="sm" label={t('Дополнительный GMV')} value={formatCurrency(incremental, locale)} valueTone={incremental < 0 ? 'negative' : undefined} estimated testId="impact-incremental" />
             <KpiTile size="sm" label={<Hint term="confidence">{t('action.confidence')}</Hint>} value={`${selectedImpact.confidence}%`} />
-          </KpiGrid></div>
-          <div className="rf-card__body impact-basis"><ConfidenceDisclosure basis={selectedImpact.confidenceBasis} testId="reveal-impact-confidence" /></div>
+          </KpiGrid></div>}
+          {selectedImpact.confidenceBasis && <div className="rf-card__body impact-basis"><ConfidenceDisclosure basis={selectedImpact.confidenceBasis} testId="reveal-impact-confidence" /></div>}
         </> : <EmptyState label="impact" message={t(selectedCampaign?.status === 'PLANNED' ? 'media.noImpact' : 'Для этой кампании разбор эффекта ещё не рассчитан. Он появится, когда накопятся данные о продажах до, во время и после кампании.')} />}
       </Card>
       <CampaignModal open={modalOpen} form={form} setForm={setForm} error={formError} pending={createCampaign.isPending} onClose={closeModal} onSubmit={submitCampaign} />

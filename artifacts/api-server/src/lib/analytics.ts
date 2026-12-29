@@ -23,7 +23,34 @@ export const DEFAULT_COMMISSION_PCT = 12;
 
 const DAY = 86_400_000;
 const isDemand = (status: string) => status === "SOLD" || status === "PENDING";
-const round = (value: number, digits = 0) => Math.round(value * 10 ** digits) / 10 ** digits;
+// + 0 turns -0 (a tiny negative rounded away) into a plain zero.
+const round = (value: number, digits = 0) => Math.round(value * 10 ** digits) / 10 ** digits + 0;
+
+/** Kaspi's day: Almaty, UTC+5 all year. */
+const ALMATY_OFFSET = 5 * 3_600_000;
+const dayStart = (time: number) => Math.floor((time + ALMATY_OFFSET) / DAY) * DAY - ALMATY_OFFSET;
+/** Calendar date in Almaty, YYYY-MM-DD. */
+export const almatyDay = (date: Date) => new Date(date.getTime() + ALMATY_OFFSET).toISOString().slice(0, 10);
+
+/** Start of the first day the orders cover; null without orders. */
+function ordersStart(lines: OrderLine[]): Date | null {
+  let first = Infinity;
+  for (const line of lines) first = Math.min(first, line.orderedAt.getTime());
+  return Number.isFinite(first) ? new Date(dayStart(first)) : null;
+}
+
+/**
+ * The moment the orders reach: just after the last one. An export with dates but no time is stored with
+ * noon on every order, so when the whole last day is noon that day is there in full.
+ */
+export function ordersEnd(lines: OrderLine[]): Date | null {
+  let last = 0;
+  for (const line of lines) last = Math.max(last, line.orderedAt.getTime());
+  if (!last) return null;
+  const start = dayStart(last);
+  const dateOnly = lines.every((line) => line.orderedAt.getTime() < start || line.orderedAt.getTime() === start + DAY / 2);
+  return new Date(dateOnly ? start + DAY - 1 : last + 1);
+}
 
 export type Window = { from: Date; to: Date };
 
@@ -366,46 +393,83 @@ export function dailyRevenue(lines: OrderLine[], window: Window, sku?: string) {
   return { perDay: t.revenue / days, revenue: t.revenue, orders: t.orders, units: t.units, days };
 }
 
-/** Compares a fixed-length window before an event with the time since (capped at the same length). */
-export function beforeAfter(lines: OrderLine[], at: Date, now: Date, sku?: string, lengthDays = 14) {
-  const before = dailyRevenue(lines, { from: new Date(at.getTime() - lengthDays * DAY), to: at }, sku);
-  const afterEnd = new Date(Math.min(now.getTime(), at.getTime() + lengthDays * DAY));
-  const daysAfter = Math.max(0, (afterEnd.getTime() - at.getTime()) / DAY);
-  const after = daysAfter >= 1 ? dailyRevenue(lines, { from: at, to: afterEnd }, sku) : null;
+/**
+ * Whole days of data in the `limit` days from `from`. A day known only in part is left out: its morning
+ * against whole days would read as a fall.
+ */
+const coveredDays = (from: Date, asOf: Date, limit: number) => Math.min(limit, Math.max(0, Math.floor((asOf.getTime() - from.getTime() + 1) / DAY)));
+const daysFrom = (from: Date, days: number): Window => ({ from, to: new Date(from.getTime() + days * DAY) });
+/** Days before an event that its effect is compared with. */
+const BASELINE_DAYS = 14;
+
+/**
+ * Compares a fixed-length window before an event with the time since (capped at the same length), both only
+ * over whole days the data covers. `asOf` is the moment the data reaches, not today. When the data starts
+ * inside the window before the event there is no "before": three known days are not fourteen.
+ */
+export function beforeAfter(lines: OrderLine[], at: Date, asOf: Date, sku?: string, lengthDays = BASELINE_DAYS) {
+  const beforeStart = new Date(at.getTime() - lengthDays * DAY);
+  const start = ordersStart(lines);
+  const daysBefore = start && start <= beforeStart ? coveredDays(beforeStart, asOf, lengthDays) : 0;
+  const daysAfter = start && start <= at ? coveredDays(at, asOf, lengthDays) : 0;
+  const before = daysBefore ? dailyRevenue(lines, daysFrom(beforeStart, daysBefore), sku) : null;
+  const after = daysAfter ? dailyRevenue(lines, daysFrom(at, daysAfter), sku) : null;
   return {
-    beforePerDay: round(before.perDay),
+    beforePerDay: before ? round(before.perDay) : null,
     afterPerDay: after ? round(after.perDay) : null,
-    changePct: after ? pctChange(after.perDay, before.perDay) : null,
-    daysAfter: Math.floor(daysAfter),
+    changePct: before && after ? pctChange(after.perDay, before.perDay) : null,
+    daysAfter,
   };
 }
 
-export function campaignImpact(lines: OrderLine[], start: Date, end: Date, now: Date, overlapping: boolean) {
-  const durationDays = Math.max(1, Math.round((end.getTime() - start.getTime()) / DAY) + 1);
-  const duringEnd = new Date(Math.min(now.getTime(), end.getTime() + DAY));
-  const baselineWindow = { from: new Date(start.getTime() - 14 * DAY), to: start };
-  const baseline = dailyRevenue(lines, baselineWindow);
-  const during = duringEnd > start ? dailyRevenue(lines, { from: start, to: duringEnd }) : null;
-  const afterStart = new Date(end.getTime() + DAY);
-  const afterEnd = new Date(Math.min(now.getTime(), afterStart.getTime() + durationDays * DAY));
-  const after = afterEnd > afterStart ? dailyRevenue(lines, { from: afterStart, to: afterEnd }) : null;
-  const period = (label: string, value: ReturnType<typeof dailyRevenue> | null) => value && {
+/** Why a campaign has no estimate; the web app explains each one. */
+export type NoEstimate = "NO_ORDERS" | "SHORT_HISTORY" | "NO_SALES_BEFORE" | "NO_COVERED_DAYS";
+
+/**
+ * Sales before, during and after a campaign, each over the whole days the data covers. `start` is the
+ * first moment of the first day, `end` any moment of the last one, `asOf` the moment the data reaches.
+ * The estimate compares with the 14 days before the start; without them, or without sales in them, there
+ * is no estimate and no confidence, only the figures that are known.
+ */
+export function campaignImpact(lines: OrderLine[], start: Date, end: Date, asOf: Date, overlapping: boolean) {
+  const durationDays = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / DAY));
+  const historyStart = ordersStart(lines);
+  const baselineStart = new Date(start.getTime() - BASELINE_DAYS * DAY);
+  const measure = (from: Date, plannedDays: number) => {
+    if (!historyStart) return null;
+    const begin = new Date(Math.max(from.getTime(), historyStart.getTime()));
+    const days = coveredDays(begin, asOf, plannedDays - Math.round((begin.getTime() - from.getTime()) / DAY));
+    return days > 0 ? dailyRevenue(lines, daysFrom(begin, days)) : null;
+  };
+  const baseline = measure(baselineStart, BASELINE_DAYS);
+  const during = measure(start, durationDays);
+  const after = measure(new Date(start.getTime() + durationDays * DAY), durationDays);
+  const noEstimate: NoEstimate | null = !historyStart ? "NO_ORDERS"
+    : historyStart > baselineStart ? "SHORT_HISTORY"
+    : !during || !baseline ? "NO_COVERED_DAYS"
+    : baseline.revenue <= 0 ? "NO_SALES_BEFORE"
+    : null;
+  const period = (label: string, value: ReturnType<typeof dailyRevenue> | null, plannedDays: number) => value && {
     label,
     gmv: round(value.revenue),
     orders: value.orders,
     units: round(value.units, 1),
     aov: value.orders ? round(value.revenue / value.orders, 2) : 0,
-    growth: label === "BEFORE" ? 0 : pctChange(value.perDay, baseline.perDay) ?? 0,
+    growth: label === "BEFORE" ? 0 : noEstimate || !baseline ? null : pctChange(value.perDay, baseline.perDay),
+    days: value.days,
+    plannedDays,
+    partial: value.days < plannedDays,
   };
-  const periods = [period("BEFORE", baseline), period("DURING", during), period("AFTER", after)].filter(Boolean) as Array<NonNullable<ReturnType<typeof period>>>;
-  const incremental = during ? Math.max(0, (during.perDay - baseline.perDay) * during.days) : 0;
+  const periods = [period("BEFORE", baseline, BASELINE_DAYS), period("DURING", during, durationDays), period("AFTER", after, durationDays)].filter(Boolean) as Array<NonNullable<ReturnType<typeof period>>>;
+  if (noEstimate || !baseline || !during) return { periods, baseline: null, incremental: null, confidence: null, confidenceBasis: undefined, noEstimate: noEstimate ?? undefined };
+  const direction = Math.sign(during.perDay - baseline.perDay);
   const basis = scoreConfidence([
     check("enough_history", baseline.orders >= 10),
-    check("campaign_finished", now > end),
+    check("campaign_finished", during.days === durationDays),
     check("no_overlap", !overlapping),
-    check("trend_consistent", after !== null && during !== null && Math.sign(after.perDay - baseline.perDay) === Math.sign(during.perDay - baseline.perDay)),
+    check("trend_consistent", direction !== 0 && after !== null && Math.sign(after.perDay - baseline.perDay) === direction),
   ]);
-  return { periods, baseline: round(baseline.revenue), incremental: round(incremental), ...basis };
+  return { periods, baseline: round(baseline.revenue), incremental: round((during.perDay - baseline.perDay) * during.days), ...basis };
 }
 
 /**

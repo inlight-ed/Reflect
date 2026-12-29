@@ -12,6 +12,7 @@ import { callMcpTool } from "./integrations/mcp";
 import { getIntegration } from "./integrations/store";
 import { mapRedstatReviews, mapRedstatSellers, type ReviewDigest } from "./redstat";
 import { loadUserData } from "./user-data";
+import { dataAsOf } from "./workspace";
 
 export const THEMES = ["delivery", "packaging", "authenticity", "quality", "size", "smell", "price", "expiry", "effect", "service"] as const;
 type Theme = (typeof THEMES)[number];
@@ -80,7 +81,7 @@ const pct = (value: number) => Math.round(value * 1000) / 10;
 
 export async function userCardAnalysis(workspaceId: string, requestedSku?: string) {
   const data = await loadUserData(workspaceId);
-  const now = new Date();
+  const now = await dataAsOf(workspaceId, data);
   const stats = skuStats(data.lines, data.catalog, data.ads, now, 30, "previous");
   const products = stats.map((s) => ({ sku: s.sku, name: s.name, kaspiCode: s.kaspiCode }));
   const base = { mode: data.hasOrders ? ("USER" as const) : ("EMPTY" as const), source: "USER DATA" as const, products, checklist: [] as Array<{ key: string; status: "PASS" | "WARN" | "UNKNOWN"; params?: Record<string, string | number> }>, events: [] as Awaited<ReturnType<typeof createCardEvent>>[] };

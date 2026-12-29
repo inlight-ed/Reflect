@@ -38,6 +38,7 @@ export * from './brandSignals';
 export * from './brandSignalsMode';
 export * from './brandSignalStatus';
 export * from './campaignImpact';
+export * from './campaignImpactNoEstimate';
 export * from './cardAnalysis';
 export * from './cardAnalysisProductsItem';
 export * from './cardEvent';

@@ -7,7 +7,8 @@ import { newToken, sha256 } from "./security";
 /**
  * Workspaces own all data. A shop workspace is one seller's store; an agency workspace holds the
  * agency's clients and their media plans. People sign in once and open any workspace they are a
- * member of; the session remembers which one is open.
+ * member of. A page names the workspace it shows in X-Workspace-Id; a request without the header
+ * works in the one the session remembers.
  */
 /** SHOP sells on Kaspi itself; AGENCY runs clients; BRAND sells through retail chains and resellers on their own Kaspi cabinets. */
 export type WorkspaceKind = "SHOP" | "AGENCY" | "BRAND";
@@ -107,6 +108,16 @@ export async function resolveWorkspace(userId: string, remembered: string | null
   const { db } = await database();
   const id = await db.transaction((tx) => insertWorkspace(tx, userId, "SHOP", fallbackName));
   return { id, kind: "SHOP", name: cleanName(fallbackName), role: "OWNER", restricted: false, clientIds: null };
+}
+
+/**
+ * The workspace a request names itself (X-Workspace-Id), or undefined if the person is not a member
+ * of it. There is no fallback: two tabs share one session, and data must not land in another tab's
+ * workspace.
+ */
+export async function namedWorkspace(userId: string, workspaceId: string): Promise<WorkspaceAccess | undefined> {
+  const found = (await listWorkspaces(userId)).find((item) => item.id === workspaceId);
+  return found && withScope(userId, found);
 }
 
 export async function switchWorkspace(userId: string, sessionHash: string, workspaceId: string) {

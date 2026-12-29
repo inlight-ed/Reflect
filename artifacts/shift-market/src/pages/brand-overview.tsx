@@ -79,7 +79,8 @@ export default function BrandOverviewPage() {
   const impacts = Array.isArray(media.data?.impacts) ? media.data.impacts : [];
   const campaigns = Array.isArray(media.data?.campaigns) ? media.data.campaigns : [];
   // The campaign with the largest estimated extra GMV is the one worth a sentence on the overview.
-  const impact = [...impacts].sort((a, b) => b.incremental - a.incremental)[0];
+  const impact = impacts.flatMap((item) => (typeof item.incremental === 'number' ? [{ ...item, incremental: item.incremental }] : [])).sort((a, b) => b.incremental - a.incremental)[0];
+  const noEstimate = impacts.find((item) => item.noEstimate)?.noEstimate;
   const campaign = impact ? campaigns.find((item) => item.id === impact.campaignId) : undefined;
   const timeline = Array.isArray(dashboard.data?.timeline) ? dashboard.data.timeline : [];
 
@@ -132,10 +133,10 @@ export default function BrandOverviewPage() {
           ? <KpiGrid className="seller-price-tiles">
             <KpiTile label={t('Кампания')} value={<span className="rf-brand-campaign">{campaign.name}</span>} note={t(campaign.channel)} />
             <KpiTile label={t('Бюджет')} value={formatCurrency(campaign.budget, locale)} />
-            <KpiTile label={t('Дополнительный GMV')} value={formatCurrency(impact.incremental, locale)} valueTestId="brand-media-incremental" estimated note={t('brand.media.estimate')} />
+            <KpiTile label={t('Дополнительный GMV')} value={formatCurrency(impact.incremental, locale)} valueTone={impact.incremental < 0 ? 'negative' : undefined} valueTestId="brand-media-incremental" estimated note={t('brand.media.estimate')} />
             <KpiTile label={t('brand.media.confidence')} value={`${impact.confidence}%`} />
           </KpiGrid>
-          : <Card padding="default"><EmptyState label="campaigns" /></Card>}
+          : <Card padding="default"><EmptyState label="campaigns" message={noEstimate ? t(`media.noEstimate.${noEstimate}`) : undefined} /></Card>}
         <p className="rf-brand-more"><Link href="/external-media">{t('brand.media.more')}</Link></p>
       </section>
 

@@ -11,7 +11,7 @@ import { Outcomes, PeriodBar } from '@/components/seller';
 import { fill, formatCurrency, formatDate, useI18n } from '@/lib/i18n';
 import { usePeriod } from '@/lib/period';
 import { useSession } from '@/lib/session';
-import { campaignRows, missingSections, totalIncremental, type ReportSection } from '@/lib/report';
+import { campaignRows, estimatesOverlap, missingSections, reportRange, totalIncremental, type ReportSection } from '@/lib/report';
 
 /**
  * The report a workspace hands to its client (F2-1, docs/product-roadmap.md): sales, Kaspi ads, external
@@ -35,11 +35,12 @@ export default function ReportPage() {
   const seller = dashboard.data?.mode === 'USER';
   const days = dashboard.data?.period ?? Number(params.period);
   const compare = (dashboard.data?.compare ?? params.compare) === 'year' ? 'report.compare.year' : 'report.compare.previous';
-  const missing = missingSections({ dashboard: dashboard.data, advertising: advertising.data, external: external.data, plans: plans.data, outcomes: outcomes.data, signedIn });
-  const rows = campaignRows(external.data);
+  const range = reportRange(days, dashboard.data?.dataAsOf);
+  const missing = missingSections({ dashboard: dashboard.data, advertising: advertising.data, external: external.data, plans: plans.data, outcomes: outcomes.data, range, signedIn });
+  const rows = campaignRows(external.data, range);
   const incremental = totalIncremental(rows);
   const missingNote: Record<ReportSection, string> = {
-    sales: t('report.missing.sales'), ads: t('report.missing.ads'), media: t('report.missing.media'), plans: t('report.missing.plans'), outcomes: t('report.missing.outcomes'),
+    sales: t('report.missing.sales'), ads: t('report.missing.ads'), media: t(external.data?.campaigns?.length ? 'report.missing.mediaPeriod' : 'report.missing.media'), plans: t('report.missing.plans'), outcomes: t('report.missing.outcomes'),
   };
 
   return (
@@ -83,7 +84,7 @@ export default function ReportPage() {
           : rows.length > 0 && <>
             <KpiGrid columns={3}>
               <KpiTile size="sm" label={t('report.media.campaigns')} value={String(rows.length)} />
-              <KpiTile size="sm" label={t('Дополнительный GMV')} value={incremental === null ? null : formatCurrency(incremental, locale)} missing="notCalculable" estimated={incremental !== null} testId="report-media-incremental" />
+              <KpiTile size="sm" label={t('Дополнительный GMV')} value={incremental === null ? null : formatCurrency(incremental, locale)} missing="notCalculable" valueTone={(incremental ?? 0) < 0 ? 'negative' : undefined} estimated={incremental !== null} note={estimatesOverlap(rows) ? t('report.media.overlap') : undefined} testId="report-media-incremental" />
               <KpiTile size="sm" label={t('report.media.budget')} value={formatCurrency(rows.reduce((sum, row) => sum + row.campaign.budget, 0), locale)} />
             </KpiGrid>
             <Card padding="none" className="report-table">
@@ -96,8 +97,10 @@ export default function ReportPage() {
                       <td>{t(campaign.channel)}</td>
                       <td>{formatDate(campaign.startDate, locale)} – {formatDate(campaign.endDate, locale)}</td>
                       <td className="num">{formatCurrency(campaign.budget, locale)}</td>
-                      <td className="num">{impact ? <>{formatCurrency(impact.incremental, locale)} <span className="report-estimate">{t('metric.estimated')}</span></> : <MissingValue reason="notCalculable" />}</td>
-                      <td className="num">{impact ? `${impact.confidence}%` : <MissingValue reason="notCalculable" />}</td>
+                      <td className="num">{typeof impact?.incremental === 'number'
+                        ? <>{formatCurrency(impact.incremental, locale)} <span className="report-estimate">{t('metric.estimated')}</span></>
+                        : <><MissingValue reason="notCalculable" />{impact?.noEstimate && <span className="table-sub">{t(`media.noEstimate.short.${impact.noEstimate}`)}</span>}</>}</td>
+                      <td className="num">{typeof impact?.confidence === 'number' ? `${impact.confidence}%` : <MissingValue reason="notCalculable" />}</td>
                     </tr>
                   ))}</tbody>
                 </table>

@@ -1903,6 +1903,35 @@ test('report: the demo report has every section with its source, marks estimates
   await expect(page.getByTestId('report-missing')).toHaveCount(0);
 });
 
+// Campaign effect: a loss is shown as a loss, a part-covered period says so, and no estimate means no figures.
+test('campaigns: a negative effect, a partial period, a missing estimate and overlapping campaigns are said plainly', async ({ page }) => {
+  const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10);
+  const campaign = (id: string, from: number, to: number) => ({ id, name: id, channel: 'Meta', startDate: day(from), endDate: day(to), budget: 1000, objective: 'x', status: 'COMPLETE' });
+  const period = (label: string, gmv: number, growth: number | null, days: number, plannedDays: number) => ({ label, gmv, orders: 10, units: 10, aov: gmv / 10, growth, days, plannedDays, partial: days < plannedDays });
+  const basis = { supporting: 1, total: 1, signals: [{ key: 'enough_history', met: true }] };
+  const impact = (campaignId: string, incremental: number) => ({ campaignId, baseline: 140000, incremental, confidence: 60, confidenceBasis: basis, periods: [period('BEFORE', 140000, 0, 14, 14), period('DURING', 20000, -50, 4, 10)] });
+  await page.route('**/api/shift-market/external-media', (route) => route.fulfill({ json: {
+    mode: 'USER', source: 'USER DATA', refreshedAt: new Date().toISOString(),
+    campaigns: [campaign('Loss', 12, 3), campaign('Twin', 10, 5), campaign('Short', 9, 6), campaign('Old', 200, 190)],
+    impacts: [impact('Loss', -20000), impact('Twin', 5000), { campaignId: 'Short', baseline: null, incremental: null, confidence: null, noEstimate: 'SHORT_HISTORY', periods: [period('BEFORE', 30000, 0, 3, 14)] }],
+    insight: { eyebrow: 'media.signal.eyebrow', title: 'media.signal.title', body: 'media.signal.body', confidence: null, impact: '\u2014', severity: 'MEDIUM' },
+  } }));
+  await page.goto('/external-media');
+  await expect(page.getByTestId('impact-incremental')).toContainText('-20 000 ₸');
+  await expect(page.getByText('данные за 4 из 10 дн.')).toBeVisible();
+  await expect(page.getByTestId('card-ai-summary')).not.toContainText('%');
+  await page.getByTestId('button-campaign-Short').click();
+  await expect(page.getByTestId('impact-no-estimate')).toContainText('Данных мало: для сравнения нужны все 14 дней до старта');
+  await expect(page.getByTestId('impact-incremental')).toHaveCount(0);
+  await expect(page.getByTestId('reveal-impact-confidence')).toHaveCount(0);
+  // The report: only campaigns of its period, and no total that counts the same days twice.
+  await page.goto('/report');
+  await expect(page.getByTestId('report-media-table').locator('tbody tr')).toHaveCount(3);
+  await expect(page.getByTestId('report-media-table')).not.toContainText('Old');
+  await expect(page.getByTestId('report-media-incremental')).toContainText('Кампании шли в одни и те же дни');
+  await expect(page.getByTestId('report-media-incremental-estimated')).toHaveCount(0);
+});
+
 test('seller: an empty workspace report says what is missing instead of showing zeros', async ({ page }) => {
   await page.goto('/register');
   await page.getByTestId('input-email').fill(`report-${Date.now()}@example.kz`);

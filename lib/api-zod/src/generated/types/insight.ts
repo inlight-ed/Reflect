@@ -16,8 +16,9 @@ export interface Insight {
   /**
      * @minimum 0
      * @maximum 100
+     * @nullable
      */
-  confidence: number;
+  confidence: number | null;
   impact: string;
   severity: InsightSeverity;
   titleKey?: string;

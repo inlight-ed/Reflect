@@ -562,7 +562,7 @@ export const GetDashboardResponse = zod.object({
   "eyebrow": zod.string(),
   "title": zod.string(),
   "body": zod.string(),
-  "confidence": zod.number().min(getDashboardResponseSummaryConfidenceMin).max(getDashboardResponseSummaryConfidenceMax),
+  "confidence": zod.number().min(getDashboardResponseSummaryConfidenceMin).max(getDashboardResponseSummaryConfidenceMax).nullable(),
   "impact": zod.string(),
   "severity": zod.enum(['LOW', 'MEDIUM', 'HIGH']),
   "titleKey": zod.string().optional(),
@@ -682,7 +682,7 @@ export const GetAdvertisingResponse = zod.object({
   "eyebrow": zod.string(),
   "title": zod.string(),
   "body": zod.string(),
-  "confidence": zod.number().min(getAdvertisingResponseSignalConfidenceMin).max(getAdvertisingResponseSignalConfidenceMax),
+  "confidence": zod.number().min(getAdvertisingResponseSignalConfidenceMin).max(getAdvertisingResponseSignalConfidenceMax).nullable(),
   "impact": zod.string(),
   "severity": zod.enum(['LOW', 'MEDIUM', 'HIGH']),
   "titleKey": zod.string().optional(),
@@ -722,7 +722,7 @@ export const GetAdvertisingResponse = zod.object({
   "eyebrow": zod.string(),
   "title": zod.string(),
   "body": zod.string(),
-  "confidence": zod.number().min(getAdvertisingResponseChannelsItemSignalConfidenceMin).max(getAdvertisingResponseChannelsItemSignalConfidenceMax),
+  "confidence": zod.number().min(getAdvertisingResponseChannelsItemSignalConfidenceMin).max(getAdvertisingResponseChannelsItemSignalConfidenceMax).nullable(),
   "impact": zod.string(),
   "severity": zod.enum(['LOW', 'MEDIUM', 'HIGH']),
   "titleKey": zod.string().optional(),
@@ -1463,11 +1463,14 @@ export const GetExternalMediaResponse = zod.object({
   "orders": zod.number(),
   "units": zod.number(),
   "aov": zod.number(),
-  "growth": zod.number()
+  "growth": zod.number().nullable().describe('Change of the daily revenue against BEFORE, %; null when there is nothing to compare with.'),
+  "days": zod.number().optional().describe('Whole days of data the figures cover'),
+  "plannedDays": zod.number().optional().describe('Days the period has in full'),
+  "partial": zod.boolean().optional().describe('True when the data covers only part of the period')
 })),
-  "baseline": zod.number(),
-  "incremental": zod.number(),
-  "confidence": zod.number(),
+  "baseline": zod.number().nullable(),
+  "incremental": zod.number().nullable().describe('Estimated extra revenue, negative when sales fell; null when there is no estimate (see noEstimate).'),
+  "confidence": zod.number().nullable(),
   "confidenceBasis": zod.object({
   "supporting": zod.number().min(getExternalMediaResponseImpactsItemConfidenceBasisSupportingMin),
   "total": zod.number().min(getExternalMediaResponseImpactsItemConfidenceBasisTotalMin),
@@ -1475,7 +1478,8 @@ export const GetExternalMediaResponse = zod.object({
   "key": zod.enum(['roas_above_benchmark', 'roas_below_benchmark', 'conversion_above_average', 'conversion_below_average', 'stock_sufficient', 'demand_growing', 'price_competitive', 'competitor_undercuts', 'traffic_above_average', 'cpc_above_average', 'ctr_above_average', 'low_competitive_pressure', 'enough_history', 'stock_fresh', 'trend_consistent', 'cost_known', 'commission_known', 'margin_healthy', 'ads_attributed', 'price_stable', 'campaign_finished', 'no_overlap']),
   "met": zod.boolean()
 }))
-})
+}).optional(),
+  "noEstimate": zod.enum(['NO_ORDERS', 'SHORT_HISTORY', 'NO_SALES_BEFORE', 'NO_COVERED_DAYS']).optional().describe('Why there is no estimate. SHORT_HISTORY - the data does not cover the 14 days before the start; NO_COVERED_DAYS - it does not reach a whole day of the campaign.')
 })).optional(),
   "source": zod.enum(['DEMO DATA', 'MOCK', 'KASPI API', 'KASPI ADS', 'REDSTAT', 'META', 'USER DATA']),
   "refreshedAt": zod.string(),
@@ -1498,7 +1502,10 @@ export const GetExternalMediaResponse = zod.object({
   "orders": zod.number(),
   "units": zod.number(),
   "aov": zod.number(),
-  "growth": zod.number()
+  "growth": zod.number().nullable().describe('Change of the daily revenue against BEFORE, %; null when there is nothing to compare with.'),
+  "days": zod.number().optional().describe('Whole days of data the figures cover'),
+  "plannedDays": zod.number().optional().describe('Days the period has in full'),
+  "partial": zod.boolean().optional().describe('True when the data covers only part of the period')
 })),
   "baseline": zod.number(),
   "incremental": zod.number(),
@@ -1508,7 +1515,7 @@ export const GetExternalMediaResponse = zod.object({
   "eyebrow": zod.string(),
   "title": zod.string(),
   "body": zod.string(),
-  "confidence": zod.number().min(getExternalMediaResponseInsightConfidenceMin).max(getExternalMediaResponseInsightConfidenceMax),
+  "confidence": zod.number().min(getExternalMediaResponseInsightConfidenceMin).max(getExternalMediaResponseInsightConfidenceMax).nullable(),
   "impact": zod.string(),
   "severity": zod.enum(['LOW', 'MEDIUM', 'HIGH']),
   "titleKey": zod.string().optional(),
@@ -1613,7 +1620,7 @@ export const GetCompetitorsResponse = zod.object({
   "eyebrow": zod.string(),
   "title": zod.string(),
   "body": zod.string(),
-  "confidence": zod.number().min(getCompetitorsResponseInsightConfidenceMin).max(getCompetitorsResponseInsightConfidenceMax),
+  "confidence": zod.number().min(getCompetitorsResponseInsightConfidenceMin).max(getCompetitorsResponseInsightConfidenceMax).nullable(),
   "impact": zod.string(),
   "severity": zod.enum(['LOW', 'MEDIUM', 'HIGH']),
   "titleKey": zod.string().optional(),

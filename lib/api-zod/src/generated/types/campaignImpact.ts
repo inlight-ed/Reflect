@@ -5,14 +5,23 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CampaignImpactNoEstimate } from './campaignImpactNoEstimate';
 import type { ConfidenceBasis } from './confidenceBasis';
 import type { ImpactPeriod } from './impactPeriod';
 
 export interface CampaignImpact {
   campaignId: string;
   periods: ImpactPeriod[];
-  baseline: number;
-  incremental: number;
-  confidence: number;
-  confidenceBasis: ConfidenceBasis;
+  /** @nullable */
+  baseline: number | null;
+  /**
+     * Estimated extra revenue, negative when sales fell; null when there is no estimate (see noEstimate).
+     * @nullable
+     */
+  incremental: number | null;
+  /** @nullable */
+  confidence: number | null;
+  confidenceBasis?: ConfidenceBasis;
+  /** Why there is no estimate. SHORT_HISTORY - the data does not cover the 14 days before the start; NO_COVERED_DAYS - it does not reach a whole day of the campaign. */
+  noEstimate?: CampaignImpactNoEstimate;
 }

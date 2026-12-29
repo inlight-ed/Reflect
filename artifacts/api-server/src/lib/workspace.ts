@@ -7,10 +7,12 @@ import { count, desc, eq, max, min } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { getIntegration } from "./integrations/store";
 import {
+  almatyDay,
   dataCoverage,
   beforeAfter,
   campaignImpact,
   DEFAULT_COMMISSION_PCT,
+  ordersEnd,
   overviewMetrics,
   recommendations,
   revenueSeries,
@@ -83,13 +85,10 @@ function summaryInsight(metrics: ReturnType<typeof overviewMetrics>, actions: Re
  * like they collapsed. With the API connected the moment keeps moving, so a real drop still shows.
  */
 export async function dataAsOf(workspaceId: string, data: Awaited<ReturnType<typeof loadUserData>>, now = new Date()) {
-  let latest = 0;
-  for (const line of data.lines) latest = Math.max(latest, line.orderedAt.getTime());
   const kaspi = await getIntegration(workspaceId, "KASPI_API").catch(() => undefined);
   const synced = typeof kaspi?.meta?.completeThrough === "string" ? new Date(kaspi.meta.completeThrough).getTime() : 0;
-  // +1 ms: windows end exclusively, the latest order itself belongs inside.
-  const end = Math.max(latest + 1, synced);
-  return new Date(Math.min(now.getTime(), end > 1 ? end : now.getTime()));
+  const end = Math.max(ordersEnd(data.lines)?.getTime() ?? 0, synced);
+  return new Date(Math.min(now.getTime(), end || now.getTime()));
 }
 
 export async function userDashboard(workspaceId: string, period: Period, compare: Compare) {
@@ -249,14 +248,17 @@ export async function userExternalMedia(workspaceId: string) {
   const data = await loadUserData(workspaceId);
   const campaigns = await campaignRows(workspaceId);
   const now = new Date();
-  const today = now.toISOString().slice(0, 10);
+  // The status follows today; the figures only the days the data covers.
+  const asOf = await dataAsOf(workspaceId, data, now);
+  const today = almatyDay(now);
   const status = (start: string, end: string) => (start > today ? "PLANNED" : end < today ? "COMPLETE" : "ACTIVE");
   const impacts = campaigns.filter((c) => c.startDate <= today).map((campaign) => {
     const start = new Date(`${campaign.startDate}T00:00:00+05:00`);
     const end = new Date(`${campaign.endDate}T23:59:59+05:00`);
     const overlapping = campaigns.some((other) => other.id !== campaign.id && other.startDate <= campaign.endDate && other.endDate >= campaign.startDate);
-    return { campaignId: campaign.id, ...campaignImpact(data.lines, start, end, now, overlapping) };
+    return { campaignId: campaign.id, ...campaignImpact(data.lines, start, end, asOf, overlapping) };
   });
+  const scores = impacts.flatMap((item) => (item.confidence === null ? [] : [item.confidence]));
   return {
     mode: campaigns.length ? ("USER" as const) : ("EMPTY" as const),
     source: SOURCE,
@@ -269,7 +271,7 @@ export async function userExternalMedia(workspaceId: string) {
       body: "media.signal.body",
       titleKey: "media.signal.title",
       bodyKey: "media.signal.body",
-      confidence: impacts.length ? Math.round(impacts.reduce((sum, item) => sum + item.confidence, 0) / impacts.length) : 50,
+      confidence: scores.length ? Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length) : null,
       impact: "—",
       severity: "MEDIUM" as const,
     },
@@ -282,7 +284,7 @@ export async function createUserCampaign(workspaceId: string, input: { name: str
   if (value >= 500) throw new Error("LIMIT");
   const campaign = { id: `campaign-${randomUUID()}`, workspaceId, ...input };
   await db.insert(externalCampaignsTable).values(campaign);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = almatyDay(new Date());
   return { ...input, id: campaign.id, status: input.startDate > today ? "PLANNED" : input.endDate < today ? "COMPLETE" : "ACTIVE" };
 }
 
@@ -290,7 +292,7 @@ export async function createFeedback(workspaceId: string, input: { actionKey: st
   const { db, feedbackTable } = await database();
   const data = await loadUserData(workspaceId);
   const now = new Date();
-  const baseline = beforeAfter(data.lines, now, now, input.sku);
+  const baseline = beforeAfter(data.lines, now, await dataAsOf(workspaceId, data, now), input.sku);
   const row = { id: randomUUID(), workspaceId, actionKey: input.actionKey, actionType: input.actionType, sku: input.sku ?? null, object: input.object, verdict: input.verdict, baseline };
   await db.insert(feedbackTable).values(row);
   return { ...row, createdAt: now.toISOString(), beforePerDay: baseline.beforePerDay, afterPerDay: null, changePct: null, daysAfter: 0 };
@@ -299,9 +301,9 @@ export async function createFeedback(workspaceId: string, input: { actionKey: st
 export async function listUserFeedback(workspaceId: string) {
   const data = await loadUserData(workspaceId);
   const rows = await feedbackRows(workspaceId);
-  const now = new Date();
+  const asOf = await dataAsOf(workspaceId, data);
   return rows.map((row) => {
-    const result = beforeAfter(data.lines, row.createdAt, now, row.sku ?? undefined);
+    const result = beforeAfter(data.lines, row.createdAt, asOf, row.sku ?? undefined);
     return { id: row.id, actionKey: row.actionKey, actionType: row.actionType, sku: row.sku, object: row.object, verdict: row.verdict as "WORKED" | "NOT_WORKED" | "TOO_EARLY", createdAt: row.createdAt.toISOString(), ...result };
   });
 }

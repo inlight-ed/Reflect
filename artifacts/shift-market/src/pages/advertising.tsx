@@ -3,7 +3,7 @@ import { Link } from 'wouter';
 import { useGetAdvertising, type AdvertisingActivity, type AdvertisingChannel, type SkuAd } from '@workspace/api-client-react';
 import { usePeriod } from '@/lib/period';
 import { useSession } from '@/lib/session';
-import { PeriodBar } from '@/components/seller';
+import { PeriodBar, UnattributedAdsNote } from '@/components/seller';
 import { formatCurrency, formatDate, formatNumber, useI18n } from '@/lib/i18n';
 import { EmptyState, ErrorState, Hint, LoadingState, MetricCards, MissingValue, PageFrame, PageHead, Reveal, SectionTitle, SummaryCard, demoSource } from '@/components/common';
 import { DataSourceBadge } from '@/components/data-trust';
@@ -29,8 +29,9 @@ export default function AdvertisingPage() {
             <SummaryCard insight={data.signal} />
             <div className="section-gap" />
             <MetricCards metrics={data.primaryMetrics} />
+            <UnattributedAdsNote spend={data.unattributedSpend} />
             <SectionTitle title={t('ads.table.title')} note={<Hint term="ROAS">ROAS</Hint>} />
-            <SkuAdsTable rows={data.skuAds ?? []} />
+            <SkuAdsTable rows={data.skuAds ?? []} unattributedSpend={data.unattributedSpend ?? 0} />
           </>
         )}
       </PageFrame>
@@ -98,7 +99,7 @@ function AdvertisingActivityFeed({ activities }: { activities: AdvertisingActivi
   </Card>;
 }
 
-function SkuAdsTable({ rows }: { rows: SkuAd[] }) {
+function SkuAdsTable({ rows, unattributedSpend }: { rows: SkuAd[]; unattributedSpend: number }) {
   const { locale, t } = useI18n();
   return <Card padding="none"><div className="table-wrap table-scroll" data-testid="sku-ads"><table className="data-table">
     <thead><tr><th className="col-wrap">{t('SKU / товар')}</th><th className="num">{t('metric.adSpend')}</th><th className="num">{t('Выручка')}</th><th className="num">ROAS</th><th className="num">{t('ads.col.breakeven')}</th><th className="col-decision">{t('ads.col.verdict')}</th></tr></thead>
@@ -112,6 +113,15 @@ function SkuAdsTable({ rows }: { rows: SkuAd[] }) {
         <td className="num">{row.breakevenRoas === null || row.breakevenRoas === undefined ? <MissingValue reason="notProvided" /> : formatMultiplier(row.breakevenRoas, locale, 2)}</td>
         <td className="col-decision"><span className={`status-tag ${verdict === 'ok' ? 'tag-scale' : verdict === 'loss' ? 'tag-stop' : 'tag-keep'}`}>{t(`ads.verdict.${verdict}`)}</span></td>
       </tr>;
-    })}</tbody>
+    })}
+      {unattributedSpend > 0 && <tr data-testid="sku-ads-unattributed">
+        <td className="col-wrap">{t('ads.unattributed')}<span className="table-sub">{t('ads.unattributed.row')}</span></td>
+        <td className="num">{formatCurrency(unattributedSpend, locale)}</td>
+        <td className="num"><MissingValue reason="notApplicable" /></td>
+        <td className="num"><MissingValue reason="notApplicable" /></td>
+        <td className="num"><MissingValue reason="notApplicable" /></td>
+        <td className="col-decision"><MissingValue reason="notApplicable" /></td>
+      </tr>}
+    </tbody>
   </table></div></Card>;
 }

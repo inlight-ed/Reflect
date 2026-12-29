@@ -39,8 +39,9 @@ export function parseDate(value: string): Date | undefined {
     if (Number(hh) > 23 || Number(mm) > 59) return undefined;
     return exactDate(y!, m!, d!, `${hh.padStart(2, "0")}:${mm}:00`);
   }
-  const iso = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (iso) return exactDate(iso[1]!, iso[2]!, iso[3]!, "12:00:00");
+  // Without a zone this is the time a person sees in the file: Almaty time, not the server's.
+  const iso = text.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?)?$/);
+  if (iso) return exactDate(iso[1]!, iso[2]!, iso[3]!, `${(iso[4] ?? "12").padStart(2, "0")}:${iso[5] ?? "00"}:00`);
   if (/^\d{12,13}$/.test(text)) return new Date(Number(text));
   const parsed = new Date(text);
   return Number.isNaN(parsed.valueOf()) ? undefined : parsed;
@@ -179,17 +180,30 @@ export function mergeProductRows<T extends { sku: string }>(rows: T[]): T[] {
   return [...bySku.values()];
 }
 
-export async function importAds(workspaceId: string, rows: AdInput[], source: string, fileName: string | null) {
-  const merged = new Map<string, { workspaceId: string; day: string; sku: string; channel: string; spend: number }>();
+/**
+ * One row per day, SKU and channel, the key ad spend is stored under. `read` counts the file's rows that
+ * went in, so rows added together are not reported as skipped.
+ */
+export function mergeAdRows(rows: AdInput[]) {
+  const merged = new Map<string, { day: string; sku: string; channel: string; spend: number }>();
+  let read = 0;
   for (const row of rows) {
     const date = parseDate(row.day);
     if (!date || !Number.isFinite(row.spend) || row.spend < 0) continue;
-    const entry = { workspaceId, day: date.toISOString().slice(0, 10), sku: row.sku?.trim().slice(0, 80) ?? "", channel: row.channel?.trim().slice(0, 60) ?? "", spend: row.spend };
+    read += 1;
+    // The calendar day in Almaty: the UTC day of 02:00 is the day before.
+    const day = new Date(date.getTime() + 5 * 3_600_000).toISOString().slice(0, 10);
+    const entry = { day, sku: row.sku?.trim().slice(0, 80) ?? "", channel: row.channel?.trim().slice(0, 60) ?? "", spend: row.spend };
     const key = `${entry.day}|${entry.sku}|${entry.channel}`;
     const existing = merged.get(key);
     merged.set(key, existing ? { ...existing, spend: existing.spend + entry.spend } : entry);
   }
-  const normalized = [...merged.values()];
+  return { rows: [...merged.values()], read };
+}
+
+export async function importAds(workspaceId: string, rows: AdInput[], source: string, fileName: string | null) {
+  const { rows: merged, read } = mergeAdRows(rows);
+  const normalized = merged.map((row) => ({ workspaceId, ...row }));
   if (!normalized.length) throw new ImportValidationError("NO_VALID_ROWS");
   const { db, adSpendTable, importsTable } = await database();
   await db.transaction(async (tx) => {
@@ -198,7 +212,7 @@ export async function importAds(workspaceId: string, rows: AdInput[], source: st
     }
     await tx.insert(importsTable).values({ id: randomUUID(), workspaceId, kind: "ADS", source, fileName, rows: normalized.length });
   });
-  return { accepted: normalized.length, skipped: rows.length - normalized.length };
+  return { accepted: read, skipped: rows.length - read };
 }
 
 export type UserData = {

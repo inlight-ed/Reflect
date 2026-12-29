@@ -1,7 +1,7 @@
 import { logger } from "./logger";
 import { accountTotals, demoProducts, opportunityRules } from "./demo-products";
 import { getAdvertising, getDashboard, getExternalMedia, getIntegrations } from "./shift-market";
-import { overviewMetrics, recommendations, skuStats, type SkuStats } from "./analytics";
+import { overviewMetrics, recommendations, skuStats, unattributedAdSpend, type SkuStats } from "./analytics";
 import { loadUserData } from "./user-data";
 import { dataAsOf } from "./workspace";
 
@@ -270,7 +270,7 @@ async function userContext(workspaceId: string) {
   // Same window end as the overview: an old export must not read as a collapse in sales.
   const now = await dataAsOf(workspaceId, data);
   const stats = skuStats(data.lines, data.catalog, data.ads, now, 30, "previous");
-  return { stats, metrics: overviewMetrics(data.lines, stats, now, 30, "previous"), actions: recommendations(stats, now), hasAds: data.ads.length > 0 };
+  return { stats, metrics: overviewMetrics(data.lines, stats, now, 30, "previous", unattributedAdSpend(data.ads, stats, now, 30, "previous")), actions: recommendations(stats, now), hasAds: data.ads.length > 0 };
 }
 
 const SELLER_NOTE: Record<Locale, string> = {
@@ -337,6 +337,9 @@ function userRulesAnswer(question: string, locale: Locale, ctx: UserContext & ob
           references.push(s.sku);
           lines.push(`• ${s.name}: ROAS ${num(s.roas ?? 0, locale, 2)}x < ${num(s.breakevenRoas ?? 0, locale, 2)}x`);
         }
+      } else if (intent === "roas" && !ctx.stats.some((s) => s.adSpend > 0)) {
+        insufficientData = true;
+        lines.push({ ru: "За 30 дней нет рекламы с артикулом товара. Добавьте артикул в лист «Реклама», чтобы увидеть окупаемость.", kk: "30 күнде тауар артикулы бар жарнама жоқ. Өтелуді көру үшін «Жарнама» парағына артикул қосыңыз.", en: "No ads with a product SKU in the last 30 days. Add the SKU in the Ads sheet to see the payback." }[locale]);
       } else if (intent === "roas") {
         lines.push({ ru: "Все товары с рекламой окупаются выше порога безубыточности.", kk: "Жарнамасы бар барлық тауарлар шығынсыздық шегінен жоғары өтеледі.", en: "Every advertised product is above its break-even ROAS." }[locale]);
       }

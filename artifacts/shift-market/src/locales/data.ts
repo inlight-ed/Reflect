@@ -21,6 +21,8 @@ export const data: Catalog = {
   "data.required": ["обязательно", "міндетті", "required"],
   "data.missing": ["Выберите колонки для обязательных полей: {fields}", "Міндетті өрістерге бағандарды таңдаңыз: {fields}", "Choose columns for required fields: {fields}"],
   "data.preview": ["Будет загружено строк: {count}", "Жүктелетін жолдар: {count}", "Rows to import: {count}"],
+  "data.noOrderCode.title": ["Нет номера заказа в строках: {count}", "Тапсырыс нөмірі жоқ жолдар: {count}", "Rows without an order number: {count}"],
+  "data.noOrderCode.body": ["Тот же файл можно загрузить снова: заказы не задвоятся. Но если исправить в строке дату, артикул, количество или сумму и загрузить её ещё раз, она добавится как новый заказ, а старый останется. Чтобы исправления заменяли строки, добавьте в файл колонку «№ заказа».", "Сол файлды қайта жүктеуге болады: тапсырыстар екі еселенбейді. Бірақ жолдағы күнді, артикулды, санын немесе сомасын түзетіп, қайта жүктесеңіз, ол жаңа тапсырыс болып қосылады, ал ескісі қалады. Түзетулер жолдарды алмастыруы үшін файлға «№ заказа» бағанын қосыңыз.", "You can import the same file again without doubling orders. But if you correct a row's date, SKU, quantity or amount and import it again, it is added as a new order and the old one stays. To make corrections replace rows, add an “Order number” column to the file."],
   "data.importAll": ["Загрузить всё", "Барлығын жүктеу", "Import all"],
   "data.import": ["Загрузить", "Жүктеу", "Import"],
   "data.importing": ["Загружаем… {done} из {total}", "Жүктеп жатырмыз… {total} ішінен {done}", "Importing… {done} of {total}"],

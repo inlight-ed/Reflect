@@ -116,6 +116,8 @@ button { cursor: pointer; }
 .clear-report { color:var(--rf-color-danger-text); }
 .report-meta { display:flex; align-items:center; gap:15px; margin-top:18px; padding:10px 0; border-top:1px solid var(--rf-color-border); border-bottom:1px solid var(--rf-color-border); color:var(--rf-color-text-subtle); font:var(--rf-text-sm) var(--rf-font-sans); font-variant-numeric:tabular-nums; }
 .report-meta span { display:inline-flex; align-items:center; gap:6px; }
+.report-meta svg { flex:none; }
+.sales-report-old { margin-bottom:12px; }
 .sales-report-status, .import-error, .media-form-error { margin-top:12px; }
 .sales-summary-strip { margin-top:16px; }
 .brand-orders-chart { height:320px; margin-top:11px; }

@@ -5,6 +5,8 @@ import { tabWorkspace } from '@/lib/tab-workspace';
 import { useShownError } from '@/lib/query-state';
 
 const DEMO_KEY = 'reflect-demo';
+/** The partners' report uploaded in the demo: kept in this tab until the demo is left, never sent. */
+export const DEMO_REPORT_KEY = 'reflect-demo-partner-report';
 
 /** A store sees its own orders and ads; a brand that sells through retail chains and resellers sees partners, seller prices and media. */
 export type DemoKind = 'shop' | 'brand';
@@ -92,7 +94,7 @@ export function SessionProvider({ children, onWorkspaceLost }: { children: React
     setDemoFlag(kind);
   }, []);
   const leaveDemo = useCallback(() => {
-    try { window.sessionStorage.removeItem(DEMO_KEY); } catch { /* nothing stored */ }
+    try { window.sessionStorage.removeItem(DEMO_KEY); window.sessionStorage.removeItem(DEMO_REPORT_KEY); } catch { /* nothing stored */ }
     setDemoFlag(null);
   }, []);
   const refresh = useCallback(async () => {

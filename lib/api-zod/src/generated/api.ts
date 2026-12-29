@@ -1806,6 +1806,86 @@ export const GetBrandSignalsResponse = zod.object({
 
 
 /**
+ * @summary The partners' orders report of the open workspace
+ */
+export const getPartnerReportResponseReportOneRowsItemDayRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getPartnerReportResponseReportOneRowsItemPartnerMax = 120;
+
+export const getPartnerReportResponseReportOneRowsItemOrdersMin = 0;
+export const getPartnerReportResponseReportOneRowsItemOrdersMax = 10000000;
+
+
+
+export const GetPartnerReportResponse = zod.object({
+  "report": zod.union([zod.object({
+  "fileName": zod.string(),
+  "rowsProcessed": zod.int(),
+  "uploadedAt": zod.string(),
+  "rows": zod.array(zod.object({
+  "day": zod.string().regex(getPartnerReportResponseReportOneRowsItemDayRegExp).describe('The day the file names. For a week or a month it is the day written for that period.'),
+  "partner": zod.string().min(1).max(getPartnerReportResponseReportOneRowsItemPartnerMax).describe('As in the file; __total__ when the file has no partners'),
+  "orders": zod.number().min(getPartnerReportResponseReportOneRowsItemOrdersMin).max(getPartnerReportResponseReportOneRowsItemOrdersMax).describe('Order count, never money. Zero only where the file says zero.')
+})).describe('One row per day and partner, by day')
+}),zod.null()])
+})
+
+
+/**
+ * The browser reads the file and sends only days, partners and order counts. The earlier report is replaced as a whole.
+ * @summary Store a partners' report in place of the earlier one (brand workspace, not a viewer)
+ */
+export const replacePartnerReportBodyFileNameMax = 200;
+
+export const replacePartnerReportBodyRowsProcessedMin = 0;
+export const replacePartnerReportBodyRowsProcessedMax = 1000000;
+
+export const replacePartnerReportBodyRowsItemDayRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const replacePartnerReportBodyRowsItemPartnerMax = 120;
+
+export const replacePartnerReportBodyRowsItemOrdersMin = 0;
+export const replacePartnerReportBodyRowsItemOrdersMax = 10000000;
+
+export const replacePartnerReportBodyRowsMax = 10000;
+
+
+
+export const ReplacePartnerReportBody = zod.object({
+  "fileName": zod.string().min(1).max(replacePartnerReportBodyFileNameMax),
+  "rowsProcessed": zod.int().min(replacePartnerReportBodyRowsProcessedMin).max(replacePartnerReportBodyRowsProcessedMax).describe('Lines read from the file'),
+  "rows": zod.array(zod.object({
+  "day": zod.string().regex(replacePartnerReportBodyRowsItemDayRegExp).describe('The day the file names. For a week or a month it is the day written for that period.'),
+  "partner": zod.string().min(1).max(replacePartnerReportBodyRowsItemPartnerMax).describe('As in the file; __total__ when the file has no partners'),
+  "orders": zod.number().min(replacePartnerReportBodyRowsItemOrdersMin).max(replacePartnerReportBodyRowsItemOrdersMax).describe('Order count, never money. Zero only where the file says zero.')
+})).min(1).max(replacePartnerReportBodyRowsMax)
+})
+
+export const replacePartnerReportResponseRowsItemDayRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const replacePartnerReportResponseRowsItemPartnerMax = 120;
+
+export const replacePartnerReportResponseRowsItemOrdersMin = 0;
+export const replacePartnerReportResponseRowsItemOrdersMax = 10000000;
+
+
+
+export const ReplacePartnerReportResponse = zod.object({
+  "fileName": zod.string(),
+  "rowsProcessed": zod.int(),
+  "uploadedAt": zod.string(),
+  "rows": zod.array(zod.object({
+  "day": zod.string().regex(replacePartnerReportResponseRowsItemDayRegExp).describe('The day the file names. For a week or a month it is the day written for that period.'),
+  "partner": zod.string().min(1).max(replacePartnerReportResponseRowsItemPartnerMax).describe('As in the file; __total__ when the file has no partners'),
+  "orders": zod.number().min(replacePartnerReportResponseRowsItemOrdersMin).max(replacePartnerReportResponseRowsItemOrdersMax).describe('Order count, never money. Zero only where the file says zero.')
+})).describe('One row per day and partner, by day')
+})
+
+
+/**
+ * @summary Delete the partners' report of the open workspace
+ */
+export const ClearPartnerReportResponse = zod.void()
+
+
+/**
  * @summary Get content analysis
  */
 export const GetContentResponse = zod.object({

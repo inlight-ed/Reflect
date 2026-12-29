@@ -44,7 +44,7 @@ AI commerce intelligence for Kaspi sellers and brands. The MVP turns marketplace
 - `artifacts/shift-market/src/locales/` — the only translation catalog: one file per area (ui, account, data, analytics, cards, integrations, source), each entry a `[ru, kk, en]` triple, so a missing language is a type error. `source.ts` is typed against the API's `SourceMessageKey`. `lib/i18n.ts` holds the provider and number/date formatting.
 - `pnpm --filter @workspace/scripts run check:i18n` — fails on duplicate keys, empty texts, mismatched `{placeholders}` and literal `t('…')` keys missing from the catalog; runs as part of `pnpm run build`
 - `artifacts/shift-market/src/lib/import-parse.ts` + `import.worker.ts` — CSV/Excel parsing runs in a Web Worker (falls back to the main thread if workers are unavailable); `importer.ts` does column detection and mapping
-- `artifacts/shift-market/src/lib/sales-report.ts` — CSV/XLSX orders report parser (partners read from the file; runs in the browser)
+- `artifacts/shift-market/src/lib/sales-report.ts` — CSV/XLSX orders report parser (partners read from the file; runs in the browser, the rows are stored per workspace by `api-server/src/lib/partner-report.ts`)
 - `artifacts/shift-market/src/index.css` — Reflect dark analytics theme
 - `artifacts/api-server/src/lib/shift-market.ts` — demo endpoints, recommendation engine, connector interfaces
 - `artifacts/api-server/src/lib/demo-products.ts` — consistent demo catalogue (revenue, spend, ROAS, stock cover derived from one profile per family)

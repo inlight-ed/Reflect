@@ -21,3 +21,4 @@ export * from "./accounts";
 export * from "./campaigns";
 export * from "./media";
 export * from "./ops";
+export * from "./partner-reports";

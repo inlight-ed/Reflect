@@ -922,7 +922,7 @@ test('brand workspace: created from the switcher, it keeps its Kaspi cards on th
   await expect(page.getByTestId('status-sales-report')).toHaveClass(/rf-status--error/);
   await page.getByTestId('input-sales-report').setInputFiles({ name: 'partners.csv', mimeType: 'text/csv', buffer: Buffer.from('период,дистрибьютор,заказы\n2026-07-01,Магнум,120\n2026-07-01,Сеть 1,80\n') });
   await expect(page.getByTestId('chart-distributor-magnum')).toBeVisible();
-  await page.getByTestId('button-clear-sales-report').click();
+  await hold(page, 'button-clear-sales-report');
   await expect(page.getByTestId('status-sales-report')).toHaveText('Загруженный отчёт удалён.');
   await expect(page.getByTestId('empty-partner-report')).toBeVisible();
   await page.getByTestId('input-brand-card').fill('11700213');
@@ -960,6 +960,104 @@ test('brand workspace: created from the switcher, it keeps its Kaspi cards on th
   await page.getByTestId('workspace-switcher').click();
   await page.getByTestId('workspace-option-shop').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Обзор');
+});
+
+/** Holds a destructive button until it fires (HoldButton). */
+async function hold(page: Page, testId: string) {
+  await page.getByTestId(testId).hover();
+  await page.mouse.down();
+  await page.waitForTimeout(1300);
+  await page.mouse.up();
+}
+
+test('partner report: it belongs to its workspace, colleagues see it, another person in the same browser does not', async ({ page, browser }) => {
+  test.slow();
+  const stamp = Date.now();
+  const signUp = async (name: string) => {
+    await page.goto('/register');
+    await page.getByTestId('input-email').fill(`${name}-${stamp}@example.kz`);
+    await page.getByTestId('input-password').fill('password-123');
+    await page.getByTestId('button-auth-submit').click();
+    await expect(page.getByTestId('workspace-switcher')).toContainText('Магазин');
+  };
+  const createBrand = async (name: string) => {
+    await page.getByTestId('workspace-switcher').click();
+    await page.getByTestId('workspace-create-brand').click();
+    await page.getByTestId('workspace-new-name').fill(name);
+    await page.getByTestId('workspace-create-submit').click();
+    await expect(page.getByTestId('workspace-name')).toHaveText(name);
+    await page.goto('/overview');
+  };
+  const file = (partner: string) => ({ name: `${partner}.csv`, mimeType: 'text/csv', buffer: Buffer.from(`период,дистрибьютор,заказы\n2026-07-01,${partner},120\n2026-07-01,Сеть 1,80\nИтого,,200\n`) });
+
+  // An upload in the demo stays in the tab: it survives a reload there and reaches no workspace.
+  const sent: string[] = [];
+  page.on('request', (request) => { if (request.url().includes('/partner-report')) sent.push(request.method()); });
+  await page.evaluate(() => window.sessionStorage.setItem('reflect-demo', 'brand'));
+  await page.goto('/overview');
+  await page.getByTestId('input-sales-report').setInputFiles(file('Демосеть'));
+  await expect(page.getByTestId('chart-distributor-демосеть')).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId('chart-distributor-демосеть')).toBeVisible();
+  expect(sent).toEqual([]);
+
+  await signUp('partner-a');
+  // What an earlier version left in the browser is offered once and never imported by itself.
+  await createBrand(`Клиент А ${stamp}`);
+  await expect(page.getByTestId('empty-partner-report')).toBeVisible();
+  const leaveOld = () => page.evaluate(() => window.localStorage.setItem('shift-market-sales-report-v2', JSON.stringify({ fileName: 'old.csv', uploadedAt: '2026-07-01T00:00:00.000Z', rowsProcessed: 1, series: [{ key: 's0', label: 'Старая сеть' }], points: [{ period: '2026-06-01', sortKey: 1, total: 5, s0: 5 }] })));
+  await leaveOld();
+  await page.reload();
+  await expect(page.getByTestId('old-sales-report')).toContainText('«old.csv»');
+  await expect(page.getByTestId('empty-partner-report')).toBeVisible();
+  expect(await page.evaluate(() => window.localStorage.getItem('shift-market-sales-report-v2'))).toBeNull();
+  await hold(page, 'button-old-report-discard');
+  await expect(page.getByTestId('old-sales-report')).toHaveCount(0);
+  await leaveOld();
+  await page.reload();
+  await page.getByTestId('button-old-report-save').click();
+  await expect(page.getByTestId('brand-orders-chart')).toBeVisible();
+  await expect(page.getByTestId('old-sales-report')).toHaveCount(0);
+
+  // A new file replaces it as a whole.
+  await page.getByTestId('input-sales-report').setInputFiles(file('Аптека А'));
+  await expect(page.getByTestId('chart-distributor-аптека-а')).toBeVisible();
+  await expect(page.getByTestId('chart-distributor-старая-сеть')).toHaveCount(0);
+  await expect(page.getByTestId('status-sales-report')).toContainText('Строк без даты пропущено: 1.');
+  await page.getByTestId('reveal-report').click();
+  await expect(page.getByTestId('sales-dashboard')).toContainText('сохраняются в пространстве');
+  expect(await page.evaluate(() => JSON.stringify({ ...window.localStorage, ...window.sessionStorage }))).not.toContain('Аптека А');
+
+  // The other client's workspace has none of it.
+  await createBrand(`Клиент Б ${stamp}`);
+  await expect(page.getByTestId('empty-partner-report')).toBeVisible();
+  await page.getByTestId('workspace-switcher').click();
+  await page.getByRole('button', { name: `Клиент А ${stamp}` }).click();
+  await expect(page.getByTestId('chart-distributor-аптека-а')).toBeVisible();
+
+  // A colleague in another browser sees the same report.
+  const token = await page.evaluate(async () => {
+    const response = await fetch('/api/workspace/invites', { method: 'POST', headers: { 'content-type': 'application/json', 'x-workspace-id': window.sessionStorage.getItem('reflect-workspace')! }, body: JSON.stringify({ role: 'MEMBER' }) });
+    return ((await response.json()) as { token: string }).token;
+  });
+  const colleague = await browser.newContext();
+  const theirs = await colleague.newPage();
+  await theirs.goto(`/invite/${token}`);
+  await theirs.evaluate(async ([email, invite]) => {
+    const post = (path: string, body?: object) => fetch(`/api${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
+    await post('/auth/register', { email, password: 'password-123' });
+    await post(`/invites/${invite}/accept`);
+  }, [`partner-colleague-${stamp}@example.kz`, token] as const);
+  await theirs.goto('/overview');
+  await expect(theirs.getByTestId('chart-distributor-аптека-а')).toBeVisible();
+  await colleague.close();
+
+  // Signing out and in as someone else in the same browser shows nothing of it.
+  await page.evaluate(() => fetch('/api/auth/logout', { method: 'POST' }));
+  await signUp('partner-b');
+  await createBrand(`Чужой бренд ${stamp}`);
+  await expect(page.getByTestId('empty-partner-report')).toBeVisible();
+  await expect(page.getByText('Аптека А')).toHaveCount(0);
 });
 
 test('agency: one sign-in, an agency next to the shop, and a viewer invited by link who can only look', async ({ page, browser }) => {

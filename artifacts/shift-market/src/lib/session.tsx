@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useQueryClient } from '@tanstack/react-query';
 import { ApiError, getGetSessionQueryKey, getSession, isWorkspaceRefused, onWorkspaceRefused, openWorkspace as openOnServer, useGetSession, useLogoutAccount, WORKSPACE_HEADER, type SessionState, type Workspace } from '@workspace/api-client-react';
 import { tabWorkspace } from '@/lib/tab-workspace';
+import { useShownError } from '@/lib/query-state';
 
 const DEMO_KEY = 'reflect-demo';
 
@@ -11,6 +12,9 @@ export type DemoKind = 'shop' | 'brand';
 type SessionContextValue = {
   session: SessionState | undefined;
   loading: boolean;
+  /** The first session check failed: whether the person is signed in is not known. Null once there is an answer. */
+  sessionError: unknown;
+  retrySession: () => Promise<unknown>;
   signedIn: boolean;
   demo: boolean;
   /** Which demo is open; meaningful only while demo is true. */
@@ -79,6 +83,9 @@ export function SessionProvider({ children, onWorkspaceLost }: { children: React
   const logout = useLogoutAccount();
   const [demoFlag, setDemoFlag] = useState(readDemo);
   const signedIn = Boolean(query.data?.user);
+  // A failed refresh keeps the earlier answer, and the person stays signed in.
+  const shownError = useShownError(query);
+  const sessionError = query.data ? null : shownError;
 
   const enterDemo = useCallback((kind: DemoKind = 'shop') => {
     try { window.sessionStorage.setItem(DEMO_KEY, kind === 'brand' ? 'brand' : '1'); } catch { /* memory only */ }
@@ -137,6 +144,8 @@ export function SessionProvider({ children, onWorkspaceLost }: { children: React
   const value = useMemo<SessionContextValue>(() => ({
     session: query.data,
     loading: query.isLoading,
+    sessionError,
+    retrySession: query.refetch,
     signedIn,
     demo: !signedIn && demoFlag !== null,
     demoKind: demoFlag ?? 'shop',
@@ -151,7 +160,7 @@ export function SessionProvider({ children, onWorkspaceLost }: { children: React
     isOwner: workspace?.role === 'OWNER',
     openWorkspace,
     enteredWorkspace,
-  }), [query.data, query.isLoading, signedIn, demoFlag, enterDemo, leaveDemo, signOut, refresh, workspace, openWorkspace, enteredWorkspace]);
+  }), [query.data, query.isLoading, query.refetch, sessionError, signedIn, demoFlag, enterDemo, leaveDemo, signOut, refresh, workspace, openWorkspace, enteredWorkspace]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

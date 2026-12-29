@@ -48,7 +48,8 @@ function Splash() {
 
 /** App pages need a session or an explicit demo; everyone else starts on the landing page. */
 function Gate({ children }: { children: ReactNode }) {
-  const { loading, signedIn, demo } = useSession();
+  const { loading, signedIn, demo, sessionError, retrySession } = useSession();
+  if (sessionError && !demo) return <ErrorState error={sessionError} onRetry={retrySession} />;
   if (loading) return <Splash />;
   if (!signedIn && !demo) return <Redirect to="/" />;
   return <>{children}</>;
@@ -79,9 +80,9 @@ function AppRoutes() {
 }
 
 function Router() {
-  const { loading, signedIn, demo } = useSession();
+  const { loading, signedIn, demo, sessionError, retrySession } = useSession();
   return <Suspense fallback={<Splash />}><Switch>
-    <Route path="/">{loading ? <Splash /> : signedIn || demo ? <Redirect to="/overview" /> : <LandingPage />}</Route>
+    <Route path="/">{sessionError && !demo ? <ErrorState error={sessionError} onRetry={retrySession} /> : loading ? <Splash /> : signedIn || demo ? <Redirect to="/overview" /> : <LandingPage />}</Route>
     <Route path="/invite/:token"><InvitePage /></Route>
     <Route path="/login">{signedIn ? <Redirect to={nextPath()} /> : <AuthPage mode="login" />}</Route>
     <Route path="/forgot-password">{signedIn ? <Redirect to="/overview" /> : <ForgotPasswordPage />}</Route>

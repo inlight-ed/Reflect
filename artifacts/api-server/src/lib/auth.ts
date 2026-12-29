@@ -128,6 +128,8 @@ const isAccountRequest = (req: Request) => req.method === "POST" && /^\/api\/aut
  * Reads the session cookie and attaches req.user with the workspace the request works in: the one it
  * names in X-Workspace-Id, or without the header the one the session remembers. A named workspace
  * the person is not a member of is answered with 409 before any route, never replaced by another.
+ * No session, or one that is unknown or expired, is a guest. When the database cannot say, the request
+ * ends with 503: a guest is shown demo figures, and a signed-in person must never take those for their own.
  */
 export async function attachUser(req: Request, res: Response, next: NextFunction) {
   if (req.user) return next();
@@ -158,7 +160,10 @@ export async function attachUser(req: Request, res: Response, next: NextFunction
       req.workspace = workspace;
     }
   } catch (err) {
-    req.log?.warn({ err }, "Session lookup failed");
+    req.log?.error({ err }, "Session lookup failed");
+    res.setHeader("Retry-After", 5);
+    res.status(503).json({ error: "TEMPORARILY_UNAVAILABLE" });
+    return;
   }
   next();
 }

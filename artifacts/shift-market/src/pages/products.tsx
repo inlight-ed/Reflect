@@ -5,7 +5,7 @@ import { usePeriod } from '@/lib/period';
 import { useSession } from '@/lib/session';
 import { EmptyState, ErrorState, Hint, LoadingState, MissingValue, PageFrame, PageHead, SectionTitle, demoSource, statusLabel } from '@/components/common';
 import { KpiTile } from '@/components/kpi';
-import { Onboarding, PeriodBar } from '@/components/seller';
+import { ComparisonNote, Onboarding, PeriodBar } from '@/components/seller';
 import { DataIssues, ProductEconomics } from '@/components/product-economics';
 import { Button, Card } from '@/components/ui';
 import { formatMultiplier } from '@/lib/format';
@@ -54,6 +54,7 @@ export default function ProductsPage() {
   return (
     <PageFrame>
       {head}
+      <ComparisonNote available={data.comparisonAvailable} />
       {issues.length > 0 && <DataIssues issues={issues} onPick={pick} />}
       <div className={`grid ${seller ? 'grid-5' : 'grid-4'}`}>
         {matrix.length ? matrix.map((item, index) => (

@@ -9,7 +9,7 @@ import { useLastData, useShownError } from '@/lib/query-state';
 import { ActionCard, BlockError, EmptyState, ErrorState, MetricCards, PageFrame, PageHead, PageSkeleton, RefreshingNotice, SectionTitle, SummaryCard, Timeline, demoSource } from '@/components/common';
 import { Card } from '@/components/ui';
 import BrandOverviewPage from '@/pages/brand-overview';
-import { AssumptionsNote, ForecastList, Onboarding, Outcomes, PeriodBar, RevenueChart } from '@/components/seller';
+import { AssumptionsNote, ComparisonNote, ForecastList, Onboarding, Outcomes, PeriodBar, RevenueChart } from '@/components/seller';
 
 function greetingKey(now: Date) {
   const hour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Almaty' }).format(now));
@@ -71,6 +71,7 @@ function ShopOverview() {
       <section className="rf-overview-section" aria-labelledby="overview-pulse">
         <SectionTitle title={<span id="overview-pulse">{t('Пульс бизнеса')}</span>} note={t(seller ? `compare.${dashboard.compare ?? 'previous'}` : 'сравнение с прошлым периодом')} />
         <div className="rf-overview-kpis"><MetricCards metrics={metrics} /></div>
+        <ComparisonNote available={dashboard.comparisonAvailable} />
         {seller && <AssumptionsNote assumptions={dashboard.assumptions} />}
       </section>
 

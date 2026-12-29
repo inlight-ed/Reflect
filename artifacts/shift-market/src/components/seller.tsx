@@ -34,9 +34,16 @@ export function PeriodBar() {
   );
 }
 
+/** Says why no change is shown: the data does not cover the whole earlier period. Nothing when it does, or in the demo. */
+export function ComparisonNote({ available }: { available?: boolean }) {
+  const { t } = useI18n();
+  return available === false ? <InlineStatus tone="info" className="competitor-status" announce="none" testId="comparison-unavailable">{t('compare.unavailable')}</InlineStatus> : null;
+}
+
 export function RevenueChart({ series, dataAsOf }: { series: SeriesPoint[]; dataAsOf?: string }) {
   const { locale, t } = useI18n();
   const { period } = usePeriod();
+  const compared = series.some((point) => point.previous !== null);
   const title = t(period === '90' ? 'chart.revenue.week' : 'chart.revenue');
   const summary = chartSummaryParts(series.map((point) => ({ label: formatDate(point.period, locale), value: point.total })), { value: (value) => formatCurrency(value, locale), change: (pct) => formatChange(pct, locale) });
   return (
@@ -45,14 +52,14 @@ export function RevenueChart({ series, dataAsOf }: { series: SeriesPoint[]; data
       testId="revenue-chart"
       title={title}
       dataAsOf={dataAsOf}
-      legend={<><i className="swatch current" />{t('chart.current')}<i className="swatch previous" />{t('chart.previous')}</>}
+      legend={<><i className="swatch current" />{t('chart.current')}{compared && <><i className="swatch previous" />{t('chart.previous')}</>}</>}
       summary={summary}
       rows={series}
       rowKey={(point) => point.period}
       columns={[
         { key: 'period', label: t('Дата'), render: (point) => formatDate(point.period, locale) },
         { key: 'total', label: t('chart.current'), numeric: true, render: (point) => formatCurrency(point.total, locale) },
-        { key: 'previous', label: t('chart.previous'), numeric: true, render: (point) => formatCurrency(point.previous, locale) },
+        { key: 'previous', label: t('chart.previous'), numeric: true, render: (point) => point.previous === null ? <MissingValue reason="notCalculable" /> : formatCurrency(point.previous, locale) },
       ]}
       single={<KpiTile size="sm" label={`${title} · ${formatDate(series[0]?.period ?? '', locale)}`} value={series[0] ? formatCurrency(series[0].total, locale) : null} />}
     >

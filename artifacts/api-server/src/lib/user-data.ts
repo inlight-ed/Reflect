@@ -229,10 +229,11 @@ export type UserData = {
   hasOrders: boolean;
 };
 
-/** Everything analytics needs for one seller, limited to ~15 months of orders. */
+/** Everything analytics needs for one seller, limited to ~18 months of orders: a 90-day period with the
+ * same period a year earlier (455 days) stays whole for a file up to three months old. */
 export async function loadUserData(workspaceId: string): Promise<UserData> {
   const { db, ordersTable, productsTable, adSpendTable, importsTable } = await database();
-  const since = new Date(Date.now() - 460 * 86_400_000);
+  const since = new Date(Date.now() - 550 * 86_400_000);
   const [lines, catalog, ads, imports] = await Promise.all([
     db.select({ orderCode: ordersTable.orderCode, orderedAt: ordersTable.orderedAt, sku: ordersTable.sku, productName: ordersTable.productName, quantity: ordersTable.quantity, amount: ordersTable.amount, status: ordersTable.status })
       .from(ordersTable).where(and(eq(ordersTable.workspaceId, workspaceId), gte(ordersTable.orderedAt, since))),

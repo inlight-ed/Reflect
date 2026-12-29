@@ -7,10 +7,11 @@ import assert from "node:assert/strict";
 import { after, describe, it } from "node:test";
 import { eq } from "drizzle-orm";
 import { register } from "../lib/auth";
+import { askAssistant } from "../lib/assistant";
 import { createCardEvent, userCardAnalysis } from "../lib/cards";
 import { database } from "../lib/database";
 import { importOrders } from "../lib/user-data";
-import { createFeedback, createUserCampaign, listUserFeedback, userExternalMedia } from "../lib/workspace";
+import { createFeedback, createUserCampaign, listUserFeedback, userAttention, userDashboard, userExternalMedia, userProducts } from "../lib/workspace";
 import { deleteAccountForTests } from "./helpers";
 
 const skip = process.env["DATABASE_URL"] ? false : "set DATABASE_URL to run database tests";
@@ -68,5 +69,20 @@ describe("figures end where the data ends", { skip }, () => {
     await createUserCampaign(workspaceId, { name: "Без продаж", channel: "Meta", startDate: ago(20), endDate: ago(9), budget: 1, objective: "x" });
     const media = await userExternalMedia(workspaceId);
     assert.deepEqual([media.impacts[0]?.noEstimate, media.impacts[0]?.incremental, media.impacts[0]?.confidence, media.insight.confidence], ["NO_ORDERS", null, null, null]);
+  });
+
+  it("without the whole earlier period no screen and no answer claims growth or a drop", async () => {
+    const workspaceId = await seller(); // 46 days of orders: the earlier 30 days are only half there
+    const dashboard = await userDashboard(workspaceId, 30, "previous");
+    assert.equal(dashboard.comparisonAvailable, false);
+    assert.equal(dashboard.summary.titleKey, "summary.title.noComparison");
+    assert.equal(dashboard.metrics[0]?.changePct, null);
+    const products = await userProducts(workspaceId, 30, "previous");
+    assert.deepEqual([products.comparisonAvailable, products.products[0]?.trendPct, products.products[0]?.opportunity], [false, null, "WATCH"]);
+    assert.equal((await userAttention(workspaceId, 30, "previous")).comparisonAvailable, false);
+    const scale = await askAssistant("Какие товары масштабировать?", "ru", workspaceId);
+    assert.match(scale.answer, /нет полных прошлых 30 дней/);
+    // A week against the week before is fully covered.
+    assert.equal((await userDashboard(workspaceId, 7, "previous")).comparisonAvailable, true);
   });
 });

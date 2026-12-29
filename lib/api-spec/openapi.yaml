@@ -1069,6 +1069,7 @@ components:
         mode: { $ref: "#/components/schemas/DataMode" }
         period: { type: number }
         compare: { type: string, enum: [previous, year] }
+        comparisonAvailable: { type: boolean, description: "False when the data does not cover the whole comparison period, so there are no changes to show" }
         series:
           type: array
           items: { $ref: "#/components/schemas/SeriesPoint" }
@@ -1376,6 +1377,7 @@ components:
       properties:
         mode: { $ref: "#/components/schemas/DataMode" }
         refreshedAt: { type: string }
+        comparisonAvailable: { type: boolean, description: "False when the data does not cover the whole comparison period, so there are no changes to show" }
         items:
           type: array
           items: { $ref: "#/components/schemas/AttentionItem" }
@@ -1405,6 +1407,7 @@ components:
         mode: { $ref: "#/components/schemas/DataMode" }
         source: { $ref: "#/components/schemas/DataSource" }
         refreshedAt: { type: string }
+        comparisonAvailable: { type: boolean, description: "False when the data does not cover the whole comparison period, so there are no changes to show" }
         products:
           type: array
           items: { $ref: "#/components/schemas/Product" }
@@ -1676,7 +1679,7 @@ components:
       properties:
         period: { type: string }
         total: { type: number }
-        previous: { type: number }
+        previous: { type: [number, "null"], description: Null when the comparison period is not covered by the data }
         orders: { type: number }
     ForecastItem:
       type: object

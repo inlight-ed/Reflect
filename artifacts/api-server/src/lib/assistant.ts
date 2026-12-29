@@ -1,7 +1,7 @@
 import { logger } from "./logger";
 import { accountTotals, demoProducts, opportunityRules } from "./demo-products";
 import { getAdvertising, getDashboard, getExternalMedia, getIntegrations } from "./shift-market";
-import { overviewMetrics, recommendations, skuStats, unattributedAdSpend, type SkuStats } from "./analytics";
+import { hasComparison, overviewMetrics, recommendations, skuStats, unattributedAdSpend, type SkuStats } from "./analytics";
 import { loadUserData } from "./user-data";
 import { dataAsOf } from "./workspace";
 
@@ -270,13 +270,20 @@ async function userContext(workspaceId: string) {
   // Same window end as the overview: an old export must not read as a collapse in sales.
   const now = await dataAsOf(workspaceId, data);
   const stats = skuStats(data.lines, data.catalog, data.ads, now, 30, "previous");
-  return { stats, metrics: overviewMetrics(data.lines, stats, now, 30, "previous", unattributedAdSpend(data.ads, stats, now, 30, "previous")), actions: recommendations(stats, now), hasAds: data.ads.length > 0 };
+  return { stats, metrics: overviewMetrics(data.lines, stats, now, 30, "previous", unattributedAdSpend(data.ads, stats, now, 30, "previous")), actions: recommendations(stats, now), comparable: hasComparison(data.lines, now, 30, "previous"), hasAds: data.ads.length > 0 };
 }
 
 const SELLER_NOTE: Record<Locale, string> = {
   ru: "Ответ построен на ваших загруженных данных за 30 дней.",
   kk: "Жауап сіз жүктеген соңғы 30 күндік деректерге негізделген.",
   en: "This answer is based on your uploaded data for the last 30 days.",
+};
+
+/** Growth and drops need the previous 30 days in full; without them there is nothing to say about either. */
+const NO_COMPARISON: Record<Locale, string> = {
+  ru: "Рост и падение пока не посчитать: в данных нет полных прошлых 30 дней.",
+  kk: "Өсім мен төмендеуді әзірге есептеу мүмкін емес: деректерде өткен 30 күн толық жоқ.",
+  en: "Growth and drops cannot be calculated yet: your data does not hold the previous 30 days in full.",
 };
 
 function userRulesAnswer(question: string, locale: Locale, ctx: UserContext & object): AskResult {
@@ -308,7 +315,7 @@ function userRulesAnswer(question: string, locale: Locale, ctx: UserContext & ob
       const picks = top(ctx.stats.filter((s) => s.opportunity === "SCALE"));
       if (!picks.length) {
         insufficientData = true;
-        lines.push(INSUFFICIENT[locale], { ru: "Нет товаров с ростом от 10%, нормальной маржой и запасом на 3 недели.", kk: "10%-дан өсімі, қалыпты маржасы және 3 аптаға қоры бар тауарлар жоқ.", en: "No products combine 10%+ growth, a healthy margin and three weeks of stock." }[locale]);
+        lines.push(INSUFFICIENT[locale], !ctx.comparable ? NO_COMPARISON[locale] : { ru: "Нет товаров с ростом от 10%, нормальной маржой и запасом на 3 недели.", kk: "10%-дан өсімі, қалыпты маржасы және 3 аптаға қоры бар тауарлар жоқ.", en: "No products combine 10%+ growth, a healthy margin and three weeks of stock." }[locale]);
         break;
       }
       lines.push({ ru: "Масштабировать стоит эти товары:", kk: "Мына тауарларды ауқымдау керек:", en: "These products are worth scaling:" }[locale]);
@@ -348,7 +355,7 @@ function userRulesAnswer(question: string, locale: Locale, ctx: UserContext & ob
     case "competitor": {
       const pressured = top(ctx.stats.filter((s) => s.opportunity === "DEFEND"));
       insufficientData = !pressured.length;
-      if (!pressured.length) lines.push(INSUFFICIENT[locale]);
+      if (!pressured.length) lines.push(INSUFFICIENT[locale], ...(ctx.comparable ? [] : [NO_COMPARISON[locale]]));
       else {
         lines.push({ ru: "Продажи падают у этих товаров. Проверьте цены конкурентов на их карточках:", kk: "Мына тауарлардың сатуы төмендеп жатыр. Карточкаларындағы бәсекелес бағаларын тексеріңіз:", en: "Sales are falling for these products; check competitor prices on their cards:" }[locale]);
         for (const s of pressured) {
@@ -442,7 +449,7 @@ export async function askAssistant(question: string, locale: Locale, workspaceId
   if (ctx) {
     const fallback = userRulesAnswer(question, locale, ctx);
     const sellerContext = {
-      dataSource: "SELLER DATA (last 30 days vs previous 30)",
+      dataSource: ctx.comparable ? "SELLER DATA (last 30 days vs previous 30)" : "SELLER DATA (last 30 days; the previous 30 are not fully in the data, so growth and drops are unknown)",
       metrics: ctx.metrics,
       products: ctx.stats.slice(0, 120).map(({ sku, name, revenue, units, trendPct, avgPrice, stock, coverDays, reorderQty, costPrice, marginPct, adSpend, roas, breakevenRoas, returnRate, opportunity }) => ({ sku, name, revenue, units, trendPct, avgPrice, stock, coverDays, reorderQty, costPrice, marginPct, adSpend, roas, breakevenRoas, returnRate, opportunity })),
       recommendations: ctx.actions.map(({ type, object, confidence, params }) => ({ type, object, confidence, params })),

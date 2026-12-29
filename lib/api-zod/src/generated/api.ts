@@ -529,10 +529,11 @@ export const GetDashboardResponse = zod.object({
   "mode": zod.enum(['DEMO', 'USER', 'EMPTY']),
   "period": zod.number().optional(),
   "compare": zod.enum(['previous', 'year']).optional(),
+  "comparisonAvailable": zod.boolean().optional().describe('False when the data does not cover the whole comparison period, so there are no changes to show'),
   "series": zod.array(zod.object({
   "period": zod.string(),
   "total": zod.number(),
-  "previous": zod.number(),
+  "previous": zod.number().nullable().describe('Null when the comparison period is not covered by the data'),
   "orders": zod.number()
 })).optional(),
   "forecast": zod.array(zod.object({
@@ -770,6 +771,7 @@ export const GetAttentionQueryParams = zod.object({
 export const GetAttentionResponse = zod.object({
   "mode": zod.enum(['DEMO', 'USER', 'EMPTY']),
   "refreshedAt": zod.string(),
+  "comparisonAvailable": zod.boolean().optional().describe('False when the data does not cover the whole comparison period, so there are no changes to show'),
   "items": zod.array(zod.object({
   "key": zod.string(),
   "type": zod.enum(['OUT_OF_STOCK', 'STOCK_BEFORE_DELIVERY', 'SHOP_SALES_DROP', 'SALES_DROP', 'NEGATIVE_PROFIT', 'LOW_MARGIN', 'RETURNS_HIGH', 'ADS_LOSING', 'DATA_SOLD_NOT_IN_CATALOG', 'DATA_NO_COST', 'DATA_NO_LOGISTICS', 'DATA_NO_STOCK', 'DATA_STALE_STOCK', 'DATA_ORDERS_OUTDATED']),
@@ -800,6 +802,7 @@ export const GetProductsResponse = zod.object({
   "mode": zod.enum(['DEMO', 'USER', 'EMPTY']),
   "source": zod.enum(['DEMO DATA', 'MOCK', 'KASPI API', 'KASPI ADS', 'REDSTAT', 'META', 'USER DATA']),
   "refreshedAt": zod.string(),
+  "comparisonAvailable": zod.boolean().optional().describe('False when the data does not cover the whole comparison period, so there are no changes to show'),
   "products": zod.array(zod.object({
   "sku": zod.string(),
   "name": zod.string(),

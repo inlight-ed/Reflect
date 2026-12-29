@@ -6,7 +6,7 @@ import { usePeriod } from '@/lib/period';
 import { useIsBrand, useSession } from '@/lib/session';
 import { BrandAttention } from '@/components/brand-attention';
 import { ErrorState, LoadingState, PageFrame, PageHead, SectionTitle, demoSource } from '@/components/common';
-import { Onboarding, PeriodBar } from '@/components/seller';
+import { ComparisonNote, Onboarding, PeriodBar } from '@/components/seller';
 import { Card } from '@/components/ui/card';
 
 /** Where each kind of item is dealt with. A product item opens that product's economics. */
@@ -57,6 +57,7 @@ function ShopAttention() {
   return (
     <PageFrame>
       {head}
+      <ComparisonNote available={data.comparisonAvailable} />
       {data.items.length === 0 ? (
         <Card padding="default" className="attention-clear" data-testid="attention-clear">{t('attention.clear')}</Card>
       ) : (

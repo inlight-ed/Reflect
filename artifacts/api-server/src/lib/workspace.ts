@@ -12,6 +12,7 @@ import {
   beforeAfter,
   campaignImpact,
   DEFAULT_COMMISSION_PCT,
+  hasComparison,
   ordersEnd,
   overviewMetrics,
   recommendations,
@@ -117,6 +118,7 @@ export async function userDashboard(workspaceId: string, period: Period, compare
     dataAsOf: data.hasOrders ? now.toISOString() : undefined,
     period,
     compare,
+    comparisonAvailable: data.hasOrders ? hasComparison(data.lines, now, period, compare) : undefined,
     summary: summaryInsight(metrics, actions, period),
     metrics,
     actions: actions.map((action) => ({
@@ -145,12 +147,14 @@ export async function userDashboard(workspaceId: string, period: Period, compare
 
 export async function userProducts(workspaceId: string, period: Period, compare: Compare) {
   const data = await loadUserData(workspaceId);
-  const stats = skuStats(data.lines, data.catalog, data.ads, await dataAsOf(workspaceId, data), period, compare);
+  const now = await dataAsOf(workspaceId, data);
+  const stats = skuStats(data.lines, data.catalog, data.ads, now, period, compare);
   const count = (label: string) => stats.filter((s) => s.opportunity === label).length;
   return {
     mode: data.hasOrders ? ("USER" as const) : ("EMPTY" as const),
     source: SOURCE,
     refreshedAt: (data.imports[0]?.createdAt ?? new Date()).toISOString(),
+    comparisonAvailable: data.hasOrders ? hasComparison(data.lines, now, period, compare) : undefined,
     products: stats.map((s) => ({
       sku: s.sku,
       name: s.name,
@@ -201,12 +205,14 @@ export async function userProducts(workspaceId: string, period: Period, compare:
 export async function userAttention(workspaceId: string, period: Period, compare: Compare) {
   const data = await loadUserData(workspaceId);
   if (!data.hasOrders) return { mode: "EMPTY" as const, refreshedAt: new Date().toISOString(), items: [], high: 0, medium: 0 };
-  const stats = skuStats(data.lines, data.catalog, data.ads, await dataAsOf(workspaceId, data), period, compare);
+  const now = await dataAsOf(workspaceId, data);
+  const stats = skuStats(data.lines, data.catalog, data.ads, now, period, compare);
   const shop = { revenue: stats.reduce((sum, s) => sum + s.revenue, 0), previousRevenue: stats.reduce((sum, s) => sum + s.previousRevenue, 0) };
   const items = attentionItems(stats, dataIssues(stats, data.catalog, data.lines, new Date()), shop);
   return {
     mode: "USER" as const,
     refreshedAt: (data.imports[0]?.createdAt ?? new Date()).toISOString(),
+    comparisonAvailable: hasComparison(data.lines, now, period, compare),
     items,
     high: items.filter((item) => item.severity === "HIGH").length,
     medium: items.filter((item) => item.severity === "MEDIUM").length,

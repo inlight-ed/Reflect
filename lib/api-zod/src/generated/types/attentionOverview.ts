@@ -11,6 +11,8 @@ import type { DataMode } from './dataMode';
 export interface AttentionOverview {
   mode: DataMode;
   refreshedAt: string;
+  /** False when the data does not cover the whole comparison period, so there are no changes to show */
+  comparisonAvailable?: boolean;
   items: AttentionItem[];
   high: number;
   medium: number;

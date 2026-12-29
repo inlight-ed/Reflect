@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { getGetSessionQueryKey, useGetSession, useLogoutAccount, useOpenWorkspace, type SessionState, type Workspace } from '@workspace/api-client-react';
+import { ApiError, getGetSessionQueryKey, getSession, isWorkspaceRefused, onWorkspaceRefused, openWorkspace as openOnServer, useGetSession, useLogoutAccount, WORKSPACE_HEADER, type SessionState, type Workspace } from '@workspace/api-client-react';
+import { tabWorkspace } from '@/lib/tab-workspace';
 import { useShownError } from '@/lib/query-state';
 
 const DEMO_KEY = 'reflect-demo';
@@ -32,8 +33,8 @@ type SessionContextValue = {
   isOwner: boolean;
   /** Opens another workspace; every page reloads its data for it. */
   openWorkspace: (id: string) => Promise<void>;
-  /** After creating or joining a workspace (the server already opened it). */
-  enteredWorkspace: () => Promise<void>;
+  /** After creating or joining a workspace: shows it. null (after leaving one or signing in): the one the server picks. */
+  enteredWorkspace: (id: string | null) => Promise<void>;
 };
 
 const SessionContext = createContext<SessionContextValue | null>(null);
@@ -48,11 +49,38 @@ function readDemo(): DemoKind | null {
   }
 }
 
-export function SessionProvider({ children }: { children: ReactNode }) {
+const SESSION_KEY = getGetSessionQueryKey();
+/** The call names its workspace itself, so a refusal comes back to the caller instead of onWorkspaceRefused. */
+const inWorkspace = (id: string) => ({ headers: { [WORKSPACE_HEADER]: id } });
+/** Asks for the workspace the session remembers, whatever this tab shows. */
+const inRemembered = inWorkspace('');
+
+export function SessionProvider({ children, onWorkspaceLost }: { children: ReactNode; /** The person was removed from the workspace this tab showed; another one is open now. */ onWorkspaceLost?: () => void }) {
   const queryClient = useQueryClient();
-  const query = useGetSession({ query: { queryKey: getGetSessionQueryKey(), staleTime: 30_000 } });
+  // Another workspace means other data everywhere: every cached answer but the session is dropped.
+  const dropData = useCallback(() => queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== SESSION_KEY[0] }), [queryClient]);
+  // The tab stays in its own workspace when another tab opens a different one. If the person has lost
+  // access to it, the session's workspace opens instead.
+  const loadSession = async ({ signal }: { signal: AbortSignal }) => {
+    const id = tabWorkspace.get();
+    let next: SessionState;
+    try {
+      next = await getSession({ signal, ...inWorkspace(id ?? '') });
+    } catch (error) {
+      if (!id || !isWorkspaceRefused(error)) throw error;
+      next = await getSession({ signal, ...inRemembered });
+      // Opened another workspace while this answer was on its way: that choice stands.
+      if (!signal.aborted && tabWorkspace.get() === id) {
+        dropData();
+        tabWorkspace.set(null);
+        if (next.user) onWorkspaceLost?.();
+      }
+    }
+    if (!signal.aborted && (tabWorkspace.get() === null || !next.user)) tabWorkspace.set(next.workspace?.id ?? null);
+    return next;
+  };
+  const query = useGetSession({ query: { queryKey: SESSION_KEY, queryFn: loadSession, staleTime: 30_000 } });
   const logout = useLogoutAccount();
-  const open = useOpenWorkspace();
   const [demoFlag, setDemoFlag] = useState(readDemo);
   const signedIn = Boolean(query.data?.user);
   // A failed refresh keeps the earlier answer, and the person stays signed in.
@@ -73,19 +101,44 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     await logout.mutateAsync();
     leaveDemo();
+    tabWorkspace.set(null);
     queryClient.clear();
     await query.refetch();
   }, [logout, leaveDemo, queryClient, query]);
 
-  // Another workspace means other data everywhere: drop every cached answer, then reload the session.
-  const enteredWorkspace = useCallback(async () => {
-    queryClient.clear();
-    await query.refetch();
-  }, [queryClient, query]);
+  // The new session is loaded first and then replaces everything at once, so the page never shows one
+  // workspace while its requests already go to another.
+  const enteredWorkspace = useCallback(async (id: string | null) => {
+    const next = await getSession(inWorkspace(id ?? ''));
+    await queryClient.cancelQueries({ queryKey: SESSION_KEY });
+    tabWorkspace.set(next.workspace?.id ?? null);
+    dropData();
+    queryClient.setQueryData(SESSION_KEY, next);
+  }, [queryClient, dropData]);
+  // Any other request can be the first to learn that the person was removed from the workspace. Many
+  // can at once: the first one moves the tab, and answers about a workspace it has left are ignored.
+  const moving = useRef(false);
+  useEffect(() => {
+    onWorkspaceRefused((id) => {
+      if (moving.current || tabWorkspace.get() !== id) return;
+      moving.current = true;
+      // If this fails too (offline), the tab keeps its workspace and the next refused request tries again.
+      void enteredWorkspace(null).then(() => onWorkspaceLost?.(), () => undefined).finally(() => { moving.current = false; });
+    });
+    return () => onWorkspaceRefused(null);
+  }, [enteredWorkspace, onWorkspaceLost]);
   const openWorkspace = useCallback(async (id: string) => {
-    await open.mutateAsync({ workspaceId: id });
-    await enteredWorkspace();
-  }, [open, enteredWorkspace]);
+    tabWorkspace.choose(id);
+    try {
+      await openOnServer(id, inWorkspace(id));
+      await enteredWorkspace(id);
+    } catch (error) {
+      // Only an answer from the server takes the choice back. A request cut off by leaving the page does not:
+      // the page loaded next opens what was picked.
+      if (error instanceof ApiError) tabWorkspace.choose(tabWorkspace.get());
+      throw error;
+    }
+  }, [enteredWorkspace]);
   const workspace = query.data?.workspace;
 
   const value = useMemo<SessionContextValue>(() => ({

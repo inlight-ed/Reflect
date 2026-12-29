@@ -4,7 +4,7 @@ import type { NextFunction, Request, Response } from "express";
 import { database, hasDatabase } from "./database";
 import { hitSharedCounter } from "../middlewares/rate-limit";
 import { hashPassword, newToken, sha256, timingDummyHash, verifyPassword } from "./security";
-import { insertWorkspace, resolveWorkspace } from "./workspaces";
+import { insertWorkspace, namedWorkspace, resolveWorkspace } from "./workspaces";
 
 export type SessionUser = { id: string; email: string; name: string | null };
 
@@ -18,6 +18,8 @@ declare global {
 }
 
 export const SESSION_COOKIE = "reflect_session";
+/** The workspace the page shows. Tabs share the session, so each request names its own. */
+export const WORKSPACE_HEADER = "x-workspace-id";
 const SESSION_DAYS = 30;
 
 export class AuthError extends Error {
@@ -119,10 +121,15 @@ export async function logout(token: string | undefined) {
   await db.delete(sessionsTable).where(eq(sessionsTable.id, sha256(token)));
 }
 
+/** Signing in, up and out are about the account, so a workspace that is gone must not block them. */
+const isAccountRequest = (req: Request) => req.method === "POST" && /^\/api\/auth\//.test(req.baseUrl + req.path);
+
 /**
- * Reads the session cookie and attaches req.user. No session, or one that is unknown or expired, is a
- * guest. When the database cannot say, the request ends with 503: a guest is shown demo figures, and
- * a signed-in person must never take those for their own.
+ * Reads the session cookie and attaches req.user with the workspace the request works in: the one it
+ * names in X-Workspace-Id, or without the header the one the session remembers. A named workspace
+ * the person is not a member of is answered with 409 before any route, never replaced by another.
+ * No session, or one that is unknown or expired, is a guest. When the database cannot say, the request
+ * ends with 503: a guest is shown demo figures, and a signed-in person must never take those for their own.
  */
 export async function attachUser(req: Request, res: Response, next: NextFunction) {
   if (req.user) return next();
@@ -140,7 +147,14 @@ export async function attachUser(req: Request, res: Response, next: NextFunction
     if (row) {
       // Resolved before anything is attached: a request is either fully signed in, with a
       // workspace, or anonymous.
-      const workspace = await resolveWorkspace(row.id, row.workspaceId, personalWorkspaceName(row.name, row.email));
+      const named = req.get(WORKSPACE_HEADER);
+      const workspace = named === undefined
+        ? await resolveWorkspace(row.id, row.workspaceId, personalWorkspaceName(row.name, row.email))
+        : await namedWorkspace(row.id, named);
+      if (!workspace && !isAccountRequest(req)) {
+        res.status(409).json({ error: "WORKSPACE_CHANGED" });
+        return;
+      }
       req.user = { id: row.id, email: row.email, name: row.name };
       req.sessionHash = sessionHash;
       req.workspace = workspace;

@@ -153,6 +153,7 @@ The mobile menu (`components/shell.tsx`) traps focus, closes on Escape, returns 
 | Interface language | `localStorage` | until changed |
 | Period and comparison | `localStorage` | until changed |
 | Demo mode | `sessionStorage` | the browser tab |
+| Open workspace | `sessionStorage`, with the session on the server as the default for a new tab | the browser tab, until sign-out |
 | Uploaded sales file (Overview) | `localStorage` | until removed |
 | Picked product or client | URL (Products, Content, Media plans) | the link |
 | Filters inside a screen | memory | the visit |

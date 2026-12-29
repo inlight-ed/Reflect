@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useCallback } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Redirect, Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 import type { ReactNode } from 'react';
@@ -6,7 +6,7 @@ import { ErrorBoundary, type ErrorFallbackProps } from '@/components/error-bound
 import { ErrorState, LoadingState } from '@/components/common';
 import { Shell } from '@/components/shell';
 import { I18nProvider, useI18n } from '@/lib/i18n';
-import { ToastProvider } from '@/components/ui';
+import { ToastProvider, useToast } from '@/components/ui';
 import { PeriodProvider } from '@/lib/period';
 import { SessionProvider, useSession } from '@/lib/session';
 import { nextPath } from '@/lib/next-path';
@@ -48,7 +48,8 @@ function Splash() {
 
 /** App pages need a session or an explicit demo; everyone else starts on the landing page. */
 function Gate({ children }: { children: ReactNode }) {
-  const { loading, signedIn, demo } = useSession();
+  const { loading, signedIn, demo, sessionError, retrySession } = useSession();
+  if (sessionError && !demo) return <ErrorState error={sessionError} onRetry={retrySession} />;
   if (loading) return <Splash />;
   if (!signedIn && !demo) return <Redirect to="/" />;
   return <>{children}</>;
@@ -59,7 +60,8 @@ function AppRoutes() {
   const [location] = useLocation();
   // A person limited to some clients only has media plans and settings; other pages are workspace-wide data.
   if (workspace?.restricted && !location.startsWith('/media-plans') && location !== '/settings') return <Redirect to="/media-plans" />;
-  return <Shell><ErrorBoundary FallbackComponent={LocalizedErrorFallback}><Suspense fallback={<LoadingState />}><Switch>
+  // Another workspace opens the page anew: a half-filled form for one client must not be saved for another.
+  return <Shell><ErrorBoundary key={workspace?.id} FallbackComponent={LocalizedErrorFallback}><Suspense fallback={<LoadingState />}><Switch>
     <Route path="/overview" component={OverviewPage} />
     <Route path="/advertising" component={AdvertisingPage} />
     <Route path="/products" component={ProductsPage} />
@@ -78,9 +80,9 @@ function AppRoutes() {
 }
 
 function Router() {
-  const { loading, signedIn, demo } = useSession();
+  const { loading, signedIn, demo, sessionError, retrySession } = useSession();
   return <Suspense fallback={<Splash />}><Switch>
-    <Route path="/">{loading ? <Splash /> : signedIn || demo ? <Redirect to="/overview" /> : <LandingPage />}</Route>
+    <Route path="/">{sessionError && !demo ? <ErrorState error={sessionError} onRetry={retrySession} /> : loading ? <Splash /> : signedIn || demo ? <Redirect to="/overview" /> : <LandingPage />}</Route>
     <Route path="/invite/:token"><InvitePage /></Route>
     <Route path="/login">{signedIn ? <Redirect to={nextPath()} /> : <AuthPage mode="login" />}</Route>
     <Route path="/forgot-password">{signedIn ? <Redirect to="/overview" /> : <ForgotPasswordPage />}</Route>
@@ -96,8 +98,16 @@ function Toasts({ children }: { children: ReactNode }) {
   return <ToastProvider closeLabel={t('toast.close')}>{children}</ToastProvider>;
 }
 
+/** The session, with a word to the person when their workspace is gone and another one opens instead. */
+function Session({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
+  const toast = useToast();
+  const onWorkspaceLost = useCallback(() => { toast.info(t('workspace.changed'), { key: 'workspace-changed', testId: 'toast-workspace-changed' }); }, [toast, t]);
+  return <SessionProvider onWorkspaceLost={onWorkspaceLost}>{children}</SessionProvider>;
+}
+
 function App() {
-  return <QueryClientProvider client={queryClient}><I18nProvider><Toasts><SessionProvider><PeriodProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><Router /></WouterRouter></PeriodProvider></SessionProvider></Toasts></I18nProvider></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><I18nProvider><Toasts><Session><PeriodProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><Router /></WouterRouter></PeriodProvider></Session></Toasts></I18nProvider></QueryClientProvider>;
 }
 
 export default App;

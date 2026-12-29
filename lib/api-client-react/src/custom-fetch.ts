@@ -17,6 +17,11 @@ const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 
 let _baseUrl: string | null = null;
 let _authTokenGetter: AuthTokenGetter | null = null;
+let _workspaceGetter: (() => string | null) | null = null;
+let _workspaceRefused: ((workspaceId: string) => void) | null = null;
+
+/** Names the workspace a request works in, so tabs that share a session cannot mix workspaces. */
+export const WORKSPACE_HEADER = "x-workspace-id";
 
 /**
  * Set a base URL that is prepended to every relative request URL
@@ -42,6 +47,26 @@ export function setBaseUrl(url: string | null): void {
  */
 export function setAuthTokenGetter(getter: AuthTokenGetter | null): void {
   _authTokenGetter = getter;
+}
+
+/**
+ * Register a getter for the workspace the page shows. Its id is sent with every request, unless the
+ * call sets the header itself (an empty value sends none). Pass `null` to clear the getter.
+ */
+export function setWorkspaceGetter(getter: (() => string | null) | null): void {
+  _workspaceGetter = getter;
+}
+
+/**
+ * Called with the workspace id when the API refuses it (409 WORKSPACE_CHANGED: the person is no
+ * longer a member). Not called for a request that set the header itself: its caller handles that.
+ */
+export function onWorkspaceRefused(handler: ((workspaceId: string) => void) | null): void {
+  _workspaceRefused = handler;
+}
+
+export function isWorkspaceRefused(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 409 && getStringField(error.data, "error") === "WORKSPACE_CHANGED";
 }
 
 function isRequest(input: RequestInfo | URL): input is Request {
@@ -337,6 +362,10 @@ export async function customFetch<T = unknown>(
 
   const headers = mergeHeaders(isRequest(input) ? input.headers : undefined, headersInit);
 
+  const workspaceId = headers.has(WORKSPACE_HEADER) ? null : (_workspaceGetter?.() ?? null);
+  if (workspaceId) headers.set(WORKSPACE_HEADER, workspaceId);
+  else if (headers.get(WORKSPACE_HEADER) === "") headers.delete(WORKSPACE_HEADER);
+
   if (
     typeof init.body === "string" &&
     !headers.has("content-type") &&
@@ -364,7 +393,9 @@ export async function customFetch<T = unknown>(
 
   if (!response.ok) {
     const errorData = await parseErrorBody(response, method);
-    throw new ApiError(response, errorData, requestInfo);
+    const error = new ApiError(response, errorData, requestInfo);
+    if (workspaceId && isWorkspaceRefused(error)) _workspaceRefused?.(workspaceId);
+    throw error;
   }
 
   return (await parseSuccessBody(response, responseType, requestInfo)) as T;

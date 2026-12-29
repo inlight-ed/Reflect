@@ -59,7 +59,7 @@ export function ResetPasswordPage() {
   const { t } = useI18n();
   const search = useSearch();
   const token = new URLSearchParams(search).get('token') ?? '';
-  const { refresh, leaveDemo } = useSession();
+  const { enteredWorkspace, leaveDemo } = useSession();
   const [, navigate] = useLocation();
   const reset = useResetPassword();
   const [password, setPassword] = useState('');
@@ -71,7 +71,8 @@ export function ResetPasswordPage() {
     try {
       await reset.mutateAsync({ data: { token, password } });
       leaveDemo();
-      await refresh();
+      // Perhaps another person than before in this tab: their own workspace opens, with nothing cached.
+      await enteredWorkspace(null);
       navigate('/overview');
     } catch (err) {
       setError(errorMessage(err, t));

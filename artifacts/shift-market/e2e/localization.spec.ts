@@ -592,6 +592,29 @@ test('states: signing in while the data page is open keeps the page working', as
 // A timestamp the server makes at the moment of the request is not a data update: none is shown for it.
 const freshnessRoutes = ['/overview', '/attention', '/products', '/advertising', '/external-media'];
 
+test('states: when the session cannot be checked, a signed-in person gets an error with retry, not the start page', async ({ page }) => {
+  await page.goto('/register');
+  await page.getByTestId('input-email').fill(`e2e-outage-${Date.now()}@example.kz`);
+  await page.getByTestId('input-password').fill('password-123');
+  await page.getByTestId('button-auth-submit').click();
+  await expect(page.getByTestId('onboarding')).toBeVisible();
+
+  for (const path of ['/products', '/']) {
+    await page.route('**/api/auth/me', (route) => route.fulfill({ status: 503, headers: { 'Retry-After': '5' }, json: { error: 'TEMPORARILY_UNAVAILABLE' } }));
+    await page.goto(path);
+    await expect(page.getByTestId('status-error')).toHaveAttribute('data-error-kind', 'server');
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    // A retry that fails again keeps the message on screen.
+    await page.getByTestId('button-retry').click();
+    await expect(page.getByTestId('button-retry')).toBeEnabled();
+    await expect(page.getByTestId('status-error')).toBeVisible();
+    await page.unroute('**/api/auth/me');
+    await page.getByTestId('button-retry').click();
+    await expect(page.getByTestId('workspace-switcher')).toBeVisible();
+    await expect(page).toHaveURL(path === '/' ? /\/overview$/ : /\/products$/);
+  }
+});
+
 test('freshness: an empty workspace shows no update time', async ({ page }) => {
   await page.goto('/register');
   await page.getByTestId('input-email').fill(`fresh-empty-${Date.now()}@example.kz`);
@@ -973,6 +996,101 @@ test('agency: one sign-in, an agency next to the shop, and a viewer invited by l
 
   await page.reload();
   await expect(page.getByTestId(`member-agency-viewer-${stamp}@example.kz`)).toContainText('Наблюдатель');
+  await context.close();
+});
+
+test('seller: two tabs with two workspaces keep to their own; an import lands in the one its tab shows', async ({ page }) => {
+  const stamp = Date.now();
+  await page.goto('/register');
+  await page.getByTestId('input-email').fill(`tabs-${stamp}@example.kz`);
+  await page.getByTestId('input-password').fill('password-123');
+  await page.getByTestId('button-auth-submit').click();
+  const first = `tabs-${stamp}`;
+  await expect(page.getByTestId('workspace-name')).toHaveText(first);
+  await page.goto('/data');
+  await page.getByTestId('input-data-file').setInputFiles(new URL('./fixtures/products.csv', import.meta.url).pathname);
+  await expect(page.getByTestId('import-card')).toHaveCount(1);
+
+  // The second tab opens another workspace; the session now remembers that one.
+  const other = await page.context().newPage();
+  await other.goto('/overview');
+  await other.getByTestId('workspace-switcher').click();
+  await other.getByTestId('workspace-create-shop').click();
+  await other.getByTestId('workspace-new-name').fill(`Второй ${stamp}`);
+  await other.getByTestId('workspace-create-submit').click();
+  await expect(other.getByTestId('workspace-name')).toHaveText(`Второй ${stamp}`);
+
+  // The first tab still shows the first workspace, so its import goes there and it stays there.
+  await page.getByTestId('button-import').click();
+  await expect(page.getByText(/Загружено строк/)).toHaveCount(1);
+  await expect(page.getByTestId('workspace-name')).toHaveText(first);
+  const products = async (tab: Page) => {
+    const answer = tab.waitForResponse((response) => response.url().endsWith('/api/data/status'));
+    await tab.goto('/data');
+    return ((await (await answer).json()) as { products: number }).products;
+  };
+  // Each tab also keeps its workspace over a reload.
+  expect(await products(other)).toBe(0);
+  await expect(other.getByTestId('workspace-name')).toHaveText(`Второй ${stamp}`);
+  expect(await products(page)).toBeGreaterThan(0);
+  await expect(page.getByTestId('workspace-name')).toHaveText(first);
+
+  // Switching inside a tab still works and shows the other workspace's data.
+  await page.getByTestId('workspace-switcher').click();
+  await page.getByRole('button', { name: `Второй ${stamp}` }).click();
+  await expect(page.getByTestId('workspace-name')).toHaveText(`Второй ${stamp}`);
+  expect(await products(page)).toBe(0);
+});
+
+test('seller: a tab whose workspace was taken away moves to another one, and a new sign-in starts afresh', async ({ page, browser }) => {
+  const stamp = Date.now();
+  const signUp = async (tab: Page, tag: string) => {
+    await tab.goto('/register');
+    await tab.getByTestId('input-email').fill(`${tag}-${stamp}@example.kz`);
+    await tab.getByTestId('input-password').fill('password-123');
+    await tab.getByTestId('button-auth-submit').click();
+    await expect(tab.getByTestId('workspace-name')).toHaveText(`${tag}-${stamp}`);
+  };
+  await signUp(page, 'lost-owner');
+  const invite = (await (await page.request.post('/api/workspace/invites', { data: { role: 'MEMBER' } })).json()) as { token: string };
+  const context = await browser.newContext();
+  const guest = await context.newPage();
+  await signUp(guest, 'lost-guest');
+  await guest.goto(`/invite/${invite.token}`);
+  await guest.getByTestId('invite-accept').click();
+  await expect(guest.getByTestId('workspace-name')).toHaveText(`lost-owner-${stamp}`);
+  await guest.goto('/data');
+  await expect(guest.getByTestId('data-summary-loading')).toHaveCount(0);
+
+  const members = (await (await page.request.get('/api/workspace/members')).json()) as Array<{ userId: string; email: string }>;
+  const removed = members.find((member) => member.email.startsWith('lost-guest'))!;
+  expect((await page.request.delete(`/api/workspace/members/${removed.userId}`)).status()).toBe(204);
+
+  // The next request is refused; the tab says so once, opens the person's own workspace and goes on working.
+  let refused = 0;
+  guest.on('response', (response) => { if (response.status() === 409) refused += 1; });
+  await guest.getByTestId('button-refresh-workspace').click();
+  await expect(guest.getByTestId('workspace-name')).toHaveText(`lost-guest-${stamp}`);
+  await expect(guest.getByTestId('toast-workspace-changed')).toBeVisible();
+  await expect(guest.getByTestId('dropzone')).toBeVisible();
+  await expect(guest.getByTestId('status-error')).toHaveCount(0);
+  await expect(guest.getByTestId('data-summary-error')).toHaveCount(0);
+  const settled = refused;
+  expect(settled).toBeGreaterThan(0);
+  await guest.getByTestId('button-refresh-workspace').click();
+  await guest.reload();
+  await expect(guest.getByTestId('workspace-name')).toHaveText(`lost-guest-${stamp}`);
+  expect(refused, 'no further refused requests').toBe(settled);
+
+  // Somebody else signs in in the same tab: nothing of the previous person's choice is left.
+  await guest.getByTestId('button-sidebar-logout').click();
+  await expect(guest).toHaveURL(/\/$/);
+  await guest.goto('/login');
+  await guest.getByTestId('input-email').fill(`lost-owner-${stamp}@example.kz`);
+  await guest.getByTestId('input-password').fill('password-123');
+  await guest.getByTestId('button-auth-submit').click();
+  await expect(guest.getByTestId('workspace-name')).toHaveText(`lost-owner-${stamp}`);
+  expect(refused, 'the new person is not refused').toBe(settled);
   await context.close();
 });
 

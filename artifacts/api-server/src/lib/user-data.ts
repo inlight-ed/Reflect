@@ -81,7 +81,8 @@ export function normalizeOrders(rows: OrderInput[], source: string) {
 
 const chunk = <T,>(items: T[], size: number) => Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, i * size + size));
 
-export async function importOrders(workspaceId: string, rows: OrderInput[], source: string, fileName: string | null) {
+/** `log: false` leaves the import history to the caller: a sync stores many batches but is one line there. */
+export async function importOrders(workspaceId: string, rows: OrderInput[], source: string, fileName: string | null, { log = true } = {}) {
   const normalized = normalizeOrders(rows, source);
   if (!normalized.length) throw new ImportValidationError("NO_VALID_ROWS");
   const { db, ordersTable, importsTable } = await database();
@@ -93,9 +94,14 @@ export async function importOrders(workspaceId: string, rows: OrderInput[], sour
         set: { orderedAt: sql`excluded.ordered_at`, productName: sql`excluded.product_name`, quantity: sql`excluded.quantity`, amount: sql`excluded.amount`, status: sql`excluded.status`, sku: sql`excluded.sku`, source: sql`excluded.source` },
       });
     }
-    await tx.insert(importsTable).values({ id: randomUUID(), workspaceId, kind: "ORDERS", source, fileName, rows: normalized.length });
+    if (log) await tx.insert(importsTable).values({ id: randomUUID(), workspaceId, kind: "ORDERS", source, fileName, rows: normalized.length });
   });
   return { accepted: normalized.length, skipped: rows.length - normalized.length };
+}
+
+export async function logImport(workspaceId: string, kind: "ORDERS" | "PRODUCTS" | "ADS", source: string, rows: number) {
+  const { db, importsTable } = await database();
+  await db.insert(importsTable).values({ id: randomUUID(), workspaceId, kind, source, fileName: null, rows });
 }
 
 const finite = (value: number | null | undefined, min = 0, max = 1e12) => (value === null || value === undefined || !Number.isFinite(value) ? null : Math.min(max, Math.max(min, value)));

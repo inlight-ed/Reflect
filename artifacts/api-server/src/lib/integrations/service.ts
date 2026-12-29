@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, lt, notInArray, or, isNull, sql } from "drizzle-orm";
 import type { SourceMessageKey } from "@workspace/api-zod";
 import { limitConcurrency } from "../concurrency";
 import { database } from "../database";
 import { logger, safeError } from "../logger";
-import { importOrders, importProducts } from "../user-data";
+import { importOrders, importProducts, logImport } from "../user-data";
 import { fetchKaspiOrders, KaspiError, testKaspiToken } from "./kaspi";
 import { listMcpTools, McpError } from "./mcp";
 import { fetchMoyskladStock, MoyskladError, testMoyskladToken } from "./moysklad";
-import { deleteIntegration, getIntegration, listIntegrations, saveIntegration, updateIntegrationStatus, type IntegrationKind } from "./store";
+import { deleteIntegration, getIntegration, listIntegrations, oldestOpenOrder, saveIntegration, storedOrders, updateIntegrationStatus, updateOrderStatuses, type IntegrationKind } from "./store";
 
 export const CONNECTION_KINDS: IntegrationKind[] = ["KASPI_API", "MOYSKLAD", "REDSTAT_MCP", "CUSTOM_MCP"];
 
@@ -99,12 +99,18 @@ const ownRuns = new Set<string>();
  * send 50 crawls to Kaspi and MoySklad at the same moment. The rest wait their turn.
  */
 export const syncSlots = limitConcurrency(Math.max(1, Number(process.env["SYNC_CONCURRENCY"]) || 4));
+const DAY_MS = 86_400_000;
+/** How far back the first load goes. */
+const KASPI_FIRST_LOAD_DAYS = 60;
 /**
- * Kaspi orders change status for up to 3 days after they are created, and the API cannot filter
- * by change date, so each sync re-reads the last 3 days before the previous complete sync, plus a
- * day of margin.
+ * Kaspi cannot filter by change date, and an order can be returned weeks after it was delivered, so
+ * each sync lists the last 30 days before the previous complete sync again. Lists are cheap: the lines
+ * of an order are read only once.
  */
-export const KASPI_OVERLAP_DAYS = 4;
+export const KASPI_OVERLAP_DAYS = 30;
+/** An order still on its way is followed for longer, but not for ever. */
+const KASPI_OPEN_ORDER_DAYS = 90;
+const KASPI_MAX_DAYS = 365;
 const RETRY_DELAYS_MS = [2_000, 6_000];
 
 const transient = (error: unknown) =>
@@ -145,29 +151,64 @@ export async function startSync(workspaceId: string, kind: IntegrationKind) {
   void syncSlots.run(
     () => runSync(workspaceId, kind, runId, stored),
     async () => { await db.update(syncRunsTable).set({ startedAt: new Date(), heartbeatAt: new Date() }).where(eq(syncRunsTable.id, runId)); },
-  ).catch((err) => logger.error({ err: safeError(err), kind }, "Sync crashed"))
+  ).then(async (more) => { if (more) await startSync(workspaceId, kind); }) // Behind the sellers already waiting.
+    .catch((err) => logger.error({ err: safeError(err), kind }, "Sync crashed"))
     .finally(() => ownRuns.delete(runId));
   return { ...(await view(workspaceId, kind)), status: "SYNCING" as const };
 }
 
+/** Where a sync starts reading: early enough for late status changes, and never after the last complete sync. */
+async function kaspiSince(workspaceId: string, completeThrough: Date | undefined, now: number) {
+  if (!completeThrough) return new Date(now - KASPI_FIRST_LOAD_DAYS * DAY_MS);
+  const limit = new Date(now - KASPI_OPEN_ORDER_DAYS * DAY_MS);
+  const open = await oldestOpenOrder(workspaceId, limit);
+  const recheck = Math.min(completeThrough.getTime() - KASPI_OVERLAP_DAYS * DAY_MS, open?.getTime() ?? now);
+  return new Date(Math.min(completeThrough.getTime(), Math.max(limit.getTime(), recheck)));
+}
+
+/**
+ * Reads new orders and status changes, storing each batch as it comes. The stored orders are the
+ * progress: a run that was cut short or used up its share is continued by the next one, which skips
+ * them. The first load goes from the newest order back; later ones go forward from the last complete
+ * sync, so the stored orders never have a hole before the date the data is said to reach.
+ */
+async function syncKaspiOrders(workspaceId: string, token: string, completeThrough: Date | undefined, now: number) {
+  const since = await kaspiSince(workspaceId, completeThrough, now);
+  let added = 0;
+  let changed = 0;
+  const { truncated } = await fetchKaspiOrders(token, KASPI_MAX_DAYS, since, {
+    known: await storedOrders(workspaceId, new Date(since.getTime() - DAY_MS)),
+    oldestFirst: completeThrough !== undefined,
+    onBatch: async ({ lines, changes }) => {
+      if (lines.length) added += (await importOrders(workspaceId, lines, "KASPI_API", null, { log: false })).accepted;
+      if (changes.length) changed += await updateOrderStatuses(workspaceId, changes);
+    },
+  });
+  if (added + changed) await logImport(workspaceId, "ORDERS", "KASPI_API", added + changed);
+  return { added, rows: added + changed, truncated };
+}
+
+/** Returns true when there is more to read and another run should follow. */
 async function runSync(workspaceId: string, kind: IntegrationKind, runId: string, stored: NonNullable<Awaited<ReturnType<typeof getIntegration>>>) {
   const { db, syncRunsTable } = await database();
   const started = Date.now();
   let rows: number | null = null;
   let detail: SourceMessageKey;
   let ok = true;
+  let more = false;
   try {
     if (kind === "KASPI_API") {
-      // completeThrough = the start of the last sync that read everything. Later syncs begin a few
-      // days before it. A truncated sync does not move it, so what it missed is read again.
+      // completeThrough = the start of the last sync that read everything. A truncated sync does not
+      // move it, so what it missed is read by the next one.
       const previous = typeof stored.meta?.completeThrough === "string" ? new Date(stored.meta.completeThrough) : undefined;
-      const since = previous && !Number.isNaN(previous.getTime()) ? new Date(previous.getTime() - KASPI_OVERLAP_DAYS * 86_400_000) : undefined;
-      const { lines, truncated } = await fetchKaspiOrders(stored.secret!, 60, since);
-      const result = lines.length ? await importOrders(workspaceId, lines, "KASPI_API", null) : { accepted: 0 };
-      rows = result.accepted;
-      detail = truncated ? "connector.sync.truncated" : "connector.sync.done";
-      const completeThrough = truncated ? previous?.toISOString() : new Date(started).toISOString();
-      await updateIntegrationStatus(workspaceId, kind, "CONNECTED", detail, { meta: { imported: result.accepted, ...(completeThrough ? { completeThrough } : {}) }, lastSyncAt: new Date() });
+      const known = previous && !Number.isNaN(previous.getTime()) ? previous : undefined;
+      const result = await syncKaspiOrders(workspaceId, stored.secret!, known, started);
+      rows = result.rows;
+      // A run that added nothing would only repeat itself.
+      more = result.truncated && result.added > 0;
+      detail = result.truncated ? "connector.sync.truncated" : "connector.sync.done";
+      const completeThrough = result.truncated ? known?.toISOString() : new Date(started).toISOString();
+      await updateIntegrationStatus(workspaceId, kind, "CONNECTED", detail, { meta: { imported: rows, ...(completeThrough ? { completeThrough } : {}) }, lastSyncAt: new Date() });
     } else if (kind === "MOYSKLAD") {
       const products = await withRetries(() => fetchMoyskladStock(stored.secret!));
       const result = products.length ? await importProducts(workspaceId, products, "MOYSKLAD", null) : { accepted: 0 };
@@ -185,7 +226,8 @@ async function runSync(workspaceId: string, kind: IntegrationKind, runId: string
     await updateIntegrationStatus(workspaceId, kind, "ERROR", detail);
   }
   await db.update(syncRunsTable).set({ status: ok ? "DONE" : "FAILED", detail, rows, finishedAt: new Date() }).where(eq(syncRunsTable.id, runId));
-  logger.info({ kind, ok, rows, ms: Date.now() - started }, "Sync finished");
+  logger.info({ kind, ok, rows, more, ms: Date.now() - started }, "Sync finished");
+  return more;
 }
 
 /** Waits for a background sync to finish (tests and scripts). */
@@ -211,8 +253,8 @@ export async function recentSyncRuns(workspaceId: string, limit = 10) {
 
 /**
  * Picks up syncs whose instance died or was redeployed mid-run: their lock is released and the
- * sync starts again from the last complete point (Kaspi re-reads a few days of overlap, imports
- * are upserts), so a restart costs a little time, never data. Runs on startup and every few minutes.
+ * sync starts again (Kaspi orders stored before the stop are not read twice, imports are upserts),
+ * so a restart costs a little time, never data. Runs on startup and every few minutes.
  */
 export async function resumeInterruptedSyncs(limit = 50) {
   const { db, syncRunsTable } = await database();
@@ -236,14 +278,64 @@ export async function resumeInterruptedSyncs(limit = 50) {
 export function scheduleSyncRecovery() {
   const beat = async () => {
     if (!ownRuns.size) return;
-    const { db, syncRunsTable } = await database();
-    await db.update(syncRunsTable).set({ heartbeatAt: new Date() })
-      .where(and(eq(syncRunsTable.status, "RUNNING"), inArray(syncRunsTable.id, [...ownRuns])));
+    const { db, syncRunsTable, integrationsTable } = await database();
+    const alive = await db.update(syncRunsTable).set({ heartbeatAt: new Date() })
+      .where(and(eq(syncRunsTable.status, "RUNNING"), inArray(syncRunsTable.id, [...ownRuns])))
+      .returning({ workspaceId: syncRunsTable.workspaceId, kind: syncRunsTable.kind });
+    // A long run, or a long wait in the queue, must not look like an interrupted one in the settings.
+    for (const run of alive) {
+      await db.update(integrationsTable).set({ updatedAt: new Date() })
+        .where(and(eq(integrationsTable.workspaceId, run.workspaceId), eq(integrationsTable.kind, run.kind), eq(integrationsTable.status, "SYNCING")));
+    }
   };
   const sweep = () => resumeInterruptedSyncs().catch((err) => logger.warn({ err: safeError(err) }, "Sync recovery failed"));
   setInterval(() => void beat().catch((err) => logger.warn({ err: safeError(err) }, "Sync heartbeat failed")), HEARTBEAT_EVERY_MS).unref();
   setTimeout(() => void sweep(), 30_000).unref();
   setInterval(() => void sweep(), HEARTBEAT_TIMEOUT_MS).unref();
+}
+
+/** Hours between automatic syncs (SYNC_EVERY_HOURS): 6 unless set, 0 turns them off. */
+export function syncEveryHours(value = process.env["SYNC_EVERY_HOURS"]) {
+  const hours = value?.trim() ? Number(value) : NaN;
+  return Number.isFinite(hours) ? Math.max(0, hours) : 6;
+}
+
+const AUTO_SYNC_KINDS: IntegrationKind[] = ["KASPI_API", "MOYSKLAD"];
+/** The source refused the token: asking again changes nothing until the seller enters another one. */
+const REJECTED: SourceMessageKey[] = ["connector.kaspi.invalid_token", "connector.moysklad.invalid_token"];
+const AUTO_SYNC_CHECK_MS = 10 * 60_000;
+
+/**
+ * Connections whose last sync, successful or not, began more than `hours` ago. Counting failed ones
+ * too means a source that is down is asked once a period, not at every check.
+ */
+export async function dueSyncs(hours: number, limit = 500) {
+  const { db, integrationsTable: i, syncRunsTable: r } = await database();
+  const last = sql`(select max(${r.startedAt}) from ${r} where ${r.workspaceId} = ${i.workspaceId} and ${r.kind} = ${i.kind})`;
+  const rows = await db.select({ workspaceId: i.workspaceId, kind: i.kind }).from(i)
+    .where(and(
+      inArray(i.kind, AUTO_SYNC_KINDS),
+      isNotNull(i.secret),
+      inArray(i.status, ["CONNECTED", "ERROR"]),
+      or(isNull(i.detail), notInArray(i.detail, REJECTED)),
+      sql`coalesce(${last}, '-infinity') < ${new Date(Date.now() - hours * 3_600_000)}`,
+    ))
+    .orderBy(sql`${last} asc nulls first`).limit(limit);
+  return rows as Array<{ workspaceId: string; kind: IntegrationKind }>;
+}
+
+/** Keeps connected shops up to date without anyone pressing "Sync". startSync's lock covers several instances. */
+export function scheduleAutoSync() {
+  const hours = syncEveryHours();
+  if (!hours) return;
+  const check = async () => {
+    const due = await dueSyncs(hours);
+    for (const { workspaceId, kind } of due) await startSync(workspaceId, kind);
+    if (due.length) logger.info({ started: due.length }, "Automatic syncs started");
+  };
+  const run = () => void check().catch((err) => logger.warn({ err: safeError(err) }, "Automatic sync check failed"));
+  setTimeout(run, 60_000).unref();
+  setInterval(run, AUTO_SYNC_CHECK_MS).unref();
 }
 
 /**

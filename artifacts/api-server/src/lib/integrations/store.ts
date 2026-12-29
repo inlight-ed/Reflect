@@ -1,5 +1,6 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, gte, inArray, min, ne } from "drizzle-orm";
 import { database } from "../database";
+import type { KnownOrder, StatusChange } from "./kaspi";
 import { decryptSecret, encryptSecret, openSecret, secretHint } from "../security";
 
 export type IntegrationKind = "KASPI_API" | "MOYSKLAD" | "REDSTAT_MCP" | "CUSTOM_MCP";
@@ -80,4 +81,44 @@ export async function listIntegrations(workspaceId: string) {
       updatedAt: row.updatedAt,
     };
   });
+}
+
+/** Orders created since `from`, by code: what a Kaspi sync compares its lists with. */
+export async function storedOrders(workspaceId: string, from: Date): Promise<Map<string, KnownOrder>> {
+  const { db, ordersTable } = await database();
+  const rows = await db.selectDistinct({ orderCode: ordersTable.orderCode, status: ordersTable.status, source: ordersTable.source })
+    .from(ordersTable).where(and(eq(ordersTable.workspaceId, workspaceId), gte(ordersTable.orderedAt, from)));
+  const orders = new Map<string, KnownOrder>();
+  for (const row of rows) {
+    const order = orders.get(row.orderCode) ?? { statuses: new Set<string>(), fromApi: false };
+    order.statuses.add(row.status);
+    order.fromApi ||= row.source === "KASPI_API";
+    orders.set(row.orderCode, order);
+  }
+  return orders;
+}
+
+/** When the oldest order created since `from` that is still on its way was created. */
+export async function oldestOpenOrder(workspaceId: string, from: Date): Promise<Date | undefined> {
+  const { db, ordersTable } = await database();
+  const [row] = await db.select({ value: min(ordersTable.orderedAt) }).from(ordersTable)
+    .where(and(eq(ordersTable.workspaceId, workspaceId), eq(ordersTable.status, "PENDING"), gte(ordersTable.orderedAt, from)));
+  return row?.value ?? undefined;
+}
+
+/** Sets the new status on every stored line of the orders. Returns how many lines changed. */
+export async function updateOrderStatuses(workspaceId: string, changes: StatusChange[]): Promise<number> {
+  const { db, ordersTable } = await database();
+  let updated = 0;
+  await db.transaction(async (tx) => {
+    for (const status of new Set(changes.map((change) => change.status))) {
+      const codes = changes.filter((change) => change.status === status).map((change) => change.orderCode);
+      for (let start = 0; start < codes.length; start += 500) {
+        const result = await tx.update(ordersTable).set({ status })
+          .where(and(eq(ordersTable.workspaceId, workspaceId), inArray(ordersTable.orderCode, codes.slice(start, start + 500)), ne(ordersTable.status, status)));
+        updated += result.rowCount ?? 0;
+      }
+    }
+  });
+  return updated;
 }

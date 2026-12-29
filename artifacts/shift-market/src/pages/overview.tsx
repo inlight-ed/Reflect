@@ -8,7 +8,6 @@ import { useNow } from '@/lib/use-now';
 import { useLastData, useShownError } from '@/lib/query-state';
 import { ActionCard, BlockError, EmptyState, ErrorState, MetricCards, PageFrame, PageHead, PageSkeleton, RefreshingNotice, SectionTitle, SummaryCard, Timeline, demoSource } from '@/components/common';
 import { Card } from '@/components/ui';
-import { SalesDashboard } from '@/components/sales-dashboard';
 import BrandOverviewPage from '@/pages/brand-overview';
 import { AssumptionsNote, ForecastList, Onboarding, Outcomes, PeriodBar, RevenueChart } from '@/components/seller';
 
@@ -84,14 +83,12 @@ function ShopOverview() {
             : <EmptyState label="actions" />}</Card>}
       </section>
 
-      {seller ? (
+      {seller && (
         <section className="rf-overview-section">
           {dashboard.series && <RevenueChart series={dashboard.series} dataAsOf={dashboard.dataAsOf} />}
           <SectionTitle title={t('forecast.title')} note={t('forecast.note')} />
           <ForecastList items={dashboard.forecast ?? []} />
         </section>
-      ) : (
-        <section className="rf-overview-section"><SalesDashboard /></section>
       )}
 
       <section className="rf-overview-section" aria-labelledby="overview-signal">

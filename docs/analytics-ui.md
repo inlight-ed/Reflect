@@ -10,7 +10,7 @@ Related: `visual-direction.md` (C01), `interaction-patterns.md` (Phase 4), `ui-c
 
 | Screen | KPI blocks | Charts | Tables |
 |---|---|---|---|
-| Overview | `MetricCards` | `RevenueChart` (current vs previous), `SalesDashboard` (brand orders + one small chart per distributor) | — |
+| Overview | `MetricCards` | `RevenueChart` (current vs previous); brand overview only: `SalesDashboard` (brand orders + one small chart per distributor) | — |
 | Products | ad-hoc `.metric-card` | opportunity matrix (buttons, not Recharts) | products, seller table (`SellerTable`) |
 | Advertising | `MetricCards` ×2 | — | 2 |
 | Competitors | — | `MarketChart` (market by month) | segments, sellers |
@@ -100,7 +100,7 @@ One module for display formatting, `lib/format.ts` (money, counts and dates stay
 
 ### 2.6 Periods, comparisons and trust
 
-- The page period comes from `usePeriod`; a block whose period differs (market months, campaign windows, plan dates) says so in its head. Done in AN-6: the sales report names its months (`.block-scope`, "Месяцы отчёта: … Период страницы к нему не применяется"); the brand overview names RedStat and its date over seller prices and the campaign window over media; the market block already carries "RedStat · month".
+- The page period comes from `usePeriod`; a block whose period differs (market months, campaign windows, plan dates) says so in its head. Done in AN-6: the sales report names its months (`.block-scope`, "Месяцы отчёта: …"); the brand overview names RedStat and its date over seller prices and the campaign window over media; the market block already carries "RedStat · month".
 - The comparison is always named next to the change (to the previous period / to last year), never implied.
 - Source and freshness: the page shows them in `PageHead`; a block from another source (RedStat on Competitors) shows its own `DataSourceBadge`. Demo is always marked as demo (C01).
 

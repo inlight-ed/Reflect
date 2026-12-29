@@ -383,6 +383,8 @@ test('overview: the period\'s figures come first, then actions with their kind, 
   await expect(first.locator('.rf-action-impact')).toContainText('Ожидаемый эффект');
   // The demo's log covers a fixed window, and says so.
   await expect(page.locator('.rf-timeline-card .rf-card__meta')).toHaveText('последние 7 дней');
+  // A store has its own orders above; the brand's partner report belongs to the brand demo.
+  await expect(page.getByTestId('sales-dashboard')).toHaveCount(0);
 });
 
 test('overview: while loading, the page shows its own outline', async ({ page }) => {
@@ -661,9 +663,10 @@ test('brand demo: "Требует внимания" lists the card with undercut
 });
 
 test('charts: every chart has a text summary and can be read as a table', async ({ page }) => {
+  await page.evaluate(() => window.sessionStorage.setItem('reflect-demo', 'brand'));
   await page.goto('/overview');
   const chart = page.getByTestId('brand-orders-chart');
-  // The report keeps its own months; the block says so, since the page period does not apply (analytics-ui 2.6).
+  // The report keeps its own months, and the block names them (analytics-ui 2.6).
   await expect(page.getByTestId('sales-report-scope')).toContainText('Месяцы отчёта: июль 2026');
   // The picture is an image with a name and a one-line summary built from the points.
   await expect(chart.getByRole('img', { name: 'Динамика заказов бренда' })).toBeVisible();
@@ -673,10 +676,10 @@ test('charts: every chart has a text summary and can be read as a table', async 
   await expect(chart.getByTestId('brand-orders-chart-table-toggle')).toHaveAttribute('aria-expanded', 'true');
   const table = chart.getByRole('table', { name: 'Динамика заказов бренда' });
   await expect(table).toBeVisible();
-  await expect(table.getByRole('columnheader', { name: 'MonAmie' })).toBeVisible();
+  await expect(table.getByRole('columnheader', { name: 'Сеть 1' })).toBeVisible();
   await expect(table.locator('tbody tr')).toHaveCount(6);
   // Small multiples are named by their own summary.
-  await expect(page.getByTestId('chart-distributor-magnum').locator('div[role="img"]')).toHaveAttribute('aria-label', /^Magnum, /);
+  await expect(page.getByTestId('chart-distributor-сеть-1').locator('div[role="img"]')).toHaveAttribute('aria-label', /^Сеть 1, /);
 });
 
 test('competitors: the demo card shows who sells it and who pulls the price under the median', async ({ page }) => {
@@ -854,6 +857,17 @@ test('brand workspace: created from the switcher, it keeps its Kaspi cards on th
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Обзор бренда');
   // No card yet: the page asks for one instead of showing demo prices.
   await expect(page.getByTestId('brand-card-empty')).toBeVisible();
+  // No partner report yet: the page asks for the file and shows none of the demo's figures.
+  await expect(page.getByTestId('empty-partner-report')).toContainText('Excel или CSV');
+  await expect(page.getByTestId('brand-orders-chart')).toHaveCount(0);
+  await expect(page.locator('.rf-timeline-card .rf-card__meta')).toHaveCount(0);
+  await page.getByTestId('input-sales-report').setInputFiles({ name: 'broken.csv', mimeType: 'text/csv', buffer: Buffer.from('это не отчёт\n') });
+  await expect(page.getByTestId('status-sales-report')).toHaveClass(/rf-status--error/);
+  await page.getByTestId('input-sales-report').setInputFiles({ name: 'partners.csv', mimeType: 'text/csv', buffer: Buffer.from('период,дистрибьютор,заказы\n2026-07-01,Магнум,120\n2026-07-01,Сеть 1,80\n') });
+  await expect(page.getByTestId('chart-distributor-magnum')).toBeVisible();
+  await page.getByTestId('button-clear-sales-report').click();
+  await expect(page.getByTestId('status-sales-report')).toHaveText('Загруженный отчёт удалён.');
+  await expect(page.getByTestId('empty-partner-report')).toBeVisible();
   await page.getByTestId('input-brand-card').fill('11700213');
   await page.getByTestId('button-brand-card').click();
   await expect(page.getByTestId('brand-card-11700213')).toHaveAttribute('aria-pressed', 'true');
@@ -1771,6 +1785,7 @@ test('toast: sits above the phone bottom bar, at the bottom right on a desktop, 
 // AN-2: a change needs a base. One period or a zero previous period is "—" with its reason, never "+0%";
 // a change that rounds to zero is neutral, not green (C01-12).
 test('change: the sales summary shows no growth without a base and no colour for zero', async ({ page }) => {
+  await page.evaluate(() => window.sessionStorage.setItem('reflect-demo', 'brand'));
   await page.goto('/overview');
   await expect(page.getByTestId('sales-dashboard')).toBeVisible();
   const change = page.getByTestId('sales-summary-change');
@@ -1802,6 +1817,7 @@ test('change: the sales summary shows no growth without a base and no colour for
 });
 
 test('inline status: a failed sales file is an inline alert that stays, never a toast', async ({ page }) => {
+  await page.evaluate(() => window.sessionStorage.setItem('reflect-demo', 'brand'));
   await page.goto('/overview');
   await expect(page.getByTestId('sales-dashboard')).toBeVisible();
   const status = page.getByTestId('status-sales-report');

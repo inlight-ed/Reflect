@@ -148,7 +148,7 @@ const placements = correctedPlacementSeeds.map((placement) => {
 });
 
 const authoredTimeline = [
-  { id: "e1", date: "2026-08-10T09:00:00+05:00", label: "Meta Campaign START", kind: "MEDIA" as const, detail: "Beauty audience / ₸150K budget" },
+  { id: "e1", date: "2026-08-17T08:00:00+05:00", label: "Influencer campaign START", kind: "MEDIA" as const, detail: "Creator SPF Review / ₸60K budget" },
   { id: "e2", date: "2026-08-12T09:00:00+05:00", label: "Price -5%", kind: "PRICE" as const, detail: "Avène XeraCalm A.D липидовосполняющий крем 200 мл" },
   { id: "e3", date: "2026-08-15T09:00:00+05:00", label: "Kaspi Ads budget +30%", kind: "ADS" as const, detail: "Search placement" },
   { id: "e4", date: "2026-08-17T09:00:00+05:00", label: "Competitor X price -10%", kind: "COMPETITOR" as const, detail: "La Roche-Posay Anthelios UVmune 400 флюид SPF 50+ 50 мл" },
@@ -253,7 +253,7 @@ export function getAdvertising() {
       },
       activities: [
         { id: "meta-1", date: "2026-08-16T12:00:00+05:00", channel: "Meta Ads", eventType: "Creative refresh", explanation: "A product texture video replaced the static catalog cover for the skincare audience.", estimatedImpact: "+4–7% estimated orders" },
-        { id: "meta-2", date: "2026-08-12T09:20:00+05:00", channel: "Meta Ads", eventType: "Audience launch", explanation: "The demo Beauty Pulse audience was activated with a fixed KZT budget.", estimatedImpact: "+12 estimated orders" },
+        { id: "meta-2", date: "2026-08-12T09:20:00+05:00", channel: "Meta Ads", eventType: "Audience launch", explanation: "After Beauty Pulse ended, ads were launched to people who had watched its videos.", estimatedImpact: "+12 estimated orders" },
       ],
     },
     {
@@ -349,10 +349,12 @@ export function getProducts() {
   };
 }
 
+// One finished campaign with its full before / during / after, one that has just started, one planned.
+// Their dates keep out of each other's windows, so the finished one's effect is its own.
 const seedCampaigns = [
-  { id: "campaign-1", name: "Beauty Pulse", channel: "Meta", startDate: "2026-08-10", endDate: "2026-08-24", budget: 150000, objective: "Acquire skincare demand" },
-  { id: "campaign-2", name: "Creator SPF Review", channel: "Influencer", startDate: "2026-08-05", endDate: "2026-08-12", budget: 60000, objective: "Drive product discovery" },
-  { id: "campaign-3", name: "Search Demand Capture", channel: "Google", startDate: "2026-07-28", endDate: "2026-08-07", budget: 90000, objective: "Capture high intent" },
+  { id: "campaign-1", name: "Beauty Pulse", channel: "Meta", startDate: "2026-07-20", endDate: "2026-08-02", budget: 150000, objective: "Acquire skincare demand" },
+  { id: "campaign-2", name: "Creator SPF Review", channel: "Influencer", startDate: "2026-08-17", endDate: "2026-08-28", budget: 60000, objective: "Drive product discovery" },
+  { id: "campaign-3", name: "Search Demand Capture", channel: "Google", startDate: "2026-08-31", endDate: "2026-09-11", budget: 90000, objective: "Capture high intent" },
 ];
 
 function campaignStatus(startDate: string, endDate: string) {
@@ -365,18 +367,26 @@ function campaignStatus(startDate: string, endDate: string) {
 export async function getExternalMedia() {
   const seeds = seedCampaigns.map((campaign) => ({ ...campaign, startDate: demoDay(campaign.startDate), endDate: demoDay(campaign.endDate) }));
   const campaigns = seeds.map((campaign) => ({ ...campaign, status: campaignStatus(campaign.startDate, campaign.endDate) }));
+  // Beauty Pulse, whole shop: 14 days before it, its 14 days and the 14 days after, so the totals compare directly.
+  const [before, during, after] = [
+    { gmv: 2730000, orders: 543, units: 598 },
+    { gmv: 3120000, orders: 602, units: 663 },
+    { gmv: 2940000, orders: 567, units: 624 },
+  ];
+  const period = (label: "BEFORE" | "DURING" | "AFTER", value: typeof before) => ({
+    label,
+    ...value,
+    aov: Math.round(value.gmv / value.orders),
+    growth: Math.round((1000 * (value.gmv - before.gmv)) / before.gmv) / 10,
+  });
   const impact = {
-    campaignId: "campaign-1",
-    periods: [
-      { label: "BEFORE", gmv: 1320000, orders: 308, units: 354, aov: 4286, growth: 0 },
-      { label: "DURING", gmv: 1710000, orders: 384, units: 451, aov: 4453, growth: 29.5 },
-      { label: "AFTER", gmv: 1580000, orders: 362, units: 414, aov: 4365, growth: 19.7 },
-    ],
-    baseline: 1320000,
-    incremental: 390000,
+    campaignId: campaigns[0].id,
+    periods: [period("BEFORE", before), period("DURING", during), period("AFTER", after)],
+    baseline: before.gmv,
+    incremental: during.gmv - before.gmv,
     ...scoreConfidence([
       { key: "enough_history", met: true },
-      { key: "campaign_finished", met: false },
+      { key: "campaign_finished", met: campaigns[0].status === "COMPLETE" },
       { key: "no_overlap", met: true },
       { key: "trend_consistent", met: true },
     ]),
@@ -388,22 +398,18 @@ export async function getExternalMedia() {
     refreshedAt: demoRefreshedAt(),
     campaigns,
     selectedImpact: {
-      campaignId: "campaign-1",
-      campaignName: "Beauty Pulse",
-      periods: [
-        { label: "BEFORE", gmv: 1320000, orders: 308, units: 354, aov: 4286, growth: 0 },
-        { label: "DURING", gmv: 1710000, orders: 384, units: 451, aov: 4453, growth: 29.5 },
-        { label: "AFTER", gmv: 1580000, orders: 362, units: 414, aov: 4365, growth: 19.7 },
-      ],
-      baseline: 1320000,
-      incremental: 390000,
+      campaignId: impact.campaignId,
+      campaignName: campaigns[0].name,
+      periods: impact.periods,
+      baseline: impact.baseline,
+      incremental: impact.incremental,
       // Same score as the campaign breakdown, so the page never shows two confidences for one campaign.
       confidence: impact.confidence,
     },
     insight: {
       eyebrow: "ESTIMATED IMPACT · DEMO BASELINE",
       title: "Meta activation is associated with a wider demand lift.",
-      body: "GMV increased from a synthetic baseline of ₸1.32M to ₸1.71M during the campaign window. Treat this as estimated incremental sales, not exact causal attribution.",
+      body: "GMV grew from a synthetic baseline of ₸2.73M in the 14 days before the campaign to ₸3.12M in its 14 days, and stayed 7.7% above the baseline in the 14 days after it ended. Treat this as estimated incremental sales, not exact causal attribution.",
       confidence: impact.confidence,
       impact: "+₸390K estimated incremental sales",
       severity: "MEDIUM",

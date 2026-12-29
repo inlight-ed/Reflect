@@ -229,14 +229,15 @@ const demoMonths = Array.from({ length: 6 }, (_, index) => {
   return month.toISOString().slice(0, 10);
 });
 
+// Neutral names on purpose: the demo must not put invented orders under a real company. Shown through t().
 const demoRows: Row[] = [
-  [620, 710, 480, 330],
-  [690, 770, 530, 370],
-  [720, 810, 560, 390],
-  [760, 860, 600, 420],
-  [830, 940, 650, 450],
-  [900, 1010, 700, 480],
-].map(([monAmie, magnum, cosmart, frenchHouse], index) => ({ period: demoMonths[index], MonAmie: monAmie, Magnum: magnum, Cosmart: cosmart, "Французский дом": frenchHouse }));
+  [710, 620, 480, 330],
+  [770, 690, 530, 370],
+  [810, 720, 560, 390],
+  [860, 760, 600, 420],
+  [940, 830, 650, 450],
+  [1010, 900, 700, 480],
+].map(([first, second, third, fourth], index) => ({ period: demoMonths[index], "Сеть 1": first, "Сеть 2": second, "Сеть 3": third, "Сеть 4": fourth }));
 
 export const demoSalesReport: ImportedSalesReport = {
   fileName: "demo-sales-report.csv",

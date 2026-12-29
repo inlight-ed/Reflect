@@ -16,7 +16,10 @@ const item = (sku: string, extra: Partial<CatalogItem> = {}): CatalogItem =>
 describe("windows", () => {
   it("compares with the previous period or the same period a year ago", () => {
     const previous = windows(NOW, 30, "previous");
-    assert.equal(previous.comparison.to.getTime(), previous.current.from.getTime());
+    // 18 August 17:00 in Almaty: calendar days from 20 July, and the 30 days before cut at the same 17:00.
+    assert.equal(previous.current.from.getTime(), Date.parse("2026-07-20T00:00:00+05:00"));
+    assert.equal(NOW.getTime() - previous.comparison.to.getTime(), 30 * 86_400_000);
+    assert.equal(previous.current.from.getTime() - previous.comparison.from.getTime(), 30 * 86_400_000);
     const year = windows(NOW, 30, "year");
     assert.equal(NOW.getTime() - year.comparison.to.getTime(), 365 * 86_400_000);
   });
@@ -30,8 +33,8 @@ describe("adDayInWindow", () => {
     assert.equal(counted.length, 30);
   });
   it("leaves out today's spend until today's midday has passed", () => {
-    assert.equal(adDayInWindow(iso(0), windows(new Date("2026-08-18T09:00:00Z"), 30, "previous").current), false);
-    assert.equal(adDayInWindow(iso(0), windows(new Date("2026-08-18T15:00:00Z"), 30, "previous").current), true);
+    assert.equal(adDayInWindow(iso(0), windows(new Date("2026-08-18T11:00:00+05:00"), 30, "previous").current), false);
+    assert.equal(adDayInWindow(iso(0), windows(new Date("2026-08-18T13:00:00+05:00"), 30, "previous").current), true);
   });
 });
 

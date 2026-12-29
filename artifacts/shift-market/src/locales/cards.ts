@@ -24,6 +24,7 @@ export const cards: Catalog = {
   "card.trend.desc": ["{trend}% к прошлым 30 дням.", "Өткен 30 күнмен салыстырғанда {trend}%.", "{trend}% vs the previous 30 days."],
   "card.unknown.redstat": ["Нужны данные RedStat, подключите его в настройках.", "RedStat деректері керек, оны баптауларда қосыңыз.", "Needs RedStat data; connect it in Settings."],
   "card.unknown.orders": ["Мало данных о заказах.", "Тапсырыстар туралы деректер аз.", "Not enough order data."],
+  "card.unknown.trend": ["Сравнить не с чем: нет продаж за полные прошлые 30 дней.", "Салыстыратын ештеңе жоқ: өткен толық 30 күнде сату жоқ.", "Nothing to compare with: no sales for the previous 30 full days."],
   "card.themes.praise": ["Хвалят", "Мақтайды", "Praised for"],
   "card.themes.complaints": ["Жалуются", "Шағымданады", "Complaints"],
   "card.themes.ai": ["темы выделил ИИ", "тақырыптарды AI бөлді", "themes found by AI"],

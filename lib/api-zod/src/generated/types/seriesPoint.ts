@@ -9,6 +9,10 @@
 export interface SeriesPoint {
   period: string;
   total: number;
-  previous: number;
+  /**
+     * Null when the comparison period is not covered by the data
+     * @nullable
+     */
+  previous: number | null;
   orders: number;
 }

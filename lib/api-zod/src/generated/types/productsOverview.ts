@@ -15,6 +15,8 @@ export interface ProductsOverview {
   mode: DataMode;
   source: DataSource;
   refreshedAt: string;
+  /** False when the data does not cover the whole comparison period, so there are no changes to show */
+  comparisonAvailable?: boolean;
   products: Product[];
   dataIssues?: DataIssue[];
   matrix: ProductsOverviewMatrixItem[];

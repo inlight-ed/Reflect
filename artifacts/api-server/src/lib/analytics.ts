@@ -54,29 +54,46 @@ export function ordersEnd(lines: OrderLine[]): Date | null {
 
 export type Window = { from: Date; to: Date };
 
+/**
+ * `period` calendar days in Almaty, the same days the Kaspi cabinet shows, ending with the day the data
+ * reaches (`now`). That day may be known only in part, so the comparison is the same number of days cut at
+ * the same time of day: a morning is compared with a morning, not with a whole day.
+ */
 export function windows(now: Date, period: Period, compare: Compare): { current: Window; comparison: Window } {
-  const current = { from: new Date(now.getTime() - period * DAY), to: now };
+  // -1 ms: `now` is an exclusive end, so exactly midnight still belongs to the day before.
+  const current = { from: new Date(dayStart(now.getTime() - 1) - (period - 1) * DAY), to: now };
   const shift = compare === "year" ? 365 * DAY : period * DAY;
   return { current, comparison: { from: new Date(current.from.getTime() - shift), to: new Date(current.to.getTime() - shift) } };
+}
+
+/**
+ * Whether the earlier period can be compared with: the workspace's data must cover all of it. A part-covered
+ * period would turn flat sales into growth. It is the workspace's first order that counts, not the product's:
+ * a product that started selling later really had no sales before.
+ */
+export function hasComparison(lines: OrderLine[], now: Date, period: Period, compare: Compare): boolean {
+  const start = ordersStart(lines);
+  return start !== null && start <= windows(now, period, compare).comparison.from;
 }
 
 const inWindow = (date: Date, window: Window) => date >= window.from && date < window.to;
 
 /**
  * Ad spend comes per calendar day (YYYY-MM-DD), orders with an exact time. A day counts for the window
- * when its midday falls inside it, so a window of N days gets N days of spend: the first, partly covered
- * day does not add an extra day, and today's spend counts only once most of today's orders are in.
+ * when its midday in Almaty falls inside it, so a window of N days gets N days of spend, and the last day's
+ * spend counts only once most of that day's orders are in.
  */
 export const adDayInWindow = (day: string, window: Window) => {
-  const midday = Date.parse(`${day}T12:00:00Z`);
+  const midday = Date.parse(`${day}T12:00:00+05:00`);
   return midday >= window.from.getTime() && midday < window.to.getTime();
 };
 
 /** `delivered` counts lines that reached the buyer (sold or returned): the base for the return rate. */
 type Totals = { revenue: number; units: number; orders: number; returned: number; delivered: number; lines: number };
+const noTotals = (): Totals => ({ revenue: 0, units: 0, orders: 0, returned: 0, delivered: 0, lines: 0 });
 function totals(lines: OrderLine[], window: Window): Totals {
   const codes = new Set<string>();
-  const result: Totals = { revenue: 0, units: 0, orders: 0, returned: 0, delivered: 0, lines: 0 };
+  const result = noTotals();
   for (const line of lines) {
     if (!inWindow(line.orderedAt, window)) continue;
     result.lines += 1;
@@ -103,6 +120,7 @@ export type SkuStats = {
   revenue: number;
   units: number;
   orders: number;
+  /** The comparison period; 0 when the data does not cover it (see hasComparison), and trendPct is null. */
   previousRevenue: number;
   previousOrders: number;
   trendPct: number | null;
@@ -147,7 +165,9 @@ export function classify(stats: Omit<SkuStats, "opportunity">): Opportunity {
 
 export function skuStats(lines: OrderLine[], catalog: CatalogItem[], ads: AdLine[], now: Date, period: Period, compare: Compare): SkuStats[] {
   const { current, comparison } = windows(now, period, compare);
-  const half = new Date(current.from.getTime() + (period * DAY) / 2);
+  const comparable = hasComparison(lines, now, period, compare);
+  const elapsed = current.to.getTime() - current.from.getTime();
+  const half = new Date(current.from.getTime() + elapsed / 2);
   const bySku = new Map<string, OrderLine[]>();
   for (const line of lines) {
     const list = bySku.get(line.sku) ?? [];
@@ -167,7 +187,8 @@ export function skuStats(lines: OrderLine[], catalog: CatalogItem[], ads: AdLine
     const skuLines = bySku.get(sku) ?? [];
     const item = catalogBySku.get(sku);
     const cur = totals(skuLines, current);
-    const prev = totals(skuLines, comparison);
+    const earlier = totals(skuLines, comparison);
+    const prev = comparable ? earlier : noTotals();
     const firstHalf = totals(skuLines, { from: current.from, to: half });
     const secondHalf = totals(skuLines, { from: half, to: current.to });
     const first = skuLines.reduce((min, line) => (line.orderedAt < min ? line.orderedAt : min), now);
@@ -175,7 +196,8 @@ export function skuStats(lines: OrderLine[], catalog: CatalogItem[], ads: AdLine
     // history, not the whole period, or a new SKU's sales would be spread thin and its stock would
     // look safe for longer than it is. A SKU with no sales has no velocity to spread.
     const historyDays = Math.ceil((now.getTime() - first.getTime()) / DAY);
-    const effectiveDays = skuLines.length ? Math.min(period, Math.max(1, historyDays)) : period;
+    // The last day of the period may be known only in part, so the time that has passed counts, not N days.
+    const effectiveDays = skuLines.length ? Math.min(elapsed / DAY, Math.max(1, historyDays)) : period;
     const velocity = cur.units / effectiveDays;
     const avgPrice = cur.units > 0 ? cur.revenue / cur.units : null;
     const previousAvgPrice = prev.units > 0 ? prev.revenue / prev.units : null;
@@ -217,7 +239,7 @@ export function skuStats(lines: OrderLine[], catalog: CatalogItem[], ads: AdLine
       stock,
       stockUpdatedAt: item?.stockUpdatedAt ?? null,
       coverDays,
-      stockoutDate: coverDays !== null ? new Date(now.getTime() + coverDays * DAY).toISOString().slice(0, 10) : null,
+      stockoutDate: coverDays !== null ? almatyDay(new Date(now.getTime() + coverDays * DAY)) : null,
       leadTimeDays,
       reorderQty,
       costPrice,
@@ -238,7 +260,7 @@ export function skuStats(lines: OrderLine[], catalog: CatalogItem[], ads: AdLine
       firstHalfRevenue: firstHalf.revenue,
       secondHalfRevenue: secondHalf.revenue,
     };
-    if (base.revenue === 0 && base.previousRevenue === 0 && (stock ?? 0) === 0) continue;
+    if (base.revenue === 0 && round(earlier.revenue) === 0 && (stock ?? 0) === 0) continue;
     result.push({ ...base, opportunity: classify(base) });
   }
   return result.sort((a, b) => b.revenue - a.revenue);
@@ -269,7 +291,7 @@ function common(stats: SkuStats, now: Date): Record<string, ConfidenceCheck> {
   return {
     history: check("enough_history", stats.historyDays >= 14 && stats.units >= 10),
     stockFresh: check("stock_fresh", stockFresh),
-    consistent: check("trend_consistent", firstDir !== 0 && firstDir === secondDir),
+    consistent: check("trend_consistent", stats.trendPct !== null && firstDir !== 0 && firstDir === secondDir),
     cost: check("cost_known", stats.costPrice !== null),
     commission: check("commission_known", !stats.commissionAssumed),
   };
@@ -287,7 +309,7 @@ export function recommendations(stats: SkuStats[], now: Date): UserAction[] {
       const shortDays = s.leadTimeDays + SAFETY_DAYS - s.coverDays;
       push("RESTOCK", s, "action.restock.reason", "action.restock.next", { days: Math.floor(s.coverDays), lead: s.leadTimeDays, qty: s.reorderQty ?? 0, date: s.stockoutDate ?? "" },
         s.velocity * s.avgPrice * shortDays,
-        [c.history, c.stockFresh, check("demand_growing", (s.trendPct ?? 0) >= 0), c.consistent]);
+        [c.history, c.stockFresh, check("demand_growing", s.trendPct !== null && s.trendPct >= 0), c.consistent]);
     }
     if (s.marginPct !== null && s.marginPct < 0.1 && s.revenue > 0) {
       push("FIX", s, "action.margin.reason", "action.margin.next", { margin: round(s.marginPct * 100, 1), commission: s.commissionPct },
@@ -334,7 +356,7 @@ export type MetricOut = { label: string; value: string; amount: number; unit: "C
 export function overviewMetrics(lines: OrderLine[], stats: SkuStats[], now: Date, period: Period, compare: Compare): MetricOut[] {
   const { current, comparison } = windows(now, period, compare);
   const cur = totals(lines, current);
-  const prev = totals(lines, comparison);
+  const prev = hasComparison(lines, now, period, compare) ? totals(lines, comparison) : noTotals();
   const metric = (label: string, amount: number, previous: number, unit: MetricOut["unit"], higherIsBetter = true): MetricOut => {
     const changePct = pctChange(amount, previous);
     return { label, value: String(round(amount, 2)), amount: round(amount, 2), unit, change: changePct === null ? "—" : `${changePct > 0 ? "+" : ""}${changePct}%`, changePct, positive: changePct === null ? true : higherIsBetter ? changePct >= 0 : changePct <= 0 };
@@ -358,14 +380,15 @@ export function overviewMetrics(lines: OrderLine[], stats: SkuStats[], now: Date
   return result;
 }
 
-export type SeriesPoint = { period: string; total: number; previous: number; orders: number };
+export type SeriesPoint = { period: string; total: number; previous: number | null; orders: number };
 
 export function revenueSeries(lines: OrderLine[], now: Date, period: Period, compare: Compare): SeriesPoint[] {
   const { current, comparison } = windows(now, period, compare);
+  const comparable = hasComparison(lines, now, period, compare);
   const bucketDays = period === 90 ? 7 : 1;
   const buckets = Math.ceil(period / bucketDays);
-  const points: SeriesPoint[] = Array.from({ length: buckets }, (_, index) => ({
-    period: new Date(current.from.getTime() + index * bucketDays * DAY).toISOString().slice(0, 10),
+  const points = Array.from({ length: buckets }, (_, index) => ({
+    period: almatyDay(new Date(current.from.getTime() + index * bucketDays * DAY)),
     total: 0,
     previous: 0,
     orders: 0,
@@ -382,7 +405,7 @@ export function revenueSeries(lines: OrderLine[], now: Date, period: Period, com
       points[index].previous += line.amount;
     }
   }
-  return points.map((point, index) => ({ ...point, total: round(point.total), previous: round(point.previous), orders: orderSets[index].size }));
+  return points.map((point, index) => ({ ...point, total: round(point.total), previous: comparable ? round(point.previous) : null, orders: orderSets[index].size }));
 }
 
 // ---------- Before / after ----------

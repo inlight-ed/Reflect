@@ -20,6 +20,8 @@ export interface DashboardOverview {
   mode: DataMode;
   period?: number;
   compare?: DashboardOverviewCompare;
+  /** False when the data does not cover the whole comparison period, so there are no changes to show */
+  comparisonAvailable?: boolean;
   series?: SeriesPoint[];
   forecast?: ForecastItem[];
   assumptions?: Assumptions;

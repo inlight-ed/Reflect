@@ -12,7 +12,7 @@ export type ReportRange = { from: string; to: string };
 
 /** The last `days` calendar days ending on the day the data reaches, or today when there is no data. */
 export function reportRange(days: number, dataAsOf?: string, now = Date.now()): ReportRange {
-  const end = (dataAsOf ? Date.parse(dataAsOf) : now) + 5 * 3_600_000;
+  const end = (dataAsOf ? Date.parse(dataAsOf) - 1 : now) + 5 * 3_600_000;
   const day = (time: number) => new Date(time).toISOString().slice(0, 10);
   return { from: day(end - (days - 1) * 86_400_000), to: day(end) };
 }

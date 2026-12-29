@@ -1932,6 +1932,29 @@ test('campaigns: a negative effect, a partial period, a missing estimate and ove
   await expect(page.getByTestId('report-media-incremental-estimated')).toHaveCount(0);
 });
 
+// The first Kaspi sync reads 60 days: enough to compare 30 days with the 30 before, not 90 with 90.
+test('seller: without the whole earlier period every screen says there is no comparison yet', async ({ page }) => {
+  test.skip(!process.env.FAKE_KASPI, 'needs the fake Kaspi API (FAKE_KASPI=1, see e2e/fake-kaspi.mjs)');
+  await page.goto('/register');
+  await page.getByTestId('input-email').fill(`no-compare-${Date.now()}@example.kz`);
+  await page.getByTestId('input-password').fill('password-123');
+  await page.getByTestId('button-auth-submit').click();
+  await page.getByTestId('input-onboarding-kaspi_api').fill('test-kaspi-token');
+  await page.getByTestId('onboarding-connect-kaspi_api').getByRole('button').click();
+  await expect(page.getByTestId('revenue-chart')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('comparison-unavailable')).toHaveCount(0);
+  await expect(page.getByTestId('metric-change-0')).toContainText('%');
+  await page.getByTestId('period-90').click();
+  await expect(page.getByTestId('comparison-unavailable')).toContainText('Сравнения пока нет');
+  await expect(page.getByTestId('metric-change-0')).not.toContainText('%');
+  for (const route of ['/products', '/attention']) {
+    await page.goto(route);
+    await expect(page.getByTestId('comparison-unavailable'), route).toBeVisible();
+  }
+  await page.goto('/report');
+  await expect(page.getByTestId('report-period')).toContainText('Сравнения пока нет');
+});
+
 test('seller: an empty workspace report says what is missing instead of showing zeros', async ({ page }) => {
   await page.goto('/register');
   await page.getByTestId('input-email').fill(`report-${Date.now()}@example.kz`);

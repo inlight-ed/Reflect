@@ -21,7 +21,7 @@ function CheckCard({ item }: { item: CheckItem }) {
   return (
     <Card padding="default" className={`check-card ${item.status.toLowerCase()}`} data-testid={`check-${item.key}`}>
       <div className="check-head"><Icon size={16} aria-hidden /><span className="rf-card__title">{t(item.key)}</span></div>
-      <p>{item.status === 'UNKNOWN' ? t(marketChecks.has(item.key) ? 'card.unknown.redstat' : 'card.unknown.orders') : text(`${item.key}.desc`, item.params)}</p>
+      <p>{item.status === 'UNKNOWN' ? t(item.key === 'card.trend' ? 'card.unknown.trend' : marketChecks.has(item.key) ? 'card.unknown.redstat' : 'card.unknown.orders') : text(`${item.key}.desc`, item.params)}</p>
     </Card>
   );
 }

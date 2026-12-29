@@ -17,6 +17,8 @@ import type { SkuAd } from './skuAd';
 export interface AdvertisingOverview {
   mode: DataMode;
   skuAds?: SkuAd[];
+  /** Ad spend of the period tied to no product (no SKU, or an unknown one). Part of the total ad spend, not of ROAS. */
+  unattributedSpend?: number;
   source: DataSource;
   refreshedAt: string;
   primaryMetrics: Metric[];

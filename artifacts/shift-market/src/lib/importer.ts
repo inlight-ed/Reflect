@@ -105,7 +105,6 @@ function toNumber(value: unknown): number | null {
 
 function toText(value: unknown): string | null {
   if (value === null || value === undefined) return null;
-  if (value instanceof Date) return Number.isNaN(value.valueOf()) ? null : value.toISOString();
   const text = String(value).trim();
   return text || null;
 }
@@ -117,7 +116,7 @@ export function missingRequired(candidate: SheetCandidate): string[] {
   return FIELDS[candidate.dataset].filter((field) => field.required && !candidate.mapping[field.key]).map((field) => field.key);
 }
 
-export function buildRows(candidate: SheetCandidate): { orders?: OrderRowInput[]; products?: ProductRowInput[]; ads?: AdRowInput[]; valid: number } {
+export function buildRows(candidate: SheetCandidate): { orders?: OrderRowInput[]; products?: ProductRowInput[]; ads?: AdRowInput[]; valid: number; /** Orders with no order number: the server makes one up from the row itself. */ withoutCode?: number } {
   const get = (row: Record<string, unknown>, key: string) => (candidate.mapping[key] ? row[candidate.mapping[key]!] : undefined);
   if (candidate.dataset === 'ORDERS') {
     const orders = candidate.rows.map((row): OrderRowInput | undefined => {
@@ -128,7 +127,7 @@ export function buildRows(candidate: SheetCandidate): { orders?: OrderRowInput[]
       if (!orderedAt || !sku || amount === null || amount < 0 || amount > 1e10 || quantity < 0 || quantity > 1e7) return undefined;
       return { orderCode: toText(get(row, 'orderCode')), orderedAt: orderedAt.slice(0, 40), sku: sku.slice(0, 120), productName: toText(get(row, 'productName'))?.slice(0, 400) ?? null, quantity, amount, status: toText(get(row, 'status'))?.slice(0, 80) ?? null };
     }).filter((row): row is OrderRowInput => Boolean(row));
-    return { orders, valid: orders.length };
+    return { orders, valid: orders.length, withoutCode: orders.filter((row) => !row.orderCode).length };
   }
   if (candidate.dataset === 'PRODUCTS') {
     const products = candidate.rows.map((row): ProductRowInput | undefined => {
@@ -160,6 +159,74 @@ export function buildRows(candidate: SheetCandidate): { orders?: OrderRowInput[]
     return { ads, valid: ads.length };
   }
   return { valid: 0 };
+}
+
+/** The moment the server reads in a date from a file: without a zone, Almaty time; a day alone is its noon. */
+function fileInstant(text: string): number | undefined {
+  const [, d, m, y, hour, minute] = text.trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:[ T](\d{1,2}):(\d{2}))?/) ?? [];
+  const iso = text.trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?)?$/);
+  const parts = iso ? [iso[1], iso[2], iso[3], iso[4], iso[5]] : d ? [y, m, d, hour, minute] : undefined;
+  const parsed = parts ? Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), Number(parts[3] ?? 12) - 5, Number(parts[4] ?? 0)) : Date.parse(text);
+  // 31.02 rolls over to March: not a date.
+  return Number.isNaN(parsed) || (parts && new Date(parsed + ALMATY).getUTCDate() !== Number(parts[2])) ? undefined : parsed;
+}
+const ALMATY = 5 * 3_600_000;
+const isoDay = (instant: number) => new Date(instant).toISOString().slice(0, 10);
+
+/**
+ * Splits a file into requests. The server replaces what is stored under a key (day + SKU + channel for ads,
+ * order + SKU + "which line of it" for orders), and counts repeats inside one request only. So equal keys
+ * always travel together: ad spend is added up here, and lines that share an order key go in one request,
+ * in file order. The same file gives the same requests, so importing it again changes nothing.
+ * `merged` = rows added to another one, sent but not as rows of their own.
+ */
+export function importChunks(built: ReturnType<typeof buildRows>, size: number): { chunks: Array<Array<OrderRowInput | ProductRowInput | AdRowInput>>; merged: number } {
+  if (built.orders) return { chunks: packGroups(built.orders, size, orderKey), merged: 0 };
+  const rows = built.ads ? sumAds(built.ads) : built.products ?? [];
+  return { chunks: Array.from({ length: Math.ceil(rows.length / size) }, (_, i) => rows.slice(i * size, (i + 1) * size)), merged: built.valid - rows.length };
+}
+
+function sumAds(ads: AdRowInput[]): AdRowInput[] {
+  const byKey = new Map<string, AdRowInput>();
+  ads.forEach((row, index) => {
+    const instant = fileInstant(row.day);
+    // The server skips such a row and says so; adding it to a good one would hide or lose spend.
+    const key = instant === undefined || row.spend < 0 ? `skip ${index}` : `${isoDay(instant + ALMATY)}|${row.sku?.trim().slice(0, 80) ?? ''}|${row.channel?.trim().slice(0, 60) ?? ''}`;
+    const earlier = byKey.get(key);
+    byKey.set(key, earlier ? { ...earlier, spend: earlier.spend + row.spend } : row);
+  });
+  return [...byKey.values()];
+}
+
+/** Matches the server's key: rows without an order number are told apart by day, SKU, quantity and amount. */
+function orderKey(row: OrderRowInput): string {
+  const sku = row.sku.trim();
+  const code = row.orderCode?.trim();
+  if (code) return `${code}|${sku}`;
+  const instant = fileInstant(row.orderedAt);
+  return `|${instant === undefined ? row.orderedAt : isoDay(instant)}|${sku}|${row.quantity}|${row.amount}`;
+}
+
+/** Whole groups per request. A group over `size` stays whole: refused by the server, it fails aloud instead of losing lines. */
+function packGroups<T>(rows: T[], size: number, keyOf: (row: T) => string): T[][] {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const key = keyOf(row);
+    const group = groups.get(key);
+    if (group) group.push(row);
+    else groups.set(key, [row]);
+  }
+  const chunks: T[][] = [];
+  let current: T[] = [];
+  for (const group of groups.values()) {
+    if (current.length && current.length + group.length > size) {
+      chunks.push(current);
+      current = [];
+    }
+    for (const row of group) current.push(row);
+  }
+  if (current.length) chunks.push(current);
+  return chunks;
 }
 
 export { MAX_FILE_BYTES } from './import-parse';

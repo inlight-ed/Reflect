@@ -590,6 +590,29 @@ test('states: signing in while the data page is open keeps the page working', as
 // A timestamp the server makes at the moment of the request is not a data update: none is shown for it.
 const freshnessRoutes = ['/overview', '/attention', '/products', '/advertising', '/external-media'];
 
+test('states: when the session cannot be checked, a signed-in person gets an error with retry, not the start page', async ({ page }) => {
+  await page.goto('/register');
+  await page.getByTestId('input-email').fill(`e2e-outage-${Date.now()}@example.kz`);
+  await page.getByTestId('input-password').fill('password-123');
+  await page.getByTestId('button-auth-submit').click();
+  await expect(page.getByTestId('onboarding')).toBeVisible();
+
+  for (const path of ['/products', '/']) {
+    await page.route('**/api/auth/me', (route) => route.fulfill({ status: 503, headers: { 'Retry-After': '5' }, json: { error: 'TEMPORARILY_UNAVAILABLE' } }));
+    await page.goto(path);
+    await expect(page.getByTestId('status-error')).toHaveAttribute('data-error-kind', 'server');
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    // A retry that fails again keeps the message on screen.
+    await page.getByTestId('button-retry').click();
+    await expect(page.getByTestId('button-retry')).toBeEnabled();
+    await expect(page.getByTestId('status-error')).toBeVisible();
+    await page.unroute('**/api/auth/me');
+    await page.getByTestId('button-retry').click();
+    await expect(page.getByTestId('workspace-switcher')).toBeVisible();
+    await expect(page).toHaveURL(path === '/' ? /\/overview$/ : /\/products$/);
+  }
+});
+
 test('freshness: an empty workspace shows no update time', async ({ page }) => {
   await page.goto('/register');
   await page.getByTestId('input-email').fill(`fresh-empty-${Date.now()}@example.kz`);

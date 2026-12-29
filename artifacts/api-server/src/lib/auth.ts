@@ -119,8 +119,12 @@ export async function logout(token: string | undefined) {
   await db.delete(sessionsTable).where(eq(sessionsTable.id, sha256(token)));
 }
 
-/** Reads the session cookie and attaches req.user. Never fails the request. */
-export async function attachUser(req: Request, _res: Response, next: NextFunction) {
+/**
+ * Reads the session cookie and attaches req.user. No session, or one that is unknown or expired, is a
+ * guest. When the database cannot say, the request ends with 503: a guest is shown demo figures, and
+ * a signed-in person must never take those for their own.
+ */
+export async function attachUser(req: Request, res: Response, next: NextFunction) {
   if (req.user) return next();
   const token = req.cookies?.[SESSION_COOKIE] as string | undefined;
   if (!token || !hasDatabase()) return next();
@@ -142,7 +146,10 @@ export async function attachUser(req: Request, _res: Response, next: NextFunctio
       req.workspace = workspace;
     }
   } catch (err) {
-    req.log?.warn({ err }, "Session lookup failed");
+    req.log?.error({ err }, "Session lookup failed");
+    res.setHeader("Retry-After", 5);
+    res.status(503).json({ error: "TEMPORARILY_UNAVAILABLE" });
+    return;
   }
   next();
 }

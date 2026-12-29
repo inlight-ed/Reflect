@@ -2,7 +2,7 @@ import app from "./app";
 import { logger } from "./lib/logger";
 import { hasPersistentKey } from "./lib/security";
 import { scheduleMaintenance } from "./lib/maintenance";
-import { releaseOwnSyncs, scheduleSyncRecovery } from "./lib/integrations/service";
+import { releaseOwnSyncs, scheduleAutoSync, scheduleSyncRecovery } from "./lib/integrations/service";
 
 const rawPort = process.env["PORT"];
 
@@ -49,3 +49,5 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
 scheduleMaintenance();
 // Syncs cut off by a restart start again by themselves.
 if (process.env["DATABASE_URL"]) scheduleSyncRecovery();
+// Connected shops are read again every few hours (SYNC_EVERY_HOURS).
+if (process.env["DATABASE_URL"]) scheduleAutoSync();

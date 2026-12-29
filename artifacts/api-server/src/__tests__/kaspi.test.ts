@@ -108,4 +108,28 @@ describe("fetchKaspiOrders", () => {
       await new Promise((resolve) => stranger.close(resolve));
     }
   });
+
+  it("counts an order once when a page shift returns it twice", async () => {
+    // While page 0 is read a new order appears, so the last one of page 0 opens page 1 again.
+    const page = (from: number) => Array.from({ length: 100 }, (_, i) => order(String(from + i)));
+    await startKaspi((_req, url) => {
+      if (url.pathname.endsWith("/entries")) return { body: { data: [entry("e")] } };
+      if (url.searchParams.get("filter[orders][state]") !== "ARCHIVE") return undefined;
+      return { body: { data: url.searchParams.get("page[number]") === "0" ? page(0) : page(99).slice(0, 50), meta: { pageCount: 2 } } };
+    });
+    const result = await fetchKaspiOrders("token", 7);
+    assert.equal(result.orders, 149);
+    assert.equal(result.lines.filter((line) => line.orderCode === "C99").length, 1);
+  });
+
+  it("keeps the later state of an order that moves on while the states are read", async () => {
+    await startKaspi((_req, url) => {
+      if (url.pathname.endsWith("/entries")) return { body: { data: [entry("e")] } };
+      const state = url.searchParams.get("filter[orders][state]");
+      if (state !== "KASPI_DELIVERY" && state !== "ARCHIVE") return undefined;
+      return { body: { data: [{ ...order("1"), attributes: { ...order("1").attributes, state, status: state === "ARCHIVE" ? "COMPLETED" : "ACCEPTED_BY_MERCHANT" } }] } };
+    });
+    const result = await fetchKaspiOrders("token", 7);
+    assert.deepEqual(result.lines.map((line) => line.status), ["COMPLETED"]);
+  });
 });

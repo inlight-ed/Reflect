@@ -136,13 +136,14 @@ export default function BrandOverviewPage() {
             <KpiTile label={t('Дополнительный GMV')} value={formatCurrency(impact.incremental, locale)} valueTone={impact.incremental < 0 ? 'negative' : undefined} valueTestId="brand-media-incremental" estimated note={t('brand.media.estimate')} />
             <KpiTile label={t('brand.media.confidence')} value={`${impact.confidence}%`} />
           </KpiGrid>
-          : <Card padding="default"><EmptyState label="campaigns" message={noEstimate ? t(`media.noEstimate.${noEstimate}`) : undefined} /></Card>}
+          : <Card padding="default"><EmptyState label="кампаний" message={noEstimate ? t(`media.noEstimate.${noEstimate}`) : undefined} /></Card>}
         <p className="rf-brand-more"><Link href="/external-media">{t('brand.media.more')}</Link></p>
       </section>
 
       <section className="rf-overview-section" aria-labelledby="brand-log">
         <SectionTitle title={<span id="brand-log">{t('Как мы к этому пришли')}</span>} note={t('события, повлиявшие на снимок')} />
-        <Timeline events={timeline} windowLabel={t('последние 7 дней')} />
+        {/* Only the demo's events cover a fixed window; a workspace lists its latest imports and verdicts. */}
+        <Timeline events={timeline} windowLabel={demo ? t('последние 7 дней') : undefined} />
       </section>
     </PageFrame>
   );

@@ -57,6 +57,7 @@ export const workspace: Catalog = {
   "workspace.error.INVALID_SCOPE": ["Выбранные клиенты не относятся к этому агентству, а владельца ограничить нельзя.", "Таңдалған клиенттер бұл агенттікке жатпайды, ал иесін шектеуге болмайды.", "Those clients are not in this agency, and an owner cannot be limited."],
   "workspace.error.NOT_AGENCY": ["Доступ по клиентам есть только в агентстве.", "Клиенттер бойынша қолжетімділік тек агенттікте бар.", "Access by client exists only in an agency."],
   "workspace.error.LIMITED_ACCESS": ["Ваш доступ ограничен выбранными клиентами.", "Сіздің қолжетімділігіңіз таңдалған клиенттермен шектелген.", "Your access is limited to the clients given to you."],
+  "workspace.changed": ["Прежнее пространство вам больше недоступно, открыто другое.", "Бұрынғы кеңістік сізге енді қолжетімсіз, басқасы ашылды.", "You no longer have access to that workspace, so another one was opened."],
   "workspace.error.generic": ["Не получилось. Попробуйте ещё раз.", "Болмады. Қайтадан көріңіз.", "That did not work. Please try again."],
   "invite.title": ["Приглашение в Reflect", "Reflect-ке шақыру", "Invitation to Reflect"],
   "invite.body": ["Вас приглашают в {kind} «{name}» с ролью «{role}».", "Сізді «{name}» ({kind}) кеңістігіне «{role}» рөлімен шақырады.", "You are invited to the {kind} “{name}” as {role}."],

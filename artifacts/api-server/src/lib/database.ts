@@ -5,6 +5,7 @@
  */
 import { createDb, type Database } from "@workspace/db/client";
 import * as schema from "@workspace/db/schema";
+import { logger } from "./logger";
 
 export class NoDatabaseError extends Error {
   constructor() {
@@ -20,6 +21,6 @@ let client: Database | undefined;
 
 export async function database() {
   if (!hasDatabase()) throw new NoDatabaseError();
-  client ??= createDb(process.env["DATABASE_URL"]!);
+  client ??= createDb(process.env["DATABASE_URL"]!, (err) => logger.error({ err }, "Database connection lost"));
   return { db: client, ...schema };
 }

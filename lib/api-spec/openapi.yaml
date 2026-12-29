@@ -3,6 +3,11 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
+  # Every signed-in request may name the workspace it works in with the header X-Workspace-Id (the web
+  # app always does, so two tabs can show two workspaces). A workspace the person is not a member of is
+  # answered with 409 {"error":"WORKSPACE_CHANGED"} and changes nothing. Without the header the request
+  # works in the workspace the session remembers. The header is set in one place (custom-fetch.ts), so
+  # it is not a parameter of each operation.
   description: API specification
 servers:
   - url: /api
@@ -1131,6 +1136,7 @@ components:
         skuAds:
           type: array
           items: { $ref: "#/components/schemas/SkuAd" }
+        unattributedSpend: { type: number, description: "Ad spend of the period tied to no product (no SKU, or an unknown one). Part of the total ad spend, not of ROAS." }
         source: { $ref: "#/components/schemas/DataSource" }
         refreshedAt: { type: string }
         primaryMetrics:

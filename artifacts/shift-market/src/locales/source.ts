@@ -18,7 +18,7 @@ export const source: Record<SourceMessageKey, Triple> = {
   "connector.redstat.connect_in_settings": ["RedStat не подключён. Подключите его в настройках.", "RedStat қосылмаған. Оны баптауларда қосыңыз.", "RedStat is not connected. Connect it in Settings."],
   "connector.not_connected": ["Не подключено.", "Қосылмаған.", "Not connected."],
   "connector.sync.done": ["Данные обновлены.", "Деректер жаңартылды.", "Data synced."],
-  "connector.sync.truncated": ["Загружены последние 3000 заказов. Остальные добавьте файлом.", "Соңғы 3000 тапсырыс жүктелді. Қалғандарын файлмен қосыңыз.", "The latest 3,000 orders were loaded. Add the rest from a file."],
+  "connector.sync.truncated": ["Загружена часть заказов. Остальные догрузятся сами.", "Тапсырыстардың бір бөлігі жүктелді. Қалғандары өздігінен жүктеледі.", "Some of the orders are loaded. The rest will load by themselves."],
   "connector.sync.interrupted": ["Обновление прервалось, не завершившись. Запустите его ещё раз.", "Жаңарту аяқталмай үзілді. Оны қайта іске қосыңыз.", "The sync stopped before finishing. Run it again."],
   "connector.encryption.reset": ["Ключ шифрования сервера изменился. Введите ключ заново.", "Сервердің шифрлау кілті өзгерді. Кілтті қайта енгізіңіз.", "The server encryption key changed. Enter the key again."],
   "connector.kaspi.not_connected": ["Добавьте серверный токен, чтобы проверить реальное подключение.", "Нақты қосылымды тексеру үшін серверлік токен қосыңыз.", "Add a server-side token to test a real connection."],

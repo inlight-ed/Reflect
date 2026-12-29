@@ -23,9 +23,9 @@ export default function InvitePage() {
 
   const join = async () => {
     try {
-      await accept.mutateAsync({ token });
+      const joined = await accept.mutateAsync({ token });
       leaveDemo();
-      await enteredWorkspace();
+      await enteredWorkspace(joined.id);
       navigate('/overview');
     } catch {
       setFailed(true);

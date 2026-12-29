@@ -1060,6 +1060,55 @@ test('partner report: it belongs to its workspace, colleagues see it, another pe
   await expect(page.getByText('Аптека А')).toHaveCount(0);
 });
 
+test('partner impact: a brand without its own orders sees what media gave in orders, from daily rows only', async ({ page }) => {
+  test.slow();
+  const stamp = Date.now();
+  const day = (ago: number) => new Date(Date.now() + 5 * 3_600_000 - ago * 86_400_000).toISOString().slice(0, 10);
+  await page.goto('/register');
+  await page.getByTestId('input-email').fill(`impact-${stamp}@example.kz`);
+  await page.getByTestId('input-password').fill('password-123');
+  await page.getByTestId('button-auth-submit').click();
+  await page.getByTestId('workspace-switcher').click();
+  await page.getByTestId('workspace-create-brand').click();
+  await page.getByTestId('workspace-new-name').fill(`Бренд ${stamp}`);
+  await page.getByTestId('workspace-create-submit').click();
+  await expect(page.getByTestId('empty-partner-report')).toContainText('заказы по дням');
+  await page.evaluate(async ([startDate, endDate]) => {
+    await fetch('/api/shift-market/external-media/campaigns', { method: 'POST', headers: { 'content-type': 'application/json', 'x-workspace-id': window.sessionStorage.getItem('reflect-workspace')! }, body: JSON.stringify({ name: 'Блогеры', channel: 'Instagram', startDate, endDate, budget: 500000, objective: 'Охват' }) });
+  }, [day(20), day(11)] as const);
+  await page.reload();
+  const media = page.getByTestId('brand-media');
+  await expect(media).toContainText('отчёта партнёров ещё нет');
+
+  // Months cannot answer for a campaign inside them.
+  const upload = async (lines: string[]) => {
+    await page.getByTestId('input-sales-report').setInputFiles({ name: 'partners.csv', mimeType: 'text/csv', buffer: Buffer.from(['дата,дистрибьютор,заказы', ...lines].join('\n')) });
+    await expect(page.getByTestId('status-sales-report')).toHaveClass(/rf-status--success/);
+  };
+  await upload([95, 64, 33, 2].map((ago) => `${day(ago)},Магнум,300`));
+  await expect(media).toContainText('в отчёте партнёров заказы не по дням');
+
+  // Days can. «Сеть 2» stops in the middle of the campaign: it is left out instead of reading as a fall.
+  const days = Array.from({ length: 60 }, (_, index) => 60 - index);
+  await upload([...days.map((ago) => `${day(ago)},Магнум,${ago <= 20 && ago >= 11 ? 15 : 10}`), ...days.filter((ago) => ago > 15).map((ago) => `${day(ago)},Сеть 2,10`)]);
+  await expect(page.getByTestId('brand-media-incremental')).toHaveText(/^50/);
+  await expect(media).toContainText('Дополнительные заказы');
+  await expect(media).toContainText('оценка по отчёту партнёров');
+
+  await page.goto('/external-media');
+  await expect(page.getByTestId('partner-impact-table').locator('tbody tr')).toHaveCount(3);
+  await expect(page.getByTestId('partner-impact-table')).toContainText('+50%');
+  await expect(page.getByTestId('impact-partner-source')).toContainText('Партнёры: Magnum. Не посчитаны, потому что в отчёте есть не все их дни: Сеть 2.');
+  await expect(page.getByTestId('partner-impact-table')).not.toContainText('₸');
+  await expect(page.getByTestId('impact-partner-incremental')).not.toContainText('₸');
+
+  await page.goto('/report');
+  await expect(page.getByTestId('report-media-incremental')).toContainText('Дополнительные заказы');
+  await expect(page.getByTestId('report-media-incremental')).toContainText('50');
+  await expect(page.getByTestId('report-media-incremental')).not.toContainText('₸');
+  await expect(page.getByTestId('report-media-partners')).toContainText('в заказах по отчёту партнёров, не в деньгах');
+});
+
 test('agency: one sign-in, an agency next to the shop, and a viewer invited by link who can only look', async ({ page, browser }) => {
   const stamp = Date.now();
   await page.goto('/register');

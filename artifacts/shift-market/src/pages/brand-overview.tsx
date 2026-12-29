@@ -6,8 +6,9 @@ import { readPriceList } from '@/lib/price-list';
 import { Button, Card, InlineStatus, TextField } from '@/components/ui';
 import { HoldButton } from '@/components/motion';
 import { Link } from 'wouter';
-import { fill, formatCurrency, formatDate, formatLongDate, useI18n } from '@/lib/i18n';
+import { fill, formatCurrency, formatDate, formatLongDate, formatNumber, useI18n } from '@/lib/i18n';
 import { summarizeSellerPrices } from '@/lib/seller-prices';
+import { extraEffect } from '@/lib/report';
 import { useSession } from '@/lib/session';
 import { useNow } from '@/lib/use-now';
 import { BlockError, EmptyState, PageFrame, PageHead, SectionTitle, Timeline, demoSource } from '@/components/common';
@@ -78,8 +79,10 @@ export default function BrandOverviewPage() {
   const prices = summarizeSellerPrices(sellers, openCard?.rrp);
   const impacts = Array.isArray(media.data?.impacts) ? media.data.impacts : [];
   const campaigns = Array.isArray(media.data?.campaigns) ? media.data.campaigns : [];
-  // The campaign with the largest estimated extra GMV is the one worth a sentence on the overview.
-  const impact = impacts.flatMap((item) => (typeof item.incremental === 'number' ? [{ ...item, incremental: item.incremental }] : [])).sort((a, b) => b.incremental - a.incremental)[0];
+  // The campaign with the largest estimated effect is the one worth a sentence on the overview: extra GMV, or
+  // extra orders by the partners' report for a brand without orders of its own.
+  const inOrders = media.data?.effectSource === 'PARTNER_REPORT';
+  const impact = impacts.flatMap((item) => { const extra = extraEffect(item); return extra === null ? [] : [{ ...item, extra }]; }).sort((a, b) => b.extra - a.extra)[0];
   const noEstimate = impacts.find((item) => item.noEstimate)?.noEstimate;
   const campaign = impact ? campaigns.find((item) => item.id === impact.campaignId) : undefined;
   const timeline = Array.isArray(dashboard.data?.timeline) ? dashboard.data.timeline : [];
@@ -133,7 +136,7 @@ export default function BrandOverviewPage() {
           ? <KpiGrid className="seller-price-tiles">
             <KpiTile label={t('Кампания')} value={<span className="rf-brand-campaign">{campaign.name}</span>} note={t(campaign.channel)} />
             <KpiTile label={t('Бюджет')} value={formatCurrency(campaign.budget, locale)} />
-            <KpiTile label={t('Дополнительный GMV')} value={formatCurrency(impact.incremental, locale)} valueTone={impact.incremental < 0 ? 'negative' : undefined} valueTestId="brand-media-incremental" estimated note={t('brand.media.estimate')} />
+            <KpiTile label={t(inOrders ? 'media.partners.incremental' : 'Дополнительный GMV')} value={inOrders ? formatNumber(impact.extra, locale) : formatCurrency(impact.extra, locale)} valueTone={impact.extra < 0 ? 'negative' : undefined} valueTestId="brand-media-incremental" estimated note={t(inOrders ? 'media.partners.estimate' : 'brand.media.estimate')} />
             <KpiTile label={t('brand.media.confidence')} value={`${impact.confidence}%`} />
           </KpiGrid>
           : <Card padding="default"><EmptyState label="кампаний" message={noEstimate ? t(`media.noEstimate.${noEstimate}`) : undefined} /></Card>}

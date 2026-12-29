@@ -1514,6 +1514,10 @@ components:
         impacts:
           type: array
           items: { $ref: "#/components/schemas/CampaignImpact" }
+        effectSource:
+          type: string
+          enum: [OWN_ORDERS, PARTNER_REPORT]
+          description: What the effect is measured by. PARTNER_REPORT - a brand without orders of its own; the effect is in orders (partnerOrders), never in money. Left out in the demo.
         source: { $ref: "#/components/schemas/DataSource" }
         refreshedAt: { type: string }
         campaigns:
@@ -1820,8 +1824,35 @@ components:
         confidenceBasis: { $ref: "#/components/schemas/ConfidenceBasis" }
         noEstimate:
           type: string
-          enum: [NO_ORDERS, SHORT_HISTORY, NO_SALES_BEFORE, NO_COVERED_DAYS]
-          description: Why there is no estimate. SHORT_HISTORY - the data does not cover the 14 days before the start; NO_COVERED_DAYS - it does not reach a whole day of the campaign.
+          enum: [NO_ORDERS, SHORT_HISTORY, NO_SALES_BEFORE, NO_COVERED_DAYS, NO_PARTNER_REPORT, PARTNER_NOT_DAILY, PARTNER_GAPS]
+          description: Why there is no estimate. SHORT_HISTORY - the data does not cover the 14 days before the start; NO_COVERED_DAYS - it does not reach a whole day of the campaign; PARTNER_NOT_DAILY - the partners' report has weeks or months, days are needed; PARTNER_GAPS - every partner has days without a row.
+        partnerOrders: { $ref: "#/components/schemas/PartnerCampaignImpact" }
+    PartnerCampaignImpact:
+      type: object
+      description: The effect in orders from the partners' report. Only partners with a row for each of the 14 days before the start and each measured day of the campaign are counted; a missing row is not zero.
+      required: [fileName, partners, leftOut, periods, baseline, incremental]
+      properties:
+        fileName: { type: string }
+        partners: { type: array, items: { type: string }, description: "Counted partners; __total__ when the file has no partners" }
+        leftOut: { type: array, items: { type: string }, description: "Partners with rows in these days, but not for all of them" }
+        periods:
+          type: array
+          items: { $ref: "#/components/schemas/PartnerImpactPeriod" }
+        baseline: { type: number, description: Orders in the 14 days before the start }
+        incremental: { type: number, description: "Estimated extra orders, negative when they fell" }
+    PartnerImpactPeriod:
+      type: object
+      required: [label, orders, perDay, growth, days, plannedDays, partial]
+      properties:
+        label: { type: string, enum: [BEFORE, DURING, AFTER] }
+        orders: { type: number }
+        perDay: { type: number, description: Orders a day }
+        growth:
+          type: [number, "null"]
+          description: Change of the orders a day against BEFORE, %
+        days: { type: number, description: Whole days the figures cover }
+        plannedDays: { type: number, description: Days the period has in full }
+        partial: { type: boolean, description: True when the report covers only part of the period }
     AuthUser:
       type: object
       required: [id, email]

@@ -9,12 +9,15 @@ import type { CampaignImpact } from './campaignImpact';
 import type { DataMode } from './dataMode';
 import type { DataSource } from './dataSource';
 import type { ExternalCampaign } from './externalCampaign';
+import type { ExternalMediaOverviewEffectSource } from './externalMediaOverviewEffectSource';
 import type { ExternalMediaOverviewSelectedImpact } from './externalMediaOverviewSelectedImpact';
 import type { Insight } from './insight';
 
 export interface ExternalMediaOverview {
   mode: DataMode;
   impacts?: CampaignImpact[];
+  /** What the effect is measured by. PARTNER_REPORT - a brand without orders of its own; the effect is in orders (partnerOrders), never in money. Left out in the demo. */
+  effectSource?: ExternalMediaOverviewEffectSource;
   source: DataSource;
   refreshedAt: string;
   campaigns: ExternalCampaign[];

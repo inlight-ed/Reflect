@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { AdvertisingOverview, DashboardOverview, ExternalMediaOverview, MediaPlansOverview } from '@workspace/api-client-react';
-import { campaignRows, estimatesOverlap, missingSections, reportRange, totalIncremental } from '../lib/report';
+import { campaignRows, estimatesOverlap, extraEffect, missingSections, reportRange, totalIncremental } from '../lib/report';
 
 const dashboard = (mode: DashboardOverview['mode'], metrics = 1) => ({ mode, metrics: Array.from({ length: metrics }, () => ({ label: 'GMV', value: '1' })) }) as unknown as DashboardOverview;
 const ads = (mode: AdvertisingOverview['mode'], metrics = 1) => ({ mode, primaryMetrics: Array.from({ length: metrics }, () => ({ label: 'SPEND', value: '1' })) }) as unknown as AdvertisingOverview;
@@ -73,5 +73,14 @@ describe('campaignRows and totalIncremental', () => {
     assert.deepEqual(missingSections({ external: external([spring, later]), range, signedIn: true }), ['media']);
     const demo = { ...external([spring]), mode: 'DEMO' } as ExternalMediaOverview;
     assert.equal(campaignRows(demo, range).length, 1);
+  });
+
+  it('adds up orders the same way when the effect comes from the partners report', () => {
+    const base = external([campaign('a', '2026-08-01'), campaign('b', '2026-08-05')], [{ campaignId: 'a', incremental: null }, { campaignId: 'b', incremental: null }]);
+    const impacts = base.impacts!.map((impact, index) => ({ ...impact, partnerOrders: { incremental: index ? -20 : 50 } }));
+    const rows = campaignRows({ ...base, impacts } as unknown as ExternalMediaOverview);
+    assert.deepEqual(rows.map((row) => extraEffect(row.impact)), [-20, 50]);
+    assert.equal(totalIncremental(rows), 30);
+    assert.equal(extraEffect(null), null);
   });
 });

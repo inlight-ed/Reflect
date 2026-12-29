@@ -69,6 +69,12 @@ describe('rows of the partner report', () => {
     assert.equal(many.points[0]!.total, 55);
   });
 
+  it('leaves a partner without a row out of the point, so it does not look like a fall to zero', () => {
+    const { points, series } = rowsToReport([{ Дата: '2026-07-01', Magnum: 3, Sulpak: 4 }, { Дата: '2026-07-02', Magnum: 3, Sulpak: '' }, { Дата: '2026-07-03', Magnum: 3, Sulpak: 0 }]);
+    const sulpak = series.find((item) => item.label === 'Sulpak')!.key;
+    assert.deepEqual(points.map((point) => point[sulpak]), [4, undefined, 0]);
+  });
+
   it('turns a report the earlier version kept in the browser into rows', () => {
     const old = { fileName: 'old.csv', uploadedAt: '2026-08-01T00:00:00.000Z', rowsProcessed: 3, series: [{ key: 's0', label: 'Magnum' }, { key: 's1', label: 'Sulpak' }], points: [{ period: '2026-06-01', sortKey: 1, total: 5, s0: 5, s1: 0 }, { period: 'июль 2026', sortKey: 2, total: 9, s0: 4, s1: 5 }] };
     const read = readOldReport(JSON.stringify(old))!;

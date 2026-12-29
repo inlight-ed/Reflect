@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { clearPartnerReport, getGetPartnerReportQueryKey, isWorkspaceRefused, replacePartnerReport, useGetPartnerReport, WORKSPACE_HEADER, type PartnerReport, type PartnerReportState, type Workspace } from '@workspace/api-client-react';
+import { clearPartnerReport, getGetExternalMediaQueryKey, getGetPartnerReportQueryKey, isWorkspaceRefused, replacePartnerReport, useGetPartnerReport, WORKSPACE_HEADER, type PartnerReport, type PartnerReportState, type Workspace } from '@workspace/api-client-react';
 import { FileSpreadsheet, ShieldCheck, Trash2, UploadCloud } from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { fill, formatDate, formatMonthYear, formatNumber, useI18n } from '@/lib/i18n';
@@ -23,7 +23,7 @@ import {
 } from '@/lib/sales-report';
 import { Reveal, SectionTitle } from './common';
 import { Button, Card, InlineStatus, SkeletonCard } from '@/components/ui';
-import { BlockError, EmptyState } from '@/components/states';
+import { BlockError, EmptyState, MissingValue } from '@/components/states';
 import { HoldButton } from '@/components/motion';
 import { useShownError } from '@/lib/query-state';
 import { DEMO_REPORT_KEY, useSession } from '@/lib/session';
@@ -136,6 +136,8 @@ function WorkspaceReport({ workspace }: { workspace: Workspace }) {
       const { state, text, tone } = await action();
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData(queryKey, state);
+      // The effect of a brand's campaigns is measured by this report.
+      void queryClient.invalidateQueries({ queryKey: getGetExternalMediaQueryKey() });
       setNotice({ tone, text });
       return true;
     } catch (failure) {
@@ -227,6 +229,10 @@ function ReportBlock({ report: activeReport, uploaded, onUpload, busy = false, c
     </section>;
   }
 
+  // Rows by day are named by their day: "Aug 26" thirty times over would tell nothing.
+  const byDay = activeReport.points.some((point, index, all) => index > 0 && point.period.slice(0, 7) === all[index - 1]!.period.slice(0, 7));
+  const periodName = (period: string) => (byDay ? formatDate(period, locale) : formatMonthYear(period, locale));
+  const periodTick = (period: string) => (byDay ? formatDate(period, locale) : formatMonthShort(period, locale));
   const latest = activeReport.points.at(-1);
   const firstPeriod = activeReport.points[0]?.period;
   const lastPeriod = latest?.period;
@@ -273,25 +279,25 @@ function ReportBlock({ report: activeReport, uploaded, onUpload, busy = false, c
         className="brand-orders-chart-card"
         testId="brand-orders-chart"
         title={t('Динамика заказов бренда')}
-        summary={chartSummaryParts(activeReport.points.map((point) => ({ label: formatMonthYear(point.period, locale), value: point.total })), { value: (value) => formatNumber(value, locale), change: (pct) => formatChange(pct, locale) })}
+        summary={chartSummaryParts(activeReport.points.map((point) => ({ label: periodName(point.period), value: point.total })), { value: (value) => formatNumber(value, locale), change: (pct) => formatChange(pct, locale) })}
         rows={activeReport.points}
         rowKey={(point) => point.period}
         columns={[
-          { key: 'period', label: t('Период'), render: (point) => formatMonthYear(point.period, locale) },
+          { key: 'period', label: t('Период'), render: (point) => periodName(point.period) },
           { key: 'total', label: t('Всего'), numeric: true, render: (point) => formatNumber(point.total, locale) },
           ...(hasBreakdown ? activeReport.series.map((series) => ({ key: series.key, label: seriesLabel(series), numeric: true, render: (point: SalesPoint) => (point[series.key] == null ? '' : formatNumber(Number(point[series.key]), locale)) })) : []),
         ]}
-        single={<KpiTile size="sm" label={formatMonthYear(activeReport.points[0]?.period ?? '', locale)} value={activeReport.points[0] ? formatNumber(activeReport.points[0].total, locale) : null} />}
+        single={<KpiTile size="sm" label={periodName(activeReport.points[0]?.period ?? '')} value={activeReport.points[0] ? formatNumber(activeReport.points[0].total, locale) : null} />}
       >
         <div className="brand-orders-chart">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={activeReport.points} margin={{ top: 12, right: 20, left: 0, bottom: 0 }}>
               <defs><linearGradient id="brand-orders-gradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={chartColors.accent} stopOpacity={0.14} /><stop offset="100%" stopColor={chartColors.accent} stopOpacity={0.02} /></linearGradient></defs>
               <CartesianGrid {...gridProps} />
-              <XAxis dataKey="period" tick={axisTick} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={16} tickFormatter={(period) => formatMonthShort(String(period), locale)} />
+              <XAxis dataKey="period" tick={axisTick} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={16} tickFormatter={(period) => periodTick(String(period))} />
               <YAxis tick={axisTick} axisLine={false} tickLine={false} width={52} tickFormatter={(value) => formatNumber(Number(value), locale)} />
-              <Tooltip {...tooltipProps} labelFormatter={(period) => formatMonthYear(String(period), locale)} formatter={(value) => [formatNumber(Number(value), locale), t('Заказы')]} />
-              <Area type="monotone" dataKey="total" name={t('Заказы бренда')} stroke={chartColors.accent} strokeWidth={2.5} fill="url(#brand-orders-gradient)" dot={{ r: 3, fill: chartColors.accent, strokeWidth: 0 }} activeDot={{ r: 5, fill: chartColors.accent, stroke: chartColors.surface, strokeWidth: 2 }} />
+              <Tooltip {...tooltipProps} labelFormatter={(period) => periodName(String(period))} formatter={(value) => [formatNumber(Number(value), locale), t('Заказы')]} />
+              <Area type="monotone" dataKey="total" name={t('Заказы бренда')} stroke={chartColors.accent} strokeWidth={2.5} fill="url(#brand-orders-gradient)" dot={activeReport.points.length > 40 ? false : { r: 3, fill: chartColors.accent, strokeWidth: 0 }} activeDot={{ r: 5, fill: chartColors.accent, stroke: chartColors.surface, strokeWidth: 2 }} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
@@ -300,7 +306,7 @@ function ReportBlock({ report: activeReport, uploaded, onUpload, busy = false, c
     {hasBreakdown ? <>
       <SectionTitle title={t('Динамика по дистрибьюторам')} note={t('заказы по каждому партнёру')} />
       <div className="distributor-chart-grid">
-        {activeReport.series.map((series) => <SeriesChart key={series.key} series={series} label={seriesLabel(series)} data={activeReport.points} color={colors[series.label]} max={seriesMax} />)}
+        {activeReport.series.map((series) => <SeriesChart key={series.key} series={series} label={seriesLabel(series)} data={activeReport.points} color={colors[series.label]} max={seriesMax} periodName={periodName} periodTick={periodTick} />)}
       </div>
     </> : <p className="section-note standalone" data-testid="status-no-breakdown">{t('В отчёте нет разбивки по дистрибьюторам, показан только общий итог.')}</p>}
   </>;
@@ -310,26 +316,26 @@ function ReportBlock({ report: activeReport, uploaded, onUpload, busy = false, c
  * Small multiples share one vertical scale, so a partner with 480 orders does not look as big as one
  * with 1 010. The header carries the latest value and its change, which the line alone cannot show.
  */
-function SeriesChart({ series, label, data, color, max }: { series: SalesSeries; label: string; data: SalesPoint[]; color: string; max: number }) {
+function SeriesChart({ series, label, data, color, max, periodName, periodTick }: { series: SalesSeries; label: string; data: SalesPoint[]; color: string; max: number; periodName: (period: string) => string; periodTick: (period: string) => string }) {
   const { locale, t } = useI18n();
-  const values = data.map((point) => Number(point[series.key] ?? 0));
-  const latest = values.at(-1) ?? 0;
-  const change = lastChange(values);
-  const summary = chartSummaryParts(data.map((point) => ({ label: formatMonthYear(point.period, locale), value: point[series.key] == null ? null : Number(point[series.key]) })), { value: (value) => formatNumber(value, locale), change: (pct) => formatChange(pct, locale) });
+  // A period without a row for this partner is a gap in the line and a dash here, not a fall to zero.
+  const [previous, latest] = [data.at(-2)?.[series.key], data.at(-1)?.[series.key]];
+  const change = previous === undefined || latest === undefined ? null : lastChange([Number(previous), Number(latest)]);
+  const summary = chartSummaryParts(data.map((point) => ({ label: periodName(point.period), value: point[series.key] == null ? null : Number(point[series.key]) })), { value: (value) => formatNumber(value, locale), change: (pct) => formatChange(pct, locale) });
   const sentence = summary ? fill(t('chart.summary'), { title: label, from: summary.from, to: summary.to, last: summary.last, change: summary.change ? fill(t('chart.summary.change'), { change: summary.change }) : '', min: summary.min, minAt: summary.minAt, max: summary.max, maxAt: summary.maxAt }) : label;
   return <section className="distributor-chart" data-testid={`chart-distributor-${label.toLowerCase().replace(/\s/g, '-')}`}>
     <div className="distributor-chart-head">
       <div><span className="chart-color" style={{ background: color }} /><strong>{label}</strong></div>
-      <span><b>{formatNumber(latest, locale)}</b> {t('заказов')}{change !== null && <em><Delta pct={change} /></em>}</span>
+      <span><b>{latest === undefined ? <MissingValue reason="notProvided" /> : formatNumber(Number(latest), locale)}</b> {t('заказов')}{change !== null && <em><Delta pct={change} /></em>}</span>
     </div>
     {/* A small multiple: its picture is named by its one-line summary; the brand chart's table holds every point. */}
     <div role="img" aria-label={sentence}>
     <ResponsiveContainer width="100%" height={168}>
       <LineChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
         <CartesianGrid {...gridProps} />
-        <XAxis dataKey="period" tick={{ ...axisTick, fontSize: 10 }} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={14} tickFormatter={(period) => formatMonthShort(String(period), locale)} />
+        <XAxis dataKey="period" tick={{ ...axisTick, fontSize: 10 }} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={14} tickFormatter={(period) => periodTick(String(period))} />
         <YAxis tick={{ ...axisTick, fontSize: 10 }} axisLine={false} tickLine={false} width={40} domain={[0, max]} tickCount={3} tickFormatter={(value) => formatNumber(Number(value), locale)} />
-        <Tooltip {...tooltipProps} contentStyle={{ ...tooltipProps.contentStyle, fontSize: 11 }} labelFormatter={(period) => formatMonthYear(String(period), locale)} formatter={(value) => [formatNumber(Number(value), locale), t('Заказы')]} />
+        <Tooltip {...tooltipProps} contentStyle={{ ...tooltipProps.contentStyle, fontSize: 11 }} labelFormatter={(period) => periodName(String(period))} formatter={(value) => [formatNumber(Number(value), locale), t('Заказы')]} />
         <Line type="monotone" dataKey={series.key} name={label} stroke={color} strokeWidth={2.2} dot={false} activeDot={{ r: 4, fill: color, stroke: chartColors.surface, strokeWidth: 2 }} />
       </LineChart>
     </ResponsiveContainer>

@@ -361,7 +361,7 @@ export const ui: Catalog = {
   "sales.source.demo": ["Демо-данные", "Демо деректер", "Demo data"],
   "sales.scope": ["Месяцы отчёта: {from} – {to}", "Есеп айлары: {from} – {to}", "Report months: {from} – {to}"],
   "sales.empty.title": ["Отчёт партнёров ещё не загружен", "Серіктестер есебі әлі жүктелмеген", "No partner report yet"],
-  "sales.empty.hint": ["Загрузите файл Excel или CSV, где есть колонки «Период», «Дистрибьютор» и «Заказы».", "«Кезең», «Дистрибьютор» және «Тапсырыстар» бағандары бар Excel немесе CSV файлын жүктеңіз.", "Upload an Excel or CSV file with the columns Period, Distributor and Orders."],
+  "sales.empty.hint": ["Загрузите файл Excel или CSV, где есть колонки «Период», «Дистрибьютор» и «Заказы». Для эффекта кампаний нужны заказы по дням.", "«Кезең», «Дистрибьютор» және «Тапсырыстар» бағандары бар Excel немесе CSV файлын жүктеңіз. Науқандардың әсері үшін күндер бойынша тапсырыстар керек.", "Upload an Excel or CSV file with the columns Period, Distributor and Orders. Campaign impact needs orders by day."],
   "sales.privacy.demo": ["Файл остаётся в этой вкладке браузера и никуда не отправляется.", "Файл осы браузер қойындысында қалады және ешқайда жіберілмейді.", "The file stays in this browser tab and is not sent anywhere."],
   "sales.privacy.workspace": ["Даты, партнёры и число заказов сохраняются в пространстве, их видят его сотрудники. Сам файл не отправляется.", "Күндер, серіктестер және тапсырыс саны кеңістікте сақталады, оларды оның қызметкерлері көреді. Файлдың өзі жіберілмейді.", "Dates, partners and order counts are saved in the workspace for its members to see. The file itself is not sent."],
   "sales.uploadedAt": ["Загружен: {date}", "Жүктелді: {date}", "Uploaded: {date}"],

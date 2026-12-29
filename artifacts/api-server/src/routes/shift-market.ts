@@ -62,7 +62,7 @@ router.get("/shift-market/products", async (req, res) => {
 });
 
 router.get("/shift-market/external-media", async (req, res) => {
-  res.json(req.workspace ? await userExternalMedia(req.workspace.id) : await getExternalMedia());
+  res.json(req.workspace ? await userExternalMedia(req.workspace.id, req.workspace.kind === "BRAND") : await getExternalMedia());
 });
 
 router.post("/shift-market/external-media/campaigns", writeLimit, async (req, res) => {

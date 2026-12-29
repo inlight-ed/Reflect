@@ -18,6 +18,7 @@ import {
   recommendations,
   revenueSeries,
   skuStats,
+  unattributedAdSpend,
   type Compare,
   type Period,
   type SkuStats,
@@ -99,7 +100,7 @@ export async function userDashboard(workspaceId: string, period: Period, compare
   const actions = recommendations(stats, now);
   const feedback = await feedbackRows(workspaceId);
   const verdictByKey = new Map(feedback.map((row) => [row.actionKey, row.verdict]));
-  const metrics = overviewMetrics(data.lines, stats, now, period, compare);
+  const metrics = overviewMetrics(data.lines, stats, now, period, compare, unattributedAdSpend(data.ads, stats, now, period, compare));
   const forecast = stats
     .filter((s) => s.coverDays !== null && s.stock !== null && s.velocity > 0 && s.coverDays < 60)
     .sort((a, b) => (a.coverDays ?? 0) - (b.coverDays ?? 0))
@@ -220,24 +221,34 @@ export async function userAttention(workspaceId: string, period: Period, compare
 
 export async function userAdvertising(workspaceId: string, period: Period, compare: Compare) {
   const data = await loadUserData(workspaceId);
-  const stats = skuStats(data.lines, data.catalog, data.ads, await dataAsOf(workspaceId, data), period, compare);
+  const now = await dataAsOf(workspaceId, data);
+  const stats = skuStats(data.lines, data.catalog, data.ads, now, period, compare);
+  const unattributedSpend = unattributedAdSpend(data.ads, stats, now, period, compare);
   const withAds = stats.filter((s) => s.adSpend > 0).sort((a, b) => b.adSpend - a.adSpend);
   const spend = withAds.reduce((sum, s) => sum + s.adSpend, 0);
   const revenue = withAds.reduce((sum, s) => sum + s.revenue, 0);
   const losing = withAds.filter((s) => s.roas !== null && s.breakevenRoas !== null && s.roas < s.breakevenRoas);
   const metric = (label: string, amount: number, unit: "CURRENCY" | "MULTIPLIER") => ({ label, value: String(amount), amount, unit, change: "—", changePct: null, positive: true });
+  const noneAttributed = !withAds.length && unattributedSpend > 0;
+  const title = noneAttributed ? "ads.signal.unattributed" : losing.length ? "ads.signal.losing" : "ads.signal.ok";
   return {
-    mode: withAds.length ? ("USER" as const) : ("EMPTY" as const),
+    mode: withAds.length || unattributedSpend > 0 ? ("USER" as const) : ("EMPTY" as const),
     source: SOURCE,
     refreshedAt: new Date().toISOString(),
-    primaryMetrics: [metric("metric.adSpend", Math.round(spend), "CURRENCY"), metric("metric.adRevenue", Math.round(revenue), "CURRENCY"), metric("ROAS", spend ? Math.round((revenue / spend) * 100) / 100 : 0, "MULTIPLIER")],
+    // The spend is all of it. ROAS compares the advertised products' revenue with their own spend only:
+    // spend tied to no product has no revenue to compare with, and the page says it is left out.
+    primaryMetrics: [
+      metric("metric.adSpend", Math.round(spend + unattributedSpend), "CURRENCY"),
+      ...(spend > 0 ? [metric("metric.adRevenue", Math.round(revenue), "CURRENCY"), metric("ROAS", Math.round((revenue / spend) * 100) / 100, "MULTIPLIER")] : []),
+    ],
+    unattributedSpend,
     secondaryMetrics: [],
     signal: {
       eyebrow: "ads.signal.eyebrow",
-      title: losing.length ? "ads.signal.losing" : "ads.signal.ok",
-      body: "ads.signal.body",
-      titleKey: losing.length ? "ads.signal.losing" : "ads.signal.ok",
-      bodyKey: "ads.signal.body",
+      title,
+      body: noneAttributed ? "ads.signal.unattributedBody" : "ads.signal.body",
+      titleKey: title,
+      bodyKey: noneAttributed ? "ads.signal.unattributedBody" : "ads.signal.body",
       params: { count: losing.length, total: withAds.length },
       confidence: withAds.length ? 70 : 50,
       impact: "—",

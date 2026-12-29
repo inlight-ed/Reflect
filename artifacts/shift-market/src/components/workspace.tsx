@@ -71,11 +71,11 @@ export function WorkspaceSwitcher() {
     event.preventDefault();
     if (!creating || !name.trim()) return;
     try {
-      await create.mutateAsync({ data: { kind: creating, name: name.trim() } });
+      const created = await create.mutateAsync({ data: { kind: creating, name: name.trim() } });
       setCreating(null);
       setName('');
       setOpen(false);
-      await enteredWorkspace();
+      await enteredWorkspace(created.id);
       navigate(creating === 'AGENCY' ? '/media-plans' : '/overview');
     } catch (err) {
       setError(t(`workspace.error.${errorCode(err)}`));
@@ -174,7 +174,7 @@ function MemberClients({ value, clients, editable, saving, onSave, testId }: { v
 /** Settings: the workspace's name, its people and invitation links. */
 export function TeamSection() {
   const { locale, t } = useI18n();
-  const { session, workspace, isOwner, enteredWorkspace } = useSession();
+  const { session, workspace, isOwner, enteredWorkspace, refresh } = useSession();
   const queryClient = useQueryClient();
   const members = useGetWorkspaceMembers({ query: { queryKey: getGetWorkspaceMembersQueryKey(), enabled: Boolean(workspace) } });
   const membersError = useShownError(members);
@@ -223,7 +223,7 @@ export function TeamSection() {
       <SectionTitle title={t('workspace.team')} note={fill(t('workspace.team.note'), { name: workspace.name })} />
       <Card padding="default" className="team-card">
         {isOwner && (
-          <form className="team-rename" onSubmit={(event) => { event.preventDefault(); void run(async () => { await rename.mutateAsync({ data: { name: name.trim() } }); await enteredWorkspace(); }); }}>
+          <form className="team-rename" onSubmit={(event) => { event.preventDefault(); void run(async () => { await rename.mutateAsync({ data: { name: name.trim() } }); await refresh(); }); }}>
             <TextField id="ws-name" className="team-rename__field" label={t('workspace.name')} value={name} maxLength={80} onChange={(event) => setName(event.target.value)} data-testid="workspace-rename" />
             {name.trim() && name.trim() !== workspace.name && <Button type="submit" variant="secondary" pending={rename.isPending}>{t('workspace.save')}</Button>}
           </form>
@@ -242,7 +242,7 @@ export function TeamSection() {
               {agency && <td><MemberClients value={member.clientIds ?? null} clients={clients} editable={isOwner && member.role !== 'OWNER'} saving={setClients.isPending} onSave={(value) => void run(() => setClients.mutateAsync({ userId: member.userId, data: { clientIds: value } }))} testId={`member-clients-${member.email}`} /></td>}
               <td>{formatDate(member.joinedAt, locale)}</td>
               <td className="team-actions">{member.userId === me
-                ? !soleOwner && <HoldButton size="sm" description={t('workspace.leave.confirm')} onConfirm={() => void run(async () => { await remove.mutateAsync({ userId: member.userId }); await enteredWorkspace(); navigate('/overview'); })} testId="workspace-leave">{t('workspace.leave')}</HoldButton>
+                ? !soleOwner && <HoldButton size="sm" description={t('workspace.leave.confirm')} onConfirm={() => void run(async () => { await remove.mutateAsync({ userId: member.userId }); await enteredWorkspace(null); navigate('/overview'); })} testId="workspace-leave">{t('workspace.leave')}</HoldButton>
                 : isOwner && <HoldButton size="sm" description={fill(t('workspace.remove.confirm'), { name: member.name || member.email })} onConfirm={() => void run(() => remove.mutateAsync({ userId: member.userId }))} testId={`member-remove-${member.email}`}>{t('workspace.remove')}</HoldButton>}</td>
             </tr>
           ))}</tbody>

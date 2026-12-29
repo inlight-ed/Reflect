@@ -6,6 +6,7 @@ import cookieParser from "cookie-parser";
 import { attachUser, requireUser, sameOriginWrites } from "./lib/auth";
 import pinoHttp from "pino-http";
 import router from "./routes";
+import healthRouter from "./routes/health";
 import { logger } from "./lib/logger";
 import { rateLimit } from "./middlewares/rate-limit";
 
@@ -60,6 +61,8 @@ app.use(express.urlencoded({ extended: true, limit: "32kb" }));
 
 app.use("/api", rateLimit({ name: "api", windowMs: 60_000, max: 300 }));
 app.use("/api", sameOriginWrites);
+// Before the session lookup: the health checks answer for themselves when the database is down.
+app.use("/api", healthRouter);
 app.use("/api", attachUser);
 app.use("/api", router);
 

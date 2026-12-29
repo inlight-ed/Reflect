@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
-import { normalizeOrders, normalizeStatus, parseDate } from "../lib/user-data";
+import { after, describe, it } from "node:test";
+import { mergeAdRows, normalizeOrders, normalizeStatus, parseDate } from "../lib/user-data";
 
 describe("normalizeStatus", () => {
   it("maps Kaspi and spreadsheet statuses in three languages", () => {
@@ -57,6 +57,35 @@ describe("parseDate", () => {
     assert.equal(parseDate("29.02.2028")?.toISOString(), "2028-02-29T07:00:00.000Z");
     assert.equal(parseDate("2026-08-14")?.toISOString(), "2026-08-14T07:00:00.000Z");
     assert.equal(parseDate("15.08.2026 14:30")?.toISOString(), "2026-08-15T09:30:00.000Z");
+  });
+});
+
+describe("parseDate does not depend on the server's time zone", () => {
+  const original = process.env["TZ"];
+  after(() => { if (original === undefined) delete process.env["TZ"]; else process.env["TZ"] = original; });
+  for (const zone of ["Asia/Almaty", "UTC", "America/New_York"]) {
+    it(`reads a date and time without a zone as Almaty time under ${zone}`, () => {
+      process.env["TZ"] = zone;
+      assert.equal(parseDate("2026-08-15 14:30")?.toISOString(), "2026-08-15T09:30:00.000Z");
+      assert.equal(parseDate("2026-08-15T14:30:59")?.toISOString(), "2026-08-15T09:30:00.000Z");
+      // An explicit zone still wins: Kaspi API orders come as UTC instants.
+      assert.equal(parseDate("2026-08-15T14:30:00.000Z")?.toISOString(), "2026-08-15T14:30:00.000Z");
+      assert.equal(parseDate("2026-02-31 14:30"), undefined);
+    });
+  }
+});
+
+describe("mergeAdRows", () => {
+  it("adds up equal day, SKU and channel, counts every row read and keeps the Almaty day", () => {
+    const { rows, read } = mergeAdRows([
+      { day: "2026-08-15", sku: "A", channel: "Kaspi", spend: 100 },
+      { day: "15.08.2026 02:00", sku: " A ", channel: "Kaspi", spend: 50 },
+      { day: "2026-08-15", spend: 7 },
+      { day: "2026-08-15", spend: -1 },
+      { day: "31.02.2026", spend: 1 },
+    ]);
+    assert.deepEqual(rows, [{ day: "2026-08-15", sku: "A", channel: "Kaspi", spend: 150 }, { day: "2026-08-15", sku: "", channel: "", spend: 7 }]);
+    assert.equal(read, 3);
   });
 });
 

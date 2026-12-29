@@ -353,7 +353,7 @@ export function recommendations(stats: SkuStats[], now: Date): UserAction[] {
 
 export type MetricOut = { label: string; value: string; amount: number; unit: "CURRENCY" | "COUNT" | "MULTIPLIER" | "DAYS"; change: string; changePct: number | null; positive: boolean; estimated?: boolean };
 
-export function overviewMetrics(lines: OrderLine[], stats: SkuStats[], now: Date, period: Period, compare: Compare): MetricOut[] {
+export function overviewMetrics(lines: OrderLine[], stats: SkuStats[], now: Date, period: Period, compare: Compare, unattributedSpend = 0): MetricOut[] {
   const { current, comparison } = windows(now, period, compare);
   const cur = totals(lines, current);
   const prev = hasComparison(lines, now, period, compare) ? totals(lines, comparison) : noTotals();
@@ -368,8 +368,8 @@ export function overviewMetrics(lines: OrderLine[], stats: SkuStats[], now: Date
     metric("metric.aov", cur.orders ? cur.revenue / cur.orders : 0, prev.orders ? prev.revenue / prev.orders : 0, "CURRENCY"),
   ];
   if (withCost.length) {
-    // Profit after commission, cost price, logistics, other costs and the SKU's ads.
-    const profit = withCost.reduce((sum, s) => sum + (s.netProfit ?? 0), 0);
+    // Profit after commission, cost price, logistics, other costs, the SKU's ads and ads tied to no SKU.
+    const profit = withCost.reduce((sum, s) => sum + (s.netProfit ?? 0), 0) - unattributedSpend;
     // An estimate, not a fact, when any sold item misses a cost part or has no cost price at all.
     const sold = stats.filter((s) => s.units > 0);
     const estimated = sold.some((s) => s.missingCosts.length > 0);
@@ -512,4 +512,14 @@ export function dataCoverage(stats: SkuStats[], lines: OrderLine[]) {
     stockCoveragePct: share((item) => item.stock !== null),
     lastOrderAt: last ? last.toISOString() : null,
   };
+}
+
+/**
+ * Ad spend in the period that no product carries: rows without a SKU, or with one that is neither sold
+ * nor in the catalog. The money is spent all the same, so the shop's total and profit count it.
+ */
+export function unattributedAdSpend(ads: AdLine[], stats: SkuStats[], now: Date, period: Period, compare: Compare): number {
+  const { current } = windows(now, period, compare);
+  const known = new Set(stats.map((item) => item.sku));
+  return round(ads.reduce((sum, ad) => (known.has(ad.sku) || !adDayInWindow(ad.day, current) ? sum : sum + ad.spend), 0));
 }

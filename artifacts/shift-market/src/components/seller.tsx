@@ -128,6 +128,14 @@ export function AssumptionsNote({ assumptions }: { assumptions?: Assumptions }) 
   );
 }
 
+/** Says how much ad spend belongs to no product and what that means for the total ROAS beside it. */
+export function UnattributedAdsNote({ spend }: { spend?: number }) {
+  const { locale } = useI18n();
+  const text = useText();
+  if (!spend) return null;
+  return <p className="section-note standalone" data-testid="ads-unattributed-note">{text('ads.unattributed.note', { spend: formatCurrency(spend, locale) })}</p>;
+}
+
 export function Outcomes() {
   const { locale, t } = useI18n();
   const text = useText();

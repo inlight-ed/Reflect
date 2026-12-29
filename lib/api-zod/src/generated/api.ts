@@ -657,6 +657,7 @@ export const GetAdvertisingResponse = zod.object({
   "roas": zod.number().nullish(),
   "breakevenRoas": zod.number().nullish()
 })).optional(),
+  "unattributedSpend": zod.number().optional().describe('Ad spend of the period tied to no product (no SKU, or an unknown one). Part of the total ad spend, not of ROAS.'),
   "source": zod.enum(['DEMO DATA', 'MOCK', 'KASPI API', 'KASPI ADS', 'REDSTAT', 'META', 'USER DATA']),
   "refreshedAt": zod.string(),
   "primaryMetrics": zod.array(zod.object({

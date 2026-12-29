@@ -8,6 +8,8 @@
  * Partner names come from the file itself, so any distributor, store or channel works.
  */
 
+import { cellValue, readWorkbook } from "./import-parse";
+
 export const TOTAL_SERIES = "__total__";
 export const OTHER_SERIES = "__other__";
 export const MAX_SERIES = 8;
@@ -71,17 +73,25 @@ function partnerLabel(value: unknown): string | undefined {
   return known ? known[0] : raw;
 }
 
+/** The calendar day a text names, whatever the browser's time zone. */
+function calendarDay(text: string): number | undefined {
+  const parts = text.match(/^(\d{4})(?:-(\d{2})(?:-(\d{2})(?:[ T].*)?)?)?$/)?.slice(1)
+    ?? text.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})(?: [\d:]+)?$/)?.slice(1).reverse();
+  if (parts) {
+    const [year, month, day] = parts.map((part) => Number(part ?? 1)) as [number, number, number];
+    const time = Date.UTC(year, month - 1, day);
+    // 31.02 would roll over to 3 March: not a date.
+    return new Date(time).getUTCMonth() === month - 1 && new Date(time).getUTCDate() === day ? time : undefined;
+  }
+  // Anything else ("5 August 2026") is read by the browser in local time, so its local day is the one written.
+  const parsed = new Date(text);
+  return text && !Number.isNaN(parsed.valueOf()) ? Date.UTC(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()) : undefined;
+}
+
 function periodValue(value: unknown) {
-  if (value instanceof Date && !Number.isNaN(value.valueOf())) {
-    return { label: value.toISOString().slice(0, 10), sortKey: value.valueOf() };
-  }
   const text = String(value ?? "").trim();
-  const dotted = text.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
-  const iso = dotted ? `${dotted[3]}-${dotted[2].padStart(2, "0")}-${dotted[1].padStart(2, "0")}` : text;
-  const parsed = new Date(iso);
-  if (iso && !Number.isNaN(parsed.valueOf())) {
-    return { label: parsed.toISOString().slice(0, 10), sortKey: parsed.valueOf() };
-  }
+  const day = calendarDay(text);
+  if (day !== undefined) return { label: new Date(day).toISOString().slice(0, 10), sortKey: day };
   return text ? { label: text, sortKey: Number.MAX_SAFE_INTEGER } : undefined;
 }
 
@@ -191,11 +201,11 @@ export async function parseSalesReport(file: File): Promise<ImportedSalesReport>
   if (extension === "csv") rows = csvRows(await file.text());
   else if (extension === "xlsx" || extension === "xls") {
     // Loaded only when someone uploads a spreadsheet: the library is large.
-    const XLSX = await import("xlsx");
-    const workbook = XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true });
+    const { XLSX, workbook } = await readWorkbook(file);
     const firstSheet = workbook.SheetNames[0];
     if (!firstSheet) throw new Error("В файле нет листа с данными.");
-    rows = XLSX.utils.sheet_to_json<Row>(workbook.Sheets[firstSheet], { defval: "" });
+    rows = XLSX.utils.sheet_to_json<Row>(workbook.Sheets[firstSheet], { defval: "", UTC: true })
+      .map((row) => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, cellValue(value)])));
   } else throw new Error("Поддерживаются только файлы CSV, XLSX и XLS.");
 
   const { series, points } = rowsToReport(rows);
@@ -229,14 +239,15 @@ const demoMonths = Array.from({ length: 6 }, (_, index) => {
   return month.toISOString().slice(0, 10);
 });
 
+// Neutral names on purpose: the demo must not put invented orders under a real company. Shown through t().
 const demoRows: Row[] = [
-  [620, 710, 480, 330],
-  [690, 770, 530, 370],
-  [720, 810, 560, 390],
-  [760, 860, 600, 420],
-  [830, 940, 650, 450],
-  [900, 1010, 700, 480],
-].map(([monAmie, magnum, cosmart, frenchHouse], index) => ({ period: demoMonths[index], MonAmie: monAmie, Magnum: magnum, Cosmart: cosmart, "Французский дом": frenchHouse }));
+  [710, 620, 480, 330],
+  [770, 690, 530, 370],
+  [810, 720, 560, 390],
+  [860, 760, 600, 420],
+  [940, 830, 650, 450],
+  [1010, 900, 700, 480],
+].map(([first, second, third, fourth], index) => ({ period: demoMonths[index], "Сеть 1": first, "Сеть 2": second, "Сеть 3": third, "Сеть 4": fourth }));
 
 export const demoSalesReport: ImportedSalesReport = {
   fileName: "demo-sales-report.csv",

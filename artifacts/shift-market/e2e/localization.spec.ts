@@ -341,6 +341,40 @@ test('seller: registers, imports a Kaspi export and marks a recommendation', asy
   await expect(page.getByTestId('period-7')).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('import: a large ads file without SKUs adds up, and orders without a number warn first', async ({ page }) => {
+  await page.goto('/register');
+  await page.getByTestId('input-email').fill(`e2e-ads-${Date.now()}@example.kz`);
+  await page.getByTestId('input-password').fill('password-123');
+  await page.getByTestId('button-auth-submit').click();
+  await expect(page.getByTestId('onboarding')).toBeVisible();
+  await page.goto('/data');
+
+  // The ads are a day older than the order: the report ends where the orders end.
+  const [orderDay, day] = [1, 2].map((ago) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10));
+  const folder = mkdtempSync(join(tmpdir(), 'reflect-e2e-ads-'));
+  const orders = join(folder, 'sales.csv');
+  writeFileSync(orders, `Дата,Артикул,Количество,Сумма\n${orderDay},ADS-1,1,9000\n`);
+  await page.getByTestId('input-data-file').setInputFiles(orders);
+  await expect(page.getByTestId('import-no-order-code')).toContainText('Нет номера заказа в строках: 1');
+  await page.getByTestId('button-import').click();
+  await expect(page.getByText('Загружено строк: 1. Пропущено: 0.')).toBeVisible();
+
+  // More rows than one request carries, all for the same day and channel.
+  const ads = join(folder, 'ads.csv');
+  writeFileSync(ads, `Дата,Канал,Расход\n${`${day},Kaspi,1\n`.repeat(6000)}`);
+  for (let round = 1; round <= 2; round += 1) {
+    await page.getByTestId('input-data-file').setInputFiles(ads);
+    await page.getByTestId('button-import').click();
+    await expect(page.getByText(/Загружено строк: 6\s?000\. Пропущено: 0\./)).toHaveCount(round);
+  }
+
+  await page.goto('/advertising');
+  await expect(page.getByTestId('text-metric-0')).toHaveText(/^6\sтыс/);
+  await expect(page.getByTestId('sku-ads-unattributed')).toContainText('Без привязки к товару');
+  await expect(page.getByTestId('sku-ads-unattributed')).toContainText(/6\s000/);
+  await expect(page.getByTestId('ads-unattributed-note')).toContainText('ROAS считается только по рекламе, привязанной к товарам');
+});
+
 test('forgot password: same answer for any address, link from the sign-in form', async ({ page }) => {
   await page.goto('/login');
   await page.getByTestId('link-forgot-password').click();
@@ -383,6 +417,8 @@ test('overview: the period\'s figures come first, then actions with their kind, 
   await expect(first.locator('.rf-action-impact')).toContainText('Ожидаемый эффект');
   // The demo's log covers a fixed window, and says so.
   await expect(page.locator('.rf-timeline-card .rf-card__meta')).toHaveText('последние 7 дней');
+  // A store has its own orders above; the brand's partner report belongs to the brand demo.
+  await expect(page.getByTestId('sales-dashboard')).toHaveCount(0);
 });
 
 test('overview: while loading, the page shows its own outline', async ({ page }) => {
@@ -590,6 +626,29 @@ test('states: signing in while the data page is open keeps the page working', as
 // A timestamp the server makes at the moment of the request is not a data update: none is shown for it.
 const freshnessRoutes = ['/overview', '/attention', '/products', '/advertising', '/external-media'];
 
+test('states: when the session cannot be checked, a signed-in person gets an error with retry, not the start page', async ({ page }) => {
+  await page.goto('/register');
+  await page.getByTestId('input-email').fill(`e2e-outage-${Date.now()}@example.kz`);
+  await page.getByTestId('input-password').fill('password-123');
+  await page.getByTestId('button-auth-submit').click();
+  await expect(page.getByTestId('onboarding')).toBeVisible();
+
+  for (const path of ['/products', '/']) {
+    await page.route('**/api/auth/me', (route) => route.fulfill({ status: 503, headers: { 'Retry-After': '5' }, json: { error: 'TEMPORARILY_UNAVAILABLE' } }));
+    await page.goto(path);
+    await expect(page.getByTestId('status-error')).toHaveAttribute('data-error-kind', 'server');
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    // A retry that fails again keeps the message on screen.
+    await page.getByTestId('button-retry').click();
+    await expect(page.getByTestId('button-retry')).toBeEnabled();
+    await expect(page.getByTestId('status-error')).toBeVisible();
+    await page.unroute('**/api/auth/me');
+    await page.getByTestId('button-retry').click();
+    await expect(page.getByTestId('workspace-switcher')).toBeVisible();
+    await expect(page).toHaveURL(path === '/' ? /\/overview$/ : /\/products$/);
+  }
+});
+
 test('freshness: an empty workspace shows no update time', async ({ page }) => {
   await page.goto('/register');
   await page.getByTestId('input-email').fill(`fresh-empty-${Date.now()}@example.kz`);
@@ -661,9 +720,10 @@ test('brand demo: "Требует внимания" lists the card with undercut
 });
 
 test('charts: every chart has a text summary and can be read as a table', async ({ page }) => {
+  await page.evaluate(() => window.sessionStorage.setItem('reflect-demo', 'brand'));
   await page.goto('/overview');
   const chart = page.getByTestId('brand-orders-chart');
-  // The report keeps its own months; the block says so, since the page period does not apply (analytics-ui 2.6).
+  // The report keeps its own months, and the block names them (analytics-ui 2.6).
   await expect(page.getByTestId('sales-report-scope')).toContainText('Месяцы отчёта: июль 2026');
   // The picture is an image with a name and a one-line summary built from the points.
   await expect(chart.getByRole('img', { name: 'Динамика заказов бренда' })).toBeVisible();
@@ -673,10 +733,10 @@ test('charts: every chart has a text summary and can be read as a table', async 
   await expect(chart.getByTestId('brand-orders-chart-table-toggle')).toHaveAttribute('aria-expanded', 'true');
   const table = chart.getByRole('table', { name: 'Динамика заказов бренда' });
   await expect(table).toBeVisible();
-  await expect(table.getByRole('columnheader', { name: 'MonAmie' })).toBeVisible();
+  await expect(table.getByRole('columnheader', { name: 'Сеть 1' })).toBeVisible();
   await expect(table.locator('tbody tr')).toHaveCount(6);
   // Small multiples are named by their own summary.
-  await expect(page.getByTestId('chart-distributor-magnum').locator('div[role="img"]')).toHaveAttribute('aria-label', /^Magnum, /);
+  await expect(page.getByTestId('chart-distributor-сеть-1').locator('div[role="img"]')).toHaveAttribute('aria-label', /^Сеть 1, /);
 });
 
 test('competitors: the demo card shows who sells it and who pulls the price under the median', async ({ page }) => {
@@ -854,6 +914,17 @@ test('brand workspace: created from the switcher, it keeps its Kaspi cards on th
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Обзор бренда');
   // No card yet: the page asks for one instead of showing demo prices.
   await expect(page.getByTestId('brand-card-empty')).toBeVisible();
+  // No partner report yet: the page asks for the file and shows none of the demo's figures.
+  await expect(page.getByTestId('empty-partner-report')).toContainText('Excel или CSV');
+  await expect(page.getByTestId('brand-orders-chart')).toHaveCount(0);
+  await expect(page.locator('.rf-timeline-card .rf-card__meta')).toHaveCount(0);
+  await page.getByTestId('input-sales-report').setInputFiles({ name: 'broken.csv', mimeType: 'text/csv', buffer: Buffer.from('это не отчёт\n') });
+  await expect(page.getByTestId('status-sales-report')).toHaveClass(/rf-status--error/);
+  await page.getByTestId('input-sales-report').setInputFiles({ name: 'partners.csv', mimeType: 'text/csv', buffer: Buffer.from('период,дистрибьютор,заказы\n2026-07-01,Магнум,120\n2026-07-01,Сеть 1,80\n') });
+  await expect(page.getByTestId('chart-distributor-magnum')).toBeVisible();
+  await page.getByTestId('button-clear-sales-report').click();
+  await expect(page.getByTestId('status-sales-report')).toHaveText('Загруженный отчёт удалён.');
+  await expect(page.getByTestId('empty-partner-report')).toBeVisible();
   await page.getByTestId('input-brand-card').fill('11700213');
   await page.getByTestId('button-brand-card').click();
   await expect(page.getByTestId('brand-card-11700213')).toHaveAttribute('aria-pressed', 'true');
@@ -959,6 +1030,101 @@ test('agency: one sign-in, an agency next to the shop, and a viewer invited by l
 
   await page.reload();
   await expect(page.getByTestId(`member-agency-viewer-${stamp}@example.kz`)).toContainText('Наблюдатель');
+  await context.close();
+});
+
+test('seller: two tabs with two workspaces keep to their own; an import lands in the one its tab shows', async ({ page }) => {
+  const stamp = Date.now();
+  await page.goto('/register');
+  await page.getByTestId('input-email').fill(`tabs-${stamp}@example.kz`);
+  await page.getByTestId('input-password').fill('password-123');
+  await page.getByTestId('button-auth-submit').click();
+  const first = `tabs-${stamp}`;
+  await expect(page.getByTestId('workspace-name')).toHaveText(first);
+  await page.goto('/data');
+  await page.getByTestId('input-data-file').setInputFiles(new URL('./fixtures/products.csv', import.meta.url).pathname);
+  await expect(page.getByTestId('import-card')).toHaveCount(1);
+
+  // The second tab opens another workspace; the session now remembers that one.
+  const other = await page.context().newPage();
+  await other.goto('/overview');
+  await other.getByTestId('workspace-switcher').click();
+  await other.getByTestId('workspace-create-shop').click();
+  await other.getByTestId('workspace-new-name').fill(`Второй ${stamp}`);
+  await other.getByTestId('workspace-create-submit').click();
+  await expect(other.getByTestId('workspace-name')).toHaveText(`Второй ${stamp}`);
+
+  // The first tab still shows the first workspace, so its import goes there and it stays there.
+  await page.getByTestId('button-import').click();
+  await expect(page.getByText(/Загружено строк/)).toHaveCount(1);
+  await expect(page.getByTestId('workspace-name')).toHaveText(first);
+  const products = async (tab: Page) => {
+    const answer = tab.waitForResponse((response) => response.url().endsWith('/api/data/status'));
+    await tab.goto('/data');
+    return ((await (await answer).json()) as { products: number }).products;
+  };
+  // Each tab also keeps its workspace over a reload.
+  expect(await products(other)).toBe(0);
+  await expect(other.getByTestId('workspace-name')).toHaveText(`Второй ${stamp}`);
+  expect(await products(page)).toBeGreaterThan(0);
+  await expect(page.getByTestId('workspace-name')).toHaveText(first);
+
+  // Switching inside a tab still works and shows the other workspace's data.
+  await page.getByTestId('workspace-switcher').click();
+  await page.getByRole('button', { name: `Второй ${stamp}` }).click();
+  await expect(page.getByTestId('workspace-name')).toHaveText(`Второй ${stamp}`);
+  expect(await products(page)).toBe(0);
+});
+
+test('seller: a tab whose workspace was taken away moves to another one, and a new sign-in starts afresh', async ({ page, browser }) => {
+  const stamp = Date.now();
+  const signUp = async (tab: Page, tag: string) => {
+    await tab.goto('/register');
+    await tab.getByTestId('input-email').fill(`${tag}-${stamp}@example.kz`);
+    await tab.getByTestId('input-password').fill('password-123');
+    await tab.getByTestId('button-auth-submit').click();
+    await expect(tab.getByTestId('workspace-name')).toHaveText(`${tag}-${stamp}`);
+  };
+  await signUp(page, 'lost-owner');
+  const invite = (await (await page.request.post('/api/workspace/invites', { data: { role: 'MEMBER' } })).json()) as { token: string };
+  const context = await browser.newContext();
+  const guest = await context.newPage();
+  await signUp(guest, 'lost-guest');
+  await guest.goto(`/invite/${invite.token}`);
+  await guest.getByTestId('invite-accept').click();
+  await expect(guest.getByTestId('workspace-name')).toHaveText(`lost-owner-${stamp}`);
+  await guest.goto('/data');
+  await expect(guest.getByTestId('data-summary-loading')).toHaveCount(0);
+
+  const members = (await (await page.request.get('/api/workspace/members')).json()) as Array<{ userId: string; email: string }>;
+  const removed = members.find((member) => member.email.startsWith('lost-guest'))!;
+  expect((await page.request.delete(`/api/workspace/members/${removed.userId}`)).status()).toBe(204);
+
+  // The next request is refused; the tab says so once, opens the person's own workspace and goes on working.
+  let refused = 0;
+  guest.on('response', (response) => { if (response.status() === 409) refused += 1; });
+  await guest.getByTestId('button-refresh-workspace').click();
+  await expect(guest.getByTestId('workspace-name')).toHaveText(`lost-guest-${stamp}`);
+  await expect(guest.getByTestId('toast-workspace-changed')).toBeVisible();
+  await expect(guest.getByTestId('dropzone')).toBeVisible();
+  await expect(guest.getByTestId('status-error')).toHaveCount(0);
+  await expect(guest.getByTestId('data-summary-error')).toHaveCount(0);
+  const settled = refused;
+  expect(settled).toBeGreaterThan(0);
+  await guest.getByTestId('button-refresh-workspace').click();
+  await guest.reload();
+  await expect(guest.getByTestId('workspace-name')).toHaveText(`lost-guest-${stamp}`);
+  expect(refused, 'no further refused requests').toBe(settled);
+
+  // Somebody else signs in in the same tab: nothing of the previous person's choice is left.
+  await guest.getByTestId('button-sidebar-logout').click();
+  await expect(guest).toHaveURL(/\/$/);
+  await guest.goto('/login');
+  await guest.getByTestId('input-email').fill(`lost-owner-${stamp}@example.kz`);
+  await guest.getByTestId('input-password').fill('password-123');
+  await guest.getByTestId('button-auth-submit').click();
+  await expect(guest.getByTestId('workspace-name')).toHaveText(`lost-owner-${stamp}`);
+  expect(refused, 'the new person is not refused').toBe(settled);
   await context.close();
 });
 
@@ -1771,6 +1937,7 @@ test('toast: sits above the phone bottom bar, at the bottom right on a desktop, 
 // AN-2: a change needs a base. One period or a zero previous period is "—" with its reason, never "+0%";
 // a change that rounds to zero is neutral, not green (C01-12).
 test('change: the sales summary shows no growth without a base and no colour for zero', async ({ page }) => {
+  await page.evaluate(() => window.sessionStorage.setItem('reflect-demo', 'brand'));
   await page.goto('/overview');
   await expect(page.getByTestId('sales-dashboard')).toBeVisible();
   const change = page.getByTestId('sales-summary-change');
@@ -1802,6 +1969,7 @@ test('change: the sales summary shows no growth without a base and no colour for
 });
 
 test('inline status: a failed sales file is an inline alert that stays, never a toast', async ({ page }) => {
+  await page.evaluate(() => window.sessionStorage.setItem('reflect-demo', 'brand'));
   await page.goto('/overview');
   await expect(page.getByTestId('sales-dashboard')).toBeVisible();
   const status = page.getByTestId('status-sales-report');

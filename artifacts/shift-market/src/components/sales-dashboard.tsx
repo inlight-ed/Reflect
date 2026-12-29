@@ -17,7 +17,9 @@ import {
   type SalesSeries,
 } from '@/lib/sales-report';
 import { Reveal, SectionTitle } from './common';
-import { Button, InlineStatus } from '@/components/ui';
+import { Button, Card, InlineStatus } from '@/components/ui';
+import { EmptyState } from '@/components/states';
+import { useSession } from '@/lib/session';
 import { Delta, percentChange } from '@/components/delta';
 import { KpiGrid, KpiTile } from '@/components/kpi';
 
@@ -39,28 +41,20 @@ function loadSavedReport(): ImportedSalesReport | null {
     if (isImportedSalesReport(parsed)) return parsed;
     if (saved) window.localStorage.removeItem(salesStorageKey);
   } catch {
-    // Storage can be unavailable (private mode); the demo report is shown instead.
+    // Storage can be unavailable (private mode); nothing is saved then.
   }
   return null;
 }
 
 export function SalesDashboard() {
   const { locale, t } = useI18n();
+  const { demo } = useSession();
   const [report, setReport] = useState<ImportedSalesReport | null>(loadSavedReport);
   // The outcome of the last upload or removal: loaded (success), removed (info) or failed (error).
   const [notice, setNotice] = useState<{ tone: 'success' | 'info' | 'error'; text: string } | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
-  const activeReport = report ?? demoSalesReport;
-  const latest = activeReport.points.at(-1);
-  const firstPeriod = activeReport.points[0]?.period;
-  const lastPeriod = latest?.period;
-  const previous = activeReport.points.at(-2);
-  const growth = percentChange(latest?.total, previous?.total);
-  const seriesLabel = (series: SalesSeries) => series.label === TOTAL_SERIES ? t('Всего') : series.label === OTHER_SERIES ? t('Прочие') : series.label;
-  const hasBreakdown = !(activeReport.series.length === 1 && activeReport.series[0].label === TOTAL_SERIES);
-  // A partner keeps its colour across reports and orderings (by name, not by position in the file).
-  const colors = seriesColors(activeReport.series.map((series) => series.label));
-  const seriesMax = niceCeiling(Math.max(0, ...activeReport.points.flatMap((point) => activeReport.series.map((series) => Number(point[series.key] ?? 0)))));
+  // The example belongs to the demo only: a signed-in brand never sees invented orders as its own.
+  const activeReport = report ?? (demo ? demoSalesReport : null);
 
   useEffect(() => {
     if (window.location.hash === '#sales-report') sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -83,21 +77,46 @@ export function SalesDashboard() {
   const resetReport = () => {
     setReport(null);
     try { window.localStorage.removeItem(salesStorageKey); } catch { /* nothing stored */ }
-    setNotice({ tone: 'info', text: t('Загруженный отчёт удалён. Показаны демонстрационные данные.') });
+    setNotice({ tone: 'info', text: demo ? t('Загруженный отчёт удалён. Показаны демонстрационные данные.') : t('sales.removed') });
   };
+
+  const upload = <>
+    <label className="rf-button rf-button--secondary upload-button" htmlFor="sales-report-upload"><UploadCloud aria-hidden />{t('Загрузить отчёт')}</label>
+    <input id="sales-report-upload" type="file" accept=".csv,.xlsx,.xls" onChange={(event) => { void uploadReport(event.target.files?.[0]); event.currentTarget.value = ''; }} data-testid="input-sales-report" />
+  </>;
+  const status = notice && <InlineStatus tone={notice.tone} className="sales-report-status" testId="status-sales-report">{notice.text}</InlineStatus>;
+
+  if (!activeReport) {
+    return <section id="sales-report" ref={sectionRef} data-testid="sales-dashboard">
+      <Card padding="none">
+        <EmptyState label="partner report" icon={<FileSpreadsheet size={24} aria-hidden />} title={t('sales.empty.title')} hint={t('sales.empty.hint')} action={<div className="report-actions">{upload}</div>} />
+      </Card>
+      {status}
+    </section>;
+  }
+
+  const latest = activeReport.points.at(-1);
+  const firstPeriod = activeReport.points[0]?.period;
+  const lastPeriod = latest?.period;
+  const previous = activeReport.points.at(-2);
+  const growth = percentChange(latest?.total, previous?.total);
+  const seriesLabel = (series: SalesSeries) => series.label === TOTAL_SERIES ? t('Всего') : series.label === OTHER_SERIES ? t('Прочие') : report ? series.label : t(series.label);
+  const hasBreakdown = !(activeReport.series.length === 1 && activeReport.series[0].label === TOTAL_SERIES);
+  // A partner keeps its colour across reports and orderings (by name, not by position in the file).
+  const colors = seriesColors(activeReport.series.map((series) => series.label));
+  const seriesMax = niceCeiling(Math.max(0, ...activeReport.points.flatMap((point) => activeReport.series.map((series) => Number(point[series.key] ?? 0)))));
 
   return <>
     <section className="sales-dashboard" id="sales-report" ref={sectionRef} data-testid="sales-dashboard">
       <div className="sales-dashboard-head">
         <div>
           <h2>{t('Динамика заказов бренда')}</h2>
-          {/* Source and months under the heading, never a caption above it (DESIGN.md). The report has its own
-              months; the page period (30/90 days) does not apply to it (analytics-ui 2.6). */}
+          {/* Source and months under the heading, never a caption above it (DESIGN.md). The report
+              names its own months (analytics-ui 2.6). */}
           <p className="block-scope" data-testid="sales-report-scope">{[t(report ? 'sales.source.uploaded' : 'sales.source.demo'), firstPeriod && lastPeriod ? fill(t('sales.scope'), { from: formatMonthYear(firstPeriod, locale), to: formatMonthYear(lastPeriod, locale) }) : null].filter(Boolean).join(' · ')}</p>
         </div>
         <div className="report-actions">
-          <label className="rf-button rf-button--secondary upload-button" htmlFor="sales-report-upload"><UploadCloud aria-hidden />{t('Загрузить отчёт')}</label>
-          <input id="sales-report-upload" type="file" accept=".csv,.xlsx,.xls" onChange={(event) => { void uploadReport(event.target.files?.[0]); event.currentTarget.value = ''; }} data-testid="input-sales-report" />
+          {upload}
           {report && <Button variant="danger" icon={<Trash2 />} onClick={resetReport} data-testid="button-clear-sales-report">{t('Очистить')}</Button>}
         </div>
       </div>
@@ -110,7 +129,7 @@ export function SalesDashboard() {
           <span className="privacy-note"><ShieldCheck size={13} /> {t('Файл обрабатывается в браузере и никуда не отправляется.')}</span>
         </div>
       </Reveal>
-      {notice && <InlineStatus tone={notice.tone} className="sales-report-status" testId="status-sales-report">{notice.text}</InlineStatus>}
+      {status}
       <KpiGrid columns={3} className="sales-summary-strip">
         <KpiTile size="sm" label={t('Заказы за последний период')} value={latest ? formatNumber(latest.total, locale) : null} />
         <KpiTile size="sm" label={t('Динамика к прошлому периоду')} value={<Delta pct={growth} testId="sales-summary-change" />} />

@@ -27,7 +27,8 @@ export type SalesPoint = {
   period: string;
   sortKey: number;
   total: number;
-  [seriesKey: string]: number | string;
+  /** Undefined where the report has no row for the partner: not known, which is not zero. */
+  [seriesKey: string]: number | string | undefined;
 };
 
 export type SalesReportView = PartnerReport & { series: SalesSeries[]; points: SalesPoint[] };
@@ -161,12 +162,11 @@ export function reportView(report: PartnerReport): SalesReportView {
   const periods = new Map<string, Map<string, number>>();
   const volume = new Map<string, number>();
   for (const { day, partner, orders } of report.rows) {
-    if (orders <= 0) continue;
     const values = periods.get(day) ?? new Map<string, number>();
     periods.set(day, values.set(partner, (values.get(partner) ?? 0) + orders));
     volume.set(partner, (volume.get(partner) ?? 0) + orders);
   }
-  const ranked = [...volume.entries()].sort((a, b) => b[1] - a[1]).map(([label]) => label);
+  const ranked = [...volume.entries()].filter(([, orders]) => orders > 0).sort((a, b) => b[1] - a[1]).map(([label]) => label);
   const kept = ranked.length > MAX_SERIES ? ranked.slice(0, MAX_SERIES - 1) : ranked;
   const hasOther = ranked.length > kept.length;
   const series: SalesSeries[] = [...kept, ...(hasOther ? [OTHER_SERIES] : [])].map((label, index) => ({ key: `s${index}`, label }));
@@ -175,15 +175,14 @@ export function reportView(report: PartnerReport): SalesReportView {
 
   const points = [...periods.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([period, values]) => {
     const point: SalesPoint = { period, sortKey: Date.parse(period), total: 0 };
-    for (const item of series) point[item.key] = 0;
     for (const [label, amount] of values) {
       const key = keyOf.get(label) ?? otherKey;
       if (!key) continue;
-      point[key] = (point[key] as number) + amount;
+      point[key] = Number(point[key] ?? 0) + amount;
       point.total += amount;
     }
     return point;
-  });
+  }).filter((point) => point.total > 0);
   return { ...report, series, points };
 }
 

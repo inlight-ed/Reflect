@@ -8,10 +8,10 @@ import { DataSourceBadge } from '@/components/data-trust';
 import { BlockError, EmptyState, MissingValue, PageSkeleton } from '@/components/states';
 import { KpiGrid, KpiTile } from '@/components/kpi';
 import { Outcomes, PeriodBar, UnattributedAdsNote } from '@/components/seller';
-import { fill, formatCurrency, formatDate, useI18n } from '@/lib/i18n';
+import { fill, formatCurrency, formatDate, formatNumber, useI18n } from '@/lib/i18n';
 import { usePeriod } from '@/lib/period';
 import { useSession } from '@/lib/session';
-import { campaignRows, estimatesOverlap, missingSections, reportRange, totalIncremental, type ReportSection } from '@/lib/report';
+import { campaignRows, estimatesOverlap, extraEffect, missingSections, reportRange, totalIncremental, type ReportSection } from '@/lib/report';
 
 /**
  * The report a workspace hands to its client (F2-1, docs/product-roadmap.md): sales, Kaspi ads, external
@@ -39,6 +39,10 @@ export default function ReportPage() {
   const missing = missingSections({ dashboard: dashboard.data, advertising: advertising.data, external: external.data, plans: plans.data, outcomes: outcomes.data, range, signedIn });
   const rows = campaignRows(external.data, range);
   const incremental = totalIncremental(rows);
+  // A brand without its own orders: the effect is a number of orders from the partners' report, not money.
+  const inOrders = external.data?.effectSource === 'PARTNER_REPORT';
+  const effectLabel = t(inOrders ? 'media.partners.incremental' : 'Дополнительный GMV');
+  const effect = (value: number) => (inOrders ? formatNumber(value, locale) : formatCurrency(value, locale));
   const missingNote: Record<ReportSection, string> = {
     sales: t('report.missing.sales'), ads: t('report.missing.ads'), media: t(external.data?.campaigns?.length ? 'report.missing.mediaPeriod' : 'report.missing.media'), plans: t('report.missing.plans'), outcomes: t('report.missing.outcomes'),
   };
@@ -84,25 +88,26 @@ export default function ReportPage() {
           : rows.length > 0 && <>
             <KpiGrid columns={3}>
               <KpiTile size="sm" label={t('report.media.campaigns')} value={String(rows.length)} />
-              <KpiTile size="sm" label={t('Дополнительный GMV')} value={incremental === null ? null : formatCurrency(incremental, locale)} missing="notCalculable" valueTone={(incremental ?? 0) < 0 ? 'negative' : undefined} estimated={incremental !== null} note={estimatesOverlap(rows) ? t('report.media.overlap') : undefined} testId="report-media-incremental" />
+              <KpiTile size="sm" label={effectLabel} value={incremental === null ? null : effect(incremental)} missing="notCalculable" valueTone={(incremental ?? 0) < 0 ? 'negative' : undefined} estimated={incremental !== null} note={estimatesOverlap(rows) ? t('report.media.overlap') : undefined} testId="report-media-incremental" />
               <KpiTile size="sm" label={t('report.media.budget')} value={formatCurrency(rows.reduce((sum, row) => sum + row.campaign.budget, 0), locale)} />
             </KpiGrid>
+            {inOrders && <p className="section-note standalone" data-testid="report-media-partners">{t('report.media.partners')}</p>}
             <Card padding="none" className="report-table">
               <div className="table-wrap table-scroll">
                 <table className="data-table" data-testid="report-media-table">
-                  <thead><tr><th className="col-wrap">{t('Кампания')}</th><th>{t('Канал')}</th><th>{t('Даты')}</th><th className="num">{t('Бюджет')}</th><th className="num">{t('Дополнительный GMV')}</th><th className="num">{t('report.confidence')}</th></tr></thead>
-                  <tbody>{rows.map(({ campaign, impact }) => (
+                  <thead><tr><th className="col-wrap">{t('Кампания')}</th><th>{t('Канал')}</th><th>{t('Даты')}</th><th className="num">{t('Бюджет')}</th><th className="num">{effectLabel}</th><th className="num">{t('report.confidence')}</th></tr></thead>
+                  <tbody>{rows.map(({ campaign, impact }) => { const extra = extraEffect(impact); return (
                     <tr key={campaign.id}>
                       <td className="col-wrap">{campaign.name}</td>
                       <td>{t(campaign.channel)}</td>
                       <td>{formatDate(campaign.startDate, locale)} – {formatDate(campaign.endDate, locale)}</td>
                       <td className="num">{formatCurrency(campaign.budget, locale)}</td>
-                      <td className="num">{typeof impact?.incremental === 'number'
-                        ? <>{formatCurrency(impact.incremental, locale)} <span className="report-estimate">{t('metric.estimated')}</span></>
+                      <td className="num">{extra !== null
+                        ? <>{effect(extra)} <span className="report-estimate">{t('metric.estimated')}</span></>
                         : <><MissingValue reason="notCalculable" />{impact?.noEstimate && <span className="table-sub">{t(`media.noEstimate.short.${impact.noEstimate}`)}</span>}</>}</td>
                       <td className="num">{typeof impact?.confidence === 'number' ? `${impact.confidence}%` : <MissingValue reason="notCalculable" />}</td>
                     </tr>
-                  ))}</tbody>
+                  ); })}</tbody>
                 </table>
               </div>
             </Card>

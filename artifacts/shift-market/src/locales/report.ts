@@ -25,6 +25,7 @@ export const report: Catalog = {
   "report.media": ["Внешние кампании", "Сыртқы науқандар", "External campaigns"],
   "report.media.campaigns": ["Кампаний", "Науқандар", "Campaigns"],
   "report.media.budget": ["Бюджет кампаний", "Науқандар бюджеті", "Campaign budget"],
+  "report.media.partners": ["Эффект посчитан в заказах по отчёту партнёров, не в деньгах. Партнёры, у которых есть не все дни, не учтены.", "Әсер ақшамен емес, серіктестер есебі бойынша тапсырыспен есептелген. Барлық күндері жоқ серіктестер есепке алынбаған.", "The effect is measured in orders from the partner report, not in money. Partners without all their days are left out."],
   "report.media.overlap": ["Кампании шли в одни и те же дни. Сумма посчитала бы одни продажи дважды, поэтому её нет.", "Науқандар бір күндері өткен. Қосынды бір сатуды екі рет есептер еді, сондықтан ол жоқ.", "Campaigns ran on the same days. A total would count the same sales twice, so there is none."],
   "report.confidence": ["Уверенность", "Сенімділік", "Confidence"],
   "report.plans": ["Медиапланы", "Медиапландар", "Media plans"],

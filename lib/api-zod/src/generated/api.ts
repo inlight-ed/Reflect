@@ -1483,8 +1483,25 @@ export const GetExternalMediaResponse = zod.object({
   "met": zod.boolean()
 }))
 }).optional(),
-  "noEstimate": zod.enum(['NO_ORDERS', 'SHORT_HISTORY', 'NO_SALES_BEFORE', 'NO_COVERED_DAYS']).optional().describe('Why there is no estimate. SHORT_HISTORY - the data does not cover the 14 days before the start; NO_COVERED_DAYS - it does not reach a whole day of the campaign.')
+  "noEstimate": zod.enum(['NO_ORDERS', 'SHORT_HISTORY', 'NO_SALES_BEFORE', 'NO_COVERED_DAYS', 'NO_PARTNER_REPORT', 'PARTNER_NOT_DAILY', 'PARTNER_GAPS']).optional().describe('Why there is no estimate. SHORT_HISTORY - the data does not cover the 14 days before the start; NO_COVERED_DAYS - it does not reach a whole day of the campaign; PARTNER_NOT_DAILY - the partners\' report has weeks or months, days are needed; PARTNER_GAPS - every partner has days without a row.'),
+  "partnerOrders": zod.object({
+  "fileName": zod.string(),
+  "partners": zod.array(zod.string()).describe('Counted partners; __total__ when the file has no partners'),
+  "leftOut": zod.array(zod.string()).describe('Partners with rows in these days, but not for all of them'),
+  "periods": zod.array(zod.object({
+  "label": zod.enum(['BEFORE', 'DURING', 'AFTER']),
+  "orders": zod.number(),
+  "perDay": zod.number().describe('Orders a day'),
+  "growth": zod.number().nullable().describe('Change of the orders a day against BEFORE, %'),
+  "days": zod.number().describe('Whole days the figures cover'),
+  "plannedDays": zod.number().describe('Days the period has in full'),
+  "partial": zod.boolean().describe('True when the report covers only part of the period')
+})),
+  "baseline": zod.number().describe('Orders in the 14 days before the start'),
+  "incremental": zod.number().describe('Estimated extra orders, negative when they fell')
+}).optional().describe('The effect in orders from the partners\' report. Only partners with a row for each of the 14 days before the start and each measured day of the campaign are counted; a missing row is not zero.')
 })).optional(),
+  "effectSource": zod.enum(['OWN_ORDERS', 'PARTNER_REPORT']).optional().describe('What the effect is measured by. PARTNER_REPORT - a brand without orders of its own; the effect is in orders (partnerOrders), never in money. Left out in the demo.'),
   "source": zod.enum(['DEMO DATA', 'MOCK', 'KASPI API', 'KASPI ADS', 'REDSTAT', 'META', 'USER DATA']),
   "refreshedAt": zod.string(),
   "campaigns": zod.array(zod.object({

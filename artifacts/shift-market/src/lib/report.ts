@@ -54,7 +54,13 @@ export function campaignRows(external?: ExternalMediaOverview, range?: ReportRan
     .map((campaign) => ({ campaign, impact: impacts.get(campaign.id) ?? null }));
 }
 
-const estimated = (rows: CampaignRow[]) => rows.filter((row) => typeof row.impact?.incremental === 'number');
+/**
+ * The estimated extra sales of a campaign: tenge from the workspace's own orders, or a number of orders from
+ * the partners' report (effectSource says which for the whole answer, so the two are never mixed).
+ */
+export const extraEffect = (impact?: CampaignImpact | null): number | null => impact?.partnerOrders?.incremental ?? impact?.incremental ?? null;
+
+const estimated = (rows: CampaignRow[]) => rows.filter((row) => extraEffect(row.impact) !== null);
 
 /** True when two estimated campaigns share a day: both estimates then hold the same extra sales. */
 export function estimatesOverlap(rows: CampaignRow[]): boolean {
@@ -63,11 +69,11 @@ export function estimatesOverlap(rows: CampaignRow[]): boolean {
 }
 
 /**
- * Sum of the estimated extra GMV over campaigns that have an estimate; null when none has one, and when they
+ * Sum of the estimated extra GMV (or orders, see extraEffect) over campaigns that have an estimate; null when none has one, and when they
  * overlap in time, because the sum would count the same sales twice.
  */
 export function totalIncremental(rows: CampaignRow[]): number | null {
   const list = estimated(rows);
   if (!list.length || estimatesOverlap(rows)) return null;
-  return list.reduce((sum, row) => sum + (row.impact?.incremental ?? 0), 0);
+  return list.reduce((sum, row) => sum + (extraEffect(row.impact) ?? 0), 0);
 }

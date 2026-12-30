@@ -5,6 +5,7 @@ import { count, desc, eq, max, min } from "drizzle-orm";
  * translation keys + params; the browser localises it.
  */
 import { randomUUID } from "node:crypto";
+import type { CampaignImpact } from "@workspace/api-zod";
 import { getIntegration } from "./integrations/store";
 import {
   almatyDay,
@@ -26,6 +27,8 @@ import {
 import { database } from "./database";
 import { attentionItems } from "./attention";
 import { dataIssues } from "./data-quality";
+import { partnerCampaignImpact } from "./partner-impact";
+import { getPartnerReport } from "./partner-report";
 import { loadUserData, type UserData } from "./user-data";
 
 const SOURCE = "USER DATA" as const;
@@ -261,20 +264,25 @@ export async function userAdvertising(workspaceId: string, period: Period, compa
   };
 }
 
-export async function userExternalMedia(workspaceId: string) {
+/** `brand`: a BRAND workspace. Without orders of its own, its campaigns are measured by the partners' report, in orders. */
+export async function userExternalMedia(workspaceId: string, brand = false) {
   const data = await loadUserData(workspaceId);
+  const byPartners = brand && !data.hasOrders;
+  const report = byPartners ? await getPartnerReport(workspaceId) : null;
   const campaigns = await campaignRows(workspaceId);
   const now = new Date();
   // The status follows today; the figures only the days the data covers.
   const asOf = await dataAsOf(workspaceId, data, now);
   const today = almatyDay(now);
   const status = (start: string, end: string) => (start > today ? "PLANNED" : end < today ? "COMPLETE" : "ACTIVE");
-  const impacts = campaigns.filter((c) => c.startDate <= today).map((campaign) => {
+  const impacts = campaigns.filter((c) => c.startDate <= today).map((campaign): CampaignImpact => {
     const start = new Date(`${campaign.startDate}T00:00:00+05:00`);
     const end = new Date(`${campaign.endDate}T23:59:59+05:00`);
     const overlapping = campaigns.some((other) => other.id !== campaign.id && other.startDate <= campaign.endDate && other.endDate >= campaign.startDate);
+    if (byPartners) return { campaignId: campaign.id, ...partnerCampaignImpact(report, campaign.startDate, campaign.endDate, overlapping) };
     return { campaignId: campaign.id, ...campaignImpact(data.lines, start, end, asOf, overlapping) };
   });
+  const [title, body] = byPartners ? ["media.signal.titlePartners", "media.signal.bodyPartners"] : ["media.signal.title", "media.signal.body"];
   const scores = impacts.flatMap((item) => (item.confidence === null ? [] : [item.confidence]));
   return {
     mode: campaigns.length ? ("USER" as const) : ("EMPTY" as const),
@@ -282,12 +290,13 @@ export async function userExternalMedia(workspaceId: string) {
     refreshedAt: now.toISOString(),
     campaigns: campaigns.map(({ id, name, channel, startDate, endDate, budget, objective }) => ({ id, name, channel, startDate, endDate, budget, objective, status: status(startDate, endDate) })),
     impacts,
+    effectSource: byPartners ? ("PARTNER_REPORT" as const) : ("OWN_ORDERS" as const),
     insight: {
       eyebrow: "media.signal.eyebrow",
-      title: "media.signal.title",
-      body: "media.signal.body",
-      titleKey: "media.signal.title",
-      bodyKey: "media.signal.body",
+      title,
+      body,
+      titleKey: title,
+      bodyKey: body,
       confidence: scores.length ? Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length) : null,
       impact: "—",
       severity: "MEDIUM" as const,

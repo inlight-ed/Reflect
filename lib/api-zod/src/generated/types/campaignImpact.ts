@@ -8,6 +8,7 @@
 import type { CampaignImpactNoEstimate } from './campaignImpactNoEstimate';
 import type { ConfidenceBasis } from './confidenceBasis';
 import type { ImpactPeriod } from './impactPeriod';
+import type { PartnerCampaignImpact } from './partnerCampaignImpact';
 
 export interface CampaignImpact {
   campaignId: string;
@@ -22,6 +23,7 @@ export interface CampaignImpact {
   /** @nullable */
   confidence: number | null;
   confidenceBasis?: ConfidenceBasis;
-  /** Why there is no estimate. SHORT_HISTORY - the data does not cover the 14 days before the start; NO_COVERED_DAYS - it does not reach a whole day of the campaign. */
+  /** Why there is no estimate. SHORT_HISTORY - the data does not cover the 14 days before the start; NO_COVERED_DAYS - it does not reach a whole day of the campaign; PARTNER_NOT_DAILY - the partners' report has weeks or months, days are needed; PARTNER_GAPS - every partner has days without a row. */
   noEstimate?: CampaignImpactNoEstimate;
+  partnerOrders?: PartnerCampaignImpact;
 }

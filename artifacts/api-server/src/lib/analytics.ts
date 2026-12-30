@@ -24,7 +24,7 @@ export const DEFAULT_COMMISSION_PCT = 12;
 const DAY = 86_400_000;
 const isDemand = (status: string) => status === "SOLD" || status === "PENDING";
 // + 0 turns -0 (a tiny negative rounded away) into a plain zero.
-const round = (value: number, digits = 0) => Math.round(value * 10 ** digits) / 10 ** digits + 0;
+export const round = (value: number, digits = 0) => Math.round(value * 10 ** digits) / 10 ** digits + 0;
 
 /** Kaspi's day: Almaty, UTC+5 all year. */
 const ALMATY_OFFSET = 5 * 3_600_000;
@@ -108,7 +108,7 @@ function totals(lines: OrderLine[], window: Window): Totals {
   return result;
 }
 
-const pctChange = (current: number, previous: number) => (previous > 0 ? round(((current - previous) / previous) * 100, 1) : null);
+export const pctChange = (current: number, previous: number) => (previous > 0 ? round(((current - previous) / previous) * 100, 1) : null);
 
 export type Opportunity = "SCALE" | "FIX" | "DEFEND" | "STOP" | "WATCH";
 
@@ -423,7 +423,7 @@ export function dailyRevenue(lines: OrderLine[], window: Window, sku?: string) {
 const coveredDays = (from: Date, asOf: Date, limit: number) => Math.min(limit, Math.max(0, Math.floor((asOf.getTime() - from.getTime() + 1) / DAY)));
 const daysFrom = (from: Date, days: number): Window => ({ from, to: new Date(from.getTime() + days * DAY) });
 /** Days before an event that its effect is compared with. */
-const BASELINE_DAYS = 14;
+export const BASELINE_DAYS = 14;
 
 /**
  * Compares a fixed-length window before an event with the time since (capped at the same length), both only
@@ -445,8 +445,8 @@ export function beforeAfter(lines: OrderLine[], at: Date, asOf: Date, sku?: stri
   };
 }
 
-/** Why a campaign has no estimate; the web app explains each one. */
-export type NoEstimate = "NO_ORDERS" | "SHORT_HISTORY" | "NO_SALES_BEFORE" | "NO_COVERED_DAYS";
+/** Why a campaign has no estimate; the web app explains each one. The last three are about the partners' report. */
+export type NoEstimate = "NO_ORDERS" | "SHORT_HISTORY" | "NO_SALES_BEFORE" | "NO_COVERED_DAYS" | "NO_PARTNER_REPORT" | "PARTNER_NOT_DAILY" | "PARTNER_GAPS";
 
 /**
  * Sales before, during and after a campaign, each over the whole days the data covers. `start` is the

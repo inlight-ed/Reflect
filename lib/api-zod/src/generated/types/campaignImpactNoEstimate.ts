@@ -7,7 +7,7 @@
  */
 
 /**
- * Why there is no estimate. SHORT_HISTORY - the data does not cover the 14 days before the start; NO_COVERED_DAYS - it does not reach a whole day of the campaign.
+ * Why there is no estimate. SHORT_HISTORY - the data does not cover the 14 days before the start; NO_COVERED_DAYS - it does not reach a whole day of the campaign; PARTNER_NOT_DAILY - the partners' report has weeks or months, days are needed; PARTNER_GAPS - every partner has days without a row.
  */
 export type CampaignImpactNoEstimate = typeof CampaignImpactNoEstimate[keyof typeof CampaignImpactNoEstimate];
 
@@ -17,4 +17,7 @@ export const CampaignImpactNoEstimate = {
   SHORT_HISTORY: 'SHORT_HISTORY',
   NO_SALES_BEFORE: 'NO_SALES_BEFORE',
   NO_COVERED_DAYS: 'NO_COVERED_DAYS',
+  NO_PARTNER_REPORT: 'NO_PARTNER_REPORT',
+  PARTNER_NOT_DAILY: 'PARTNER_NOT_DAILY',
+  PARTNER_GAPS: 'PARTNER_GAPS',
 } as const;

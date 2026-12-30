@@ -997,6 +997,17 @@ export interface ImpactPeriod {
   partial?: boolean;
 }
 
+/**
+ * What the effect is measured by. PARTNER_REPORT - a brand without orders of its own; the effect is in orders (partnerOrders), never in money. Left out in the demo.
+ */
+export type ExternalMediaOverviewEffectSource = typeof ExternalMediaOverviewEffectSource[keyof typeof ExternalMediaOverviewEffectSource];
+
+
+export const ExternalMediaOverviewEffectSource = {
+  OWN_ORDERS: 'OWN_ORDERS',
+  PARTNER_REPORT: 'PARTNER_REPORT',
+} as const;
+
 export type ExternalMediaOverviewSelectedImpact = {
   campaignId: string;
   campaignName: string;
@@ -1007,7 +1018,7 @@ export type ExternalMediaOverviewSelectedImpact = {
 };
 
 /**
- * Why there is no estimate. SHORT_HISTORY - the data does not cover the 14 days before the start; NO_COVERED_DAYS - it does not reach a whole day of the campaign.
+ * Why there is no estimate. SHORT_HISTORY - the data does not cover the 14 days before the start; NO_COVERED_DAYS - it does not reach a whole day of the campaign; PARTNER_NOT_DAILY - the partners' report has weeks or months, days are needed; PARTNER_GAPS - every partner has days without a row.
  */
 export type CampaignImpactNoEstimate = typeof CampaignImpactNoEstimate[keyof typeof CampaignImpactNoEstimate];
 
@@ -1017,7 +1028,53 @@ export const CampaignImpactNoEstimate = {
   SHORT_HISTORY: 'SHORT_HISTORY',
   NO_SALES_BEFORE: 'NO_SALES_BEFORE',
   NO_COVERED_DAYS: 'NO_COVERED_DAYS',
+  NO_PARTNER_REPORT: 'NO_PARTNER_REPORT',
+  PARTNER_NOT_DAILY: 'PARTNER_NOT_DAILY',
+  PARTNER_GAPS: 'PARTNER_GAPS',
 } as const;
+
+export type PartnerImpactPeriodLabel = typeof PartnerImpactPeriodLabel[keyof typeof PartnerImpactPeriodLabel];
+
+
+export const PartnerImpactPeriodLabel = {
+  BEFORE: 'BEFORE',
+  DURING: 'DURING',
+  AFTER: 'AFTER',
+} as const;
+
+export interface PartnerImpactPeriod {
+  label: PartnerImpactPeriodLabel;
+  orders: number;
+  /** Orders a day */
+  perDay: number;
+  /**
+     * Change of the orders a day against BEFORE, %
+     * @nullable
+     */
+  growth: number | null;
+  /** Whole days the figures cover */
+  days: number;
+  /** Days the period has in full */
+  plannedDays: number;
+  /** True when the report covers only part of the period */
+  partial: boolean;
+}
+
+/**
+ * The effect in orders from the partners' report. Only partners with a row for each of the 14 days before the start and each measured day of the campaign are counted; a missing row is not zero.
+ */
+export interface PartnerCampaignImpact {
+  fileName: string;
+  /** Counted partners; __total__ when the file has no partners */
+  partners: string[];
+  /** Partners with rows in these days, but not for all of them */
+  leftOut: string[];
+  periods: PartnerImpactPeriod[];
+  /** Orders in the 14 days before the start */
+  baseline: number;
+  /** Estimated extra orders, negative when they fell */
+  incremental: number;
+}
 
 export interface CampaignImpact {
   campaignId: string;
@@ -1032,13 +1089,16 @@ export interface CampaignImpact {
   /** @nullable */
   confidence: number | null;
   confidenceBasis?: ConfidenceBasis;
-  /** Why there is no estimate. SHORT_HISTORY - the data does not cover the 14 days before the start; NO_COVERED_DAYS - it does not reach a whole day of the campaign. */
+  /** Why there is no estimate. SHORT_HISTORY - the data does not cover the 14 days before the start; NO_COVERED_DAYS - it does not reach a whole day of the campaign; PARTNER_NOT_DAILY - the partners' report has weeks or months, days are needed; PARTNER_GAPS - every partner has days without a row. */
   noEstimate?: CampaignImpactNoEstimate;
+  partnerOrders?: PartnerCampaignImpact;
 }
 
 export interface ExternalMediaOverview {
   mode: DataMode;
   impacts?: CampaignImpact[];
+  /** What the effect is measured by. PARTNER_REPORT - a brand without orders of its own; the effect is in orders (partnerOrders), never in money. Left out in the demo. */
+  effectSource?: ExternalMediaOverviewEffectSource;
   source: DataSource;
   refreshedAt: string;
   campaigns: ExternalCampaign[];

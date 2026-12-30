@@ -18,7 +18,7 @@ import { createCardEvent } from "../lib/cards";
 import { hasDatabase } from "../lib/database";
 import { CONNECTION_KINDS, ConnectionInputError, connectionViews, recentSyncRuns, removeConnection, saveConnection, startSync } from "../lib/integrations/service";
 import type { IntegrationKind } from "../lib/integrations/store";
-import { hasUserOrders, importAds, importOrders, importProducts, ImportValidationError, updateProductCosts } from "../lib/user-data";
+import { hasUserOrders, hasUserProducts, importAds, importOrders, importProducts, ImportValidationError, updateProductCosts } from "../lib/user-data";
 import { createFeedback, dataStatus, listUserFeedback } from "../lib/workspace";
 import { rateLimit } from "../middlewares/rate-limit";
 
@@ -126,8 +126,9 @@ router.get("/auth/me", async (req, res) => {
   const { clientIds, ...workspace } = req.workspace!;
   // Someone limited to some clients gets no word about the workspace's own orders or connections.
   const limited = clientIds !== null;
-  const [status, connections, workspaces] = await Promise.all([
-    limited ? undefined : dataStatus(workspace.id),
+  const [hasData, hasProducts, connections, workspaces] = await Promise.all([
+    limited ? false : hasUserOrders(workspace.id),
+    limited ? false : hasUserProducts(workspace.id),
     limited ? Promise.resolve([] as Awaited<ReturnType<typeof connectionViews>>) : connectionViews(workspace.id),
     listWorkspaces(req.user.id),
   ]);
@@ -136,8 +137,8 @@ router.get("/auth/me", async (req, res) => {
     workspace,
     workspaces,
     accountsEnabled: true,
-    hasData: (status?.orders ?? 0) > 0,
-    hasProducts: (status?.products ?? 0) > 0,
+    hasData,
+    hasProducts,
     hasConnections: connections.some((connection) => connection.status === "CONNECTED"),
   });
 });

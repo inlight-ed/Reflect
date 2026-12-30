@@ -60,7 +60,7 @@ export const chartColors = {
 };
 
 /**
- * A colour per series that stays with the series (C01-13): each key hashes into the categorical
+ * A colour per series that stays with the series: each key hashes into the categorical
  * palette, and a collision takes the next free colour. Keys are placed in sorted order, so the colour
  * of a distributor does not change when the report lists its partners in another order.
  */

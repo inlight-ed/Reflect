@@ -54,7 +54,7 @@
 .rf-appbar-account { max-width: 200px; }
 .rf-account-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: var(--rf-space-1); }
 .rf-source-mini { display: flex; align-items: center; gap: var(--rf-space-2); flex-wrap: wrap; padding: 0 var(--rf-space-1); color: var(--rf-color-text-subtle); font-size: var(--rf-text-sm); }
-/* Demo data is a caveat and a lost connection an error, never "success" (C01-16). */
+/* Demo data is a caveat and a lost connection an error, never "success". */
 .rf-source-mini strong { color: var(--rf-color-warning-text); font-weight: var(--rf-weight-medium); }
 .rf-source-dot { width: 8px; height: 8px; border-radius: var(--rf-radius-pill); background: var(--rf-color-warning); }
 .rf-source-mini--offline strong { color: var(--rf-color-danger-text); }

@@ -6,7 +6,7 @@ import { MissingValue, type MissingReason } from '@/components/states';
 export type ChangeTone = 'positive' | 'negative' | 'neutral';
 
 /**
- * One tone rule for every change on screen (docs/analytics-ui.md, 2.2; C01-12):
+ * One tone rule for every change on screen (docs/analytics-ui.md, section 2):
  * - no value (no previous period, a zero base, months that cannot be compared) is neutral;
  * - a change that shows as zero after rounding is neutral;
  * - otherwise `good` decides when the API gives a verdict (spend going down is good), else the sign.

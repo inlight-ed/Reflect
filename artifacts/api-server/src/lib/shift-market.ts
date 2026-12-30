@@ -466,15 +466,6 @@ export function testKaspiConnection(input: unknown) {
   return { name: "Kaspi Seller API", status: "NOT_CONNECTED" as const, source: "DEMO DATA" as const, detail: sourceMessageKeys.kaspiComingSoon };
 }
 
-export type KaspiConnector = {
-  getOrders: () => Promise<unknown>;
-  getOrderEntries: () => Promise<unknown>;
-  getProducts: () => Promise<unknown>;
-  getSales: () => Promise<unknown>;
-  getInventory: () => Promise<unknown>;
-};
-
-
 /** Demo card analysis: shows what the page looks like with RedStat connected. */
 export function getDemoCardAnalysis() {
   return {

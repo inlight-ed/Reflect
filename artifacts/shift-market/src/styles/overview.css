@@ -1,6 +1,6 @@
 /*
  * The overview screen (pages/overview.tsx): its layout only. Shared pieces (section titles, MetricCards,
- * Timeline, forecast) take their type from index.css, the same on every page (C01-08). Values: styles/tokens.css.
+ * Timeline, forecast) take their type from index.css, the same on every page. Values: styles/tokens.css.
  */
 .rf-overview .rf-overview-section + .rf-overview-section { margin-top: var(--rf-space-2); }
 .rf-overview .section-row { margin: var(--rf-space-6) 0 var(--rf-space-3); }

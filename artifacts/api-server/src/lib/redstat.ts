@@ -60,8 +60,7 @@ function notConfigured<T>(): RedstatConnectorResult<T> {
 }
 
 /**
- * Use until RedStat documents an application-server API or a Replit connector
- * becomes available. Never present this adapter's empty result as live data.
+ * Used until a workspace connects RedStat in Settings. Never present this adapter's empty result as live data.
  */
 export const mockRedstatConnector: RedstatConnector = {
   async getCategoryData() {

@@ -31,7 +31,7 @@ const changeLine = (markup: string) => {
   return { tone: line[1], arrow: line[2].includes('<svg'), text: line[2].replace(/<span class="visually-hidden">.*?<\/span>/g, '').replace(/<[^>]+>/g, '').trim(), missing: line[2].includes('data-testid="missing-value"') };
 };
 
-describe('metricChangeTone (C01-12)', () => {
+describe('metricChangeTone', () => {
   it('keeps the verdict for a real change', () => {
     assert.equal(metricChangeTone({ change: '+12.4%', changePct: 12.4, positive: true }), 'positive');
     assert.equal(metricChangeTone({ change: '-11.2%', changePct: -11.2, positive: false }), 'negative');
@@ -54,7 +54,7 @@ describe('metricChangeTone (C01-12)', () => {
   });
 });
 
-describe('MetricCards (C01-12)', () => {
+describe('MetricCards', () => {
   it('draws a rise with its colour and arrow', () => {
     assert.deepEqual(changeLine(render([metric({ change: '+12.4%', changePct: 12.4, positive: true })])), { tone: 'positive', arrow: true, text: '+12,4%', missing: false });
   });

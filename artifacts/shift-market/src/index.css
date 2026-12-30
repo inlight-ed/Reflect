@@ -81,13 +81,11 @@ button { cursor: pointer; }
 .grid-3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .grid-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .split-7-5 { grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr); }
-.card-header { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:17px 19px 14px; border-bottom:1px solid var(--rf-color-border-subtle); }
 .card-title { color:var(--rf-color-text); font-size:13px; font-weight:600; }
-.card-kicker { color:var(--app-text-muted); font:var(--rf-text-sm) var(--rf-font-sans); font-variant-numeric:tabular-nums; }
 .metric-card { padding:18px 19px; min-height:113px; }
 .metric-value { margin:9px 0 5px; color:var(--rf-color-text-strong); font:600 var(--rf-text-2xl) var(--rf-font-sans); font-variant-numeric:tabular-nums; }
 .metric-estimate { display:inline-block; margin-left:8px; padding:2px 6px; border:1px dashed var(--rf-color-warning-border); border-radius:4px; color:var(--rf-color-warning-text); font:500 var(--rf-text-sm) var(--rf-font-sans); vertical-align:middle; cursor:help; font-variant-numeric:tabular-nums; }
-/* Arrow and number on one line (Tailwind makes svg a block, which put the arrow above the number; C01-08). */
+/* Arrow and number on one line (Tailwind makes svg a block, which put the arrow above the number). */
 .kpi-note { margin-top:var(--rf-space-1); color:var(--rf-color-text-muted); font:var(--rf-text-sm)/1.4 var(--rf-font-sans); }
 /* KpiTile size="sm": strips and totals inside a card (sales summary, campaign totals). */
 .kpi-tile--sm { min-height:0; padding:11px 12px; }
@@ -113,7 +111,6 @@ button { cursor: pointer; }
 .report-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
 .report-actions input { position:absolute; width:1px; height:1px; overflow:hidden; opacity:0; pointer-events:none; }
 .upload-button { cursor:pointer; }
-.clear-report { color:var(--rf-color-danger-text); }
 .report-meta { display:flex; align-items:center; gap:15px; margin-top:18px; padding:10px 0; border-top:1px solid var(--rf-color-border); border-bottom:1px solid var(--rf-color-border); color:var(--rf-color-text-subtle); font:var(--rf-text-sm) var(--rf-font-sans); font-variant-numeric:tabular-nums; }
 .report-meta span { display:inline-flex; align-items:center; gap:6px; }
 .report-meta svg { flex:none; }
@@ -132,7 +129,7 @@ button { cursor: pointer; }
 .distributor-chart-head > span em.negative { color:var(--app-negative); background:var(--rf-color-decline-surface); }
 .chart-color { width:7px; height:7px; border-radius:50%; box-shadow:0 0 0 3px rgba(255,255,255,.04); }
 .section-row { display:flex; align-items:center; justify-content:space-between; margin:29px 0 13px; }
-/* Section title: one style on every page (was Overview-only, C01-08). */
+/* Section title: one style on every page (was Overview-only). */
 .section-title { margin:0; color:var(--rf-color-text-strong); font:var(--rf-weight-semibold) var(--rf-text-lg)/1.3 var(--rf-font-sans); }
 .section-note { color:var(--app-text-muted); font:var(--rf-text-sm)/1.4 var(--rf-font-sans); font-variant-numeric:tabular-nums; }
 .competitor-query { display:flex; align-items:flex-end; gap:var(--rf-space-3); margin-bottom:var(--rf-space-4); }
@@ -213,15 +210,14 @@ button { cursor: pointer; }
 .campaign-form { display:grid; gap:var(--rf-space-4); }
 .skeleton { height:110px; background:linear-gradient(90deg,var(--rf-color-surface-raised),var(--rf-color-surface-control),var(--rf-color-surface-raised)); background-size:200% 100%; animation:shimmer 1.35s infinite; border-radius:6px; border:1px solid var(--rf-color-border-subtle); }.skeleton.large { height:250px; }.skeleton.wide { grid-column:span 2; }
 @keyframes shimmer { 0% { background-position:200% 0; } 100% { background-position:-200% 0; } }
-.error-box { padding:30px; text-align:center; border:1px solid var(--rf-color-danger-border); background:var(--rf-color-danger-surface); border-radius:6px; }.error-box h3 { margin:0 0 7px; color:var(--rf-color-danger-text); font:600 17px var(--app-font-serif); }.error-box p { margin:0 0 17px; color:var(--rf-color-text-secondary); font-size:12px; }
 .empty-box { padding:38px 20px; text-align:center; color:var(--rf-color-text-subtle); }.empty-box > svg { margin:0 auto 10px; color:var(--app-text-muted); }.empty-box p { margin:0 0 14px; font-size:12px; }
-.integration-list { display:grid; gap:10px; }.integration-row { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:16px 17px; border:1px solid var(--rf-color-border); background:var(--rf-color-surface-raised); border-radius:5px; }.integration-left { display:flex; align-items:center; gap:12px; }.integration-icon { width:31px; height:31px; display:grid; place-items:center; color:var(--app-accent); border:1px solid var(--rf-color-accent-border); background:var(--rf-color-accent-surface); border-radius:4px; font:600 var(--rf-text-sm) var(--rf-font-sans); font-variant-numeric:tabular-nums; }.integration-name { color:var(--rf-color-text); font-size:13px; font-weight:600; }.integration-detail { margin-top:4px; color:var(--app-text-muted); font-size:11px; }/* Connection state (C01-16): connected is plain text with its check icon, not "success"; demo is a caveat. */
+.integration-list { display:grid; gap:10px; }.integration-row { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:16px 17px; border:1px solid var(--rf-color-border); background:var(--rf-color-surface-raised); border-radius:5px; }.integration-left { display:flex; align-items:center; gap:12px; }.integration-icon { width:31px; height:31px; display:grid; place-items:center; color:var(--app-accent); border:1px solid var(--rf-color-accent-border); background:var(--rf-color-accent-surface); border-radius:4px; font:600 var(--rf-text-sm) var(--rf-font-sans); font-variant-numeric:tabular-nums; }.integration-name { color:var(--rf-color-text); font-size:13px; font-weight:600; }.integration-detail { margin-top:4px; color:var(--app-text-muted); font-size:11px; }/* Connection state: connected is plain text with its check icon, not "success"; demo is a caveat. */
 .connection-status { display:flex; align-items:center; gap:7px; color:var(--rf-color-text); font:var(--rf-text-sm) var(--rf-font-sans); font-variant-numeric:tabular-nums; }.connection-status.error { color:var(--rf-color-danger-text); }.connection-status.demo { color:var(--rf-color-warning-text); }
 
 .fade-in { animation:fade .35s ease-out both; }.stagger-1 { animation-delay:.04s; }.stagger-2 { animation-delay:.08s; }.stagger-3 { animation-delay:.12s; }
 @keyframes fade { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
 @media (max-width: 1050px) { .grid-4 { grid-template-columns:repeat(2,1fr); }.split-7-5 { grid-template-columns:1fr; } }
-@media (max-width: 760px) { .top-language-select { width:82px; }.page { padding:25px 16px 38px; }.page-head { display:block; margin-bottom:24px; }.page-meta { margin-top:18px; justify-content:space-between; }.page-title { font-size:30px; }.grid-4,.grid-3,.grid-2,.ad-channel-grid,.distributor-chart-grid { grid-template-columns:1fr; }.skeleton.wide { grid-column:span 1; }.summary { padding:19px; }.summary-foot { gap:13px; flex-wrap:wrap; }.data-table { min-width:850px; }.card-header { padding-left:15px; padding-right:15px; }.matrix { height:230px; }.channel-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }.channel-metrics span { min-height:0; }.ad-channel-heading { display:block; }.ad-channel-source { display:block; max-width:none; margin-top:7px; text-align:left; }.channel-activity { grid-template-columns:55px minmax(0,1fr); }.channel-activity .impact { grid-column:2; text-align:left; }.sales-dashboard { padding:16px; }.sales-dashboard-head { display:block; }.report-actions { justify-content:flex-start; margin-top:16px; }.report-meta { align-items:flex-start; flex-direction:column; gap:6px; }.sales-summary-strip { grid-template-columns:1fr; }.brand-orders-chart { height:260px; } }
+@media (max-width: 760px) { .top-language-select { width:82px; }.page { padding:25px 16px 38px; }.page-head { display:block; margin-bottom:24px; }.page-meta { margin-top:18px; justify-content:space-between; }.page-title { font-size:30px; }.grid-4,.grid-3,.grid-2,.ad-channel-grid,.distributor-chart-grid { grid-template-columns:1fr; }.skeleton.wide { grid-column:span 1; }.summary { padding:19px; }.summary-foot { gap:13px; flex-wrap:wrap; }.data-table { min-width:850px; }.matrix { height:230px; }.channel-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }.channel-metrics span { min-height:0; }.ad-channel-heading { display:block; }.ad-channel-source { display:block; max-width:none; margin-top:7px; text-align:left; }.channel-activity { grid-template-columns:55px minmax(0,1fr); }.channel-activity .impact { grid-column:2; text-align:left; }.sales-dashboard { padding:16px; }.sales-dashboard-head { display:block; }.report-actions { justify-content:flex-start; margin-top:16px; }.report-meta { align-items:flex-start; flex-direction:column; gap:6px; }.sales-summary-strip { grid-template-columns:1fr; }.brand-orders-chart { height:260px; } }
 
 /* ---- Quality pass additions ---- */
 :focus-visible { outline:2px solid var(--app-accent); outline-offset:2px; }
@@ -237,7 +233,7 @@ button { cursor: pointer; }
 /* Glossary hints */
 .hint { position:relative; display:inline-flex; align-items:center; gap:5px; }
 .hint-trigger { display:inline-grid; place-items:center; width:15px; height:15px; padding:0; border:1px solid #3a4350; border-radius:50%; background:transparent; color:var(--app-text-muted); font:600 11px/1 var(--app-font-sans); text-transform:none; letter-spacing:0; }
-/* Hit areas ≥ 24×24 without changing what is drawn (C01-11, WCAG 2.5.8); same technique as button.matrix-dot::after. */
+/* Hit areas ≥ 24×24 without changing what is drawn (WCAG 2.5.8); same technique as button.matrix-dot::after. */
 .hint-trigger, .reveal-toggle, .row-link { position:relative; }
 .hint-trigger { flex-shrink:0; } /* keeps its 15 px in a crowded label: a squeezed trigger dropped below 24 px */
 .hint-trigger::after { content:''; position:absolute; inset:-6px; } /* 13 px padding box + 2×6 = 25 px */
@@ -260,7 +256,6 @@ button { cursor: pointer; }
 /* Product matrix */
 button.matrix-summary { text-align:left; color:inherit; font:inherit; cursor:pointer; transition:border-color .16s, background .16s; }
 button.matrix-summary:hover, button.matrix-summary.active { border-color:var(--rf-color-accent-border); background:var(--rf-color-surface-raised); }
-.matrix-summary-note { font-size:11px; line-height:1.4; }
 .matrix-frame { display:grid; grid-template-columns:18px 1fr; grid-template-rows:auto auto; gap:8px 10px; margin:0 6px 4px; }
 .matrix-axis-y { grid-row:1; grid-column:1; writing-mode:vertical-rl; transform:rotate(180deg); justify-self:center; color:var(--app-text-muted); font:var(--rf-text-sm) var(--rf-font-sans); font-variant-numeric:tabular-nums; }
 .matrix-frame .matrix { grid-row:1; grid-column:2; }
@@ -313,7 +308,7 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 @media (max-width: 900px) { .economics-body { grid-template-columns:1fr; gap:24px; } }
 @media (max-width: 420px) { .economics-form { grid-template-columns:1fr; } }
 .media-split { grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr); }
-/* minmax(0,…): a plain 1fr track grows to the table's min-width and pushes the whole page sideways (C01-01). */
+/* minmax(0,…): a plain 1fr track grows to the table's min-width and pushes the whole page sideways. */
 @media (max-width: 1500px) { .media-split { grid-template-columns:minmax(0,1fr); } }
 .impact-totals { display:flex; gap:32px; flex-wrap:wrap; border-top:1px solid var(--rf-color-border-subtle); }
 .impact-totals > .kpi-grid { flex:1 1 100%; }
@@ -369,8 +364,8 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 }
 
 /* ======================= v0.11: readability pass ======================= */
-.eyebrow, .card-kicker, .page-meta, .section-note, .filter, .timeline-date { font-size:var(--rf-text-sm); }
-.eyebrow, .card-kicker, .section-note, .timeline-date, .data-table th, .matrix-axis-x, .matrix-axis-y, .activity-list-head, .channel-metrics span { color:var(--rf-color-text-muted); }
+.eyebrow, .page-meta, .section-note, .filter, .timeline-date { font-size:var(--rf-text-sm); }
+.eyebrow, .section-note, .timeline-date, .data-table th, .matrix-axis-x, .matrix-axis-y, .activity-list-head, .channel-metrics span { color:var(--rf-color-text-muted); }
 .page-subtitle, .summary-body { font-size:14px; color:var(--rf-color-neutral); }
 .data-table th { font-size:var(--rf-text-sm); }
 .data-table td { font-size:13px; }
@@ -386,7 +381,6 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 /* ======================= Seller workspace ======================= */
 .grid-5 { grid-template-columns:repeat(5,minmax(0,1fr)); }
 .center-actions { display:flex; justify-content:center; gap:10px; padding:0 20px 24px; }
-.small-note { font-size:12px; }
 .visually-hidden-input { position:absolute; width:1px; height:1px; overflow:hidden; opacity:0; pointer-events:none; }
 .hint-text { color:var(--rf-color-text-muted); font-size:11px; }
 
@@ -456,11 +450,6 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 .forecast-row.urgent .forecast-days strong { color:var(--rf-color-danger-text); }
 .forecast-order { color:var(--app-accent); font-size:12px; font-weight:600; }
 .forecast-stock { color:var(--app-text-muted); font:var(--rf-text-sm) var(--rf-font-sans); text-align:right; font-variant-numeric:tabular-nums; }
-
-.assumption-note { display:flex; align-items:center; gap:12px; margin:0 0 18px; padding:12px 14px; color:#c3cbd4; background:var(--rf-color-surface-2); border:1px solid var(--rf-color-border); border-radius:6px; font-size:13px; }
-.assumption-note > div { flex:1; }
-.assumption-note p { margin:2px 0; }
-.assumption-note svg { color:var(--rf-color-info); flex:0 0 auto; }
 
 .feedback-row { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:auto; padding-top:14px; color:var(--rf-color-text-muted); font-size:12px; }
 .feedback-row > span { margin-right:4px; }
@@ -628,7 +617,7 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 @media (max-width: 1050px) {
   .grid-5 { grid-template-columns:repeat(3,minmax(0,1fr)); }
   .connection-grid { grid-template-columns:1fr; }
-  /* Source, freshness and period wrap under each other instead of running past the viewport (C01-01). */
+  /* Source, freshness and period wrap under each other instead of running past the viewport. */
   .page-head .page-meta { flex-wrap:wrap; }
   .landing-hero { grid-template-columns:1fr; }
   .hero-visual { max-width:560px; width:100%; margin:0 auto; }
@@ -691,7 +680,7 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
 .attention-impact { color:var(--app-text-muted); font:400 var(--rf-text-sm) var(--rf-font-sans); white-space:nowrap; font-variant-numeric:tabular-nums; }
 .attention-go { display:inline-grid; place-items:center; width:40px; height:40px; border-radius:8px; color:var(--rf-color-text-secondary); }
 .attention-go:hover, .attention-go:focus-visible { background:var(--rf-color-surface-2); color:var(--app-accent); }
-.attention-go:focus-visible { outline:2px solid var(--app-accent); outline-offset:2px; } /* the background alone is too faint on a dark row (I-6) */
+.attention-go:focus-visible { outline:2px solid var(--app-accent); outline-offset:2px; } /* the background alone is too faint on a dark row */
 .attention-clear { color:var(--rf-color-neutral); font-size:14px; }
 @media (max-width: 640px) {
   .attention-item { grid-template-columns:8px minmax(0,1fr) 40px; }
@@ -793,8 +782,8 @@ button.matrix-dot::after { content:''; position:absolute; inset:-9px; border-rad
   .progress-fill::after, .import-card.done, .success-pop, .dropzone.dragging svg { animation:none; }
 }
 
-/* ===== C01-02: table visibility =====
- * Opt-in per table, so screens outside C01 PR 1 keep their tables as they are.
+/* ===== table visibility =====
+ * Opt-in per table, so other screens keep their tables as they are.
  *   .table-scroll  the scrolling wrapper; shows that more columns lie to the side.
  *   .col-wrap      long text (product name, event): wraps, so the other columns fit.
  *   .col-decision  the decision column: pinned to the right edge from tablet up.

@@ -33,7 +33,7 @@ const NAME_LABEL: Record<WorkspaceKind, string> = { SHOP: 'workspace.create.shop
 const errorCode = (error: unknown) => (error instanceof ApiError ? (error.data as { error?: string } | undefined)?.error ?? 'generic' : 'generic');
 
 /**
- * The open workspace and the way to the others. Shown above the account in the sidebar; with a
+ * The open workspace and the way to the others. Shown in the header; with a
  * single workspace it is just its name, and the list only offers to create an agency, a shop or a brand.
  */
 export function WorkspaceSwitcher() {

@@ -1046,6 +1046,57 @@ export interface ExternalMediaOverview {
   insight: Insight;
 }
 
+export interface PartnerReportRow {
+  /**
+     * The day the file names. For a week or a month it is the day written for that period.
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  day: string;
+  /**
+     * As in the file; __total__ when the file has no partners
+     * @minLength 1
+     * @maxLength 120
+     */
+  partner: string;
+  /**
+     * Order count, never money. Zero only where the file says zero.
+     * @minimum 0
+     * @maximum 10000000
+     */
+  orders: number;
+}
+
+export interface PartnerReportInput {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  fileName: string;
+  /**
+     * Lines read from the file
+     * @minimum 0
+     * @maximum 1000000
+     */
+  rowsProcessed: number;
+  /**
+     * @minItems 1
+     * @maxItems 10000
+     */
+  rows: PartnerReportRow[];
+}
+
+export interface PartnerReport {
+  fileName: string;
+  rowsProcessed: number;
+  uploadedAt: string;
+  /** One row per day and partner, by day */
+  rows: PartnerReportRow[];
+}
+
+export interface PartnerReportState {
+  report: PartnerReport | null;
+}
+
 export interface CompetitorSellerOffer {
   name: string;
   price: number;

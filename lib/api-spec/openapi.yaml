@@ -800,6 +800,52 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/BrandSignals" }
+  /shift-market/partner-report:
+    get:
+      operationId: getPartnerReport
+      tags: [intelligence]
+      summary: The partners' orders report of the open workspace
+      responses:
+        "200":
+          description: The stored report, or null when none was uploaded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartnerReportState" }
+        "401":
+          description: Not signed in; the demo keeps its file in the browser
+        "403":
+          description: A viewer, or a person limited to some clients
+    put:
+      operationId: replacePartnerReport
+      tags: [intelligence]
+      summary: Store a partners' report in place of the earlier one (brand workspace, not a viewer)
+      description: The browser reads the file and sends only days, partners and order counts. The earlier report is replaced as a whole.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PartnerReportInput" }
+      responses:
+        "200":
+          description: The report, as stored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartnerReport" }
+        "400":
+          description: Invalid or too many rows
+        "403":
+          description: Not a brand workspace, a viewer, or a person limited to some clients
+        "413":
+          description: The request is larger than 3 MB
+    delete:
+      operationId: clearPartnerReport
+      tags: [intelligence]
+      summary: Delete the partners' report of the open workspace
+      responses:
+        "204":
+          description: Deleted (or there was none)
+        "403":
+          description: Not a brand workspace, a viewer, or a person limited to some clients
   /shift-market/content:
     get:
       operationId: getContent
@@ -1486,6 +1532,43 @@ components:
             incremental: { type: number }
             confidence: { type: number }
         insight: { $ref: "#/components/schemas/Insight" }
+    PartnerReportRow:
+      type: object
+      required: [day, partner, orders]
+      properties:
+        day: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$", description: "The day the file names. For a week or a month it is the day written for that period." }
+        partner: { type: string, minLength: 1, maxLength: 120, description: "As in the file; __total__ when the file has no partners" }
+        orders: { type: number, minimum: 0, maximum: 10000000, description: "Order count, never money. Zero only where the file says zero." }
+    PartnerReportInput:
+      type: object
+      required: [fileName, rowsProcessed, rows]
+      properties:
+        fileName: { type: string, minLength: 1, maxLength: 200 }
+        rowsProcessed: { type: integer, minimum: 0, maximum: 1000000, description: "Lines read from the file" }
+        rows:
+          type: array
+          minItems: 1
+          maxItems: 10000
+          items: { $ref: "#/components/schemas/PartnerReportRow" }
+    PartnerReport:
+      type: object
+      required: [fileName, rowsProcessed, uploadedAt, rows]
+      properties:
+        fileName: { type: string }
+        rowsProcessed: { type: integer }
+        uploadedAt: { type: string }
+        rows:
+          type: array
+          description: One row per day and partner, by day
+          items: { $ref: "#/components/schemas/PartnerReportRow" }
+    PartnerReportState:
+      type: object
+      required: [report]
+      properties:
+        report:
+          oneOf:
+            - $ref: "#/components/schemas/PartnerReport"
+            - type: "null"
     CompetitorSellerOffer:
       type: object
       required: [name, price]

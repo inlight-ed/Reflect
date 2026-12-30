@@ -9,6 +9,7 @@ import {
   GetCardAnalysisQueryParams,
   GetCompetitorsQueryParams,
   GetCompetitorsResponse,
+  ReplacePartnerReportBody,
 } from "@workspace/api-zod";
 import {
   getAdvertising,
@@ -33,6 +34,8 @@ import { createUserCampaign, parseCompare, parsePeriod, userAdvertising, userAtt
 import { rateLimit } from "../middlewares/rate-limit";
 import { getDemoCompetitors } from "../lib/demo-competitors";
 import { BrandCardError, addBrandCard, brandSignals, demoBrandCards, demoBrandSignals, importBrandPrices, listBrandCards, removeBrandCard } from "../lib/brand";
+import { PartnerReportError, clearPartnerReport, getPartnerReport, replacePartnerReport } from "../lib/partner-report";
+import { requireWorkspace } from "../lib/workspaces";
 
 const router: IRouter = Router();
 
@@ -114,7 +117,7 @@ async function workspaceRedstat(workspaceId: string) {
   return redstat?.url ? mcpRedstatConnector((tool, args) => callMcpTool(redstat.url!, redstat.secret, tool, args), redstat.url) : null;
 }
 
-/** Brand cards change only in a BRAND workspace, and never by a viewer. */
+/** Brand cards and the partners' report change only in a BRAND workspace, and never by a viewer. */
 function brandWriter(req: Request, res: Response) {
   if (!req.workspace) {
     res.status(401).json({ error: "UNAUTHORIZED" });
@@ -186,6 +189,34 @@ router.get("/shift-market/brand-signals", marketLimit, async (req, res) => {
     return;
   }
   res.json(GetBrandSignalsResponse.parse(await brandSignals(req.workspace.id, await workspaceRedstat(req.workspace.id))));
+});
+
+router.get("/shift-market/partner-report", requireWorkspace, async (req, res) => {
+  res.json({ report: await getPartnerReport(req.workspace!.id) });
+});
+
+router.put("/shift-market/partner-report", writeLimit, async (req, res): Promise<void> => {
+  if (!brandWriter(req, res)) return;
+  const parsed = ReplacePartnerReportBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "INVALID_REPORT" });
+    return;
+  }
+  try {
+    res.json(await replacePartnerReport(req.workspace!.id, parsed.data));
+  } catch (error) {
+    if (error instanceof PartnerReportError) {
+      res.status(400).json({ error: "INVALID_REPORT" });
+      return;
+    }
+    throw error;
+  }
+});
+
+router.delete("/shift-market/partner-report", writeLimit, async (req, res): Promise<void> => {
+  if (!brandWriter(req, res)) return;
+  await clearPartnerReport(req.workspace!.id);
+  res.status(204).end();
 });
 
 router.get("/shift-market/content", (_req, res) => {

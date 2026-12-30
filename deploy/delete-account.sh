@@ -11,9 +11,9 @@
 # person is just taken out of them (if they were its only owner, the next member becomes owner).
 # Whole account: removes the user and their sessions, plus their own workspaces with everything in
 # them: orders, products, ad spend, imports, feedback, card events, campaigns, clients, media plans,
-# saved integrations (Kaspi / MoySklad / MCP tokens) and sync history.
+# the partners' report, saved integrations (Kaspi / MoySklad / MCP tokens) and sync history.
 # --data-only: in their own workspaces removes orders, products, ad spend, imports, feedback, card
-# events and media plans; the account, workspaces, clients and connections stay.
+# events, media plans and the partners' report; the account, workspaces, clients and connections stay.
 # A backup is taken first in both cases.
 # The deleted data remains in older files in ./backups until BACKUP_KEEP_DAYS passes; delete those
 # files too if the person asked for complete erasure.
@@ -42,6 +42,7 @@ select w.name, w.kind, m.role,
   (select count(*) from orders o where o.workspace_id = w.id) as orders,
   (select count(*) from products p where p.workspace_id = w.id) as products,
   (select count(*) from media_plans p where p.workspace_id = w.id) as media_plans,
+  (select count(*) from partner_reports r where r.workspace_id = w.id) as partner_reports,
   (select count(*) from integrations i where i.workspace_id = w.id) as integrations
 from workspaces w join workspace_members m on m.workspace_id = w.id join users u on u.id = m.user_id
 where u.email = :'email';
@@ -68,6 +69,8 @@ delete from imports where workspace_id in ($own_sql);
 delete from feedback where workspace_id in ($own_sql);
 delete from card_events where workspace_id in ($own_sql);
 delete from media_plans where workspace_id in ($own_sql);
+-- Its rows (partner_report_rows) go with it.
+delete from partner_reports where workspace_id in ($own_sql);
 commit;
 SQL
   echo "Deleted the imported data in the workspaces only $email belongs to."

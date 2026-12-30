@@ -73,6 +73,9 @@ import type {
   MemberClientsInput,
   NameInput,
   OkResponse,
+  PartnerReport,
+  PartnerReportInput,
+  PartnerReportState,
   PasswordResetInput,
   PasswordResetRequest,
   ProductCostsInput,
@@ -3771,6 +3774,226 @@ export function useGetBrandSignals<TData = Awaited<ReturnType<typeof getBrandSig
 
 
 
+
+export const getGetPartnerReportUrl = () => {
+
+
+
+
+  return `/api/shift-market/partner-report`
+}
+
+/**
+ * @summary The partners' orders report of the open workspace
+ */
+export const getPartnerReport = async ( options?: Parameters<typeof customFetch>[1]): Promise<PartnerReportState> => {
+
+  return customFetch<PartnerReportState>(getGetPartnerReportUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPartnerReportQueryKey = () => {
+    return [
+    `/api/shift-market/partner-report`
+    ] as const;
+    }
+
+
+export const getGetPartnerReportQueryOptions = <TData = Awaited<ReturnType<typeof getPartnerReport>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPartnerReport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPartnerReportQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPartnerReport>>> = ({ signal }) => getPartnerReport({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPartnerReport>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPartnerReportQueryResult = NonNullable<Awaited<ReturnType<typeof getPartnerReport>>>
+export type GetPartnerReportQueryError = ErrorType<void>
+
+
+/**
+ * @summary The partners' orders report of the open workspace
+ */
+
+export function useGetPartnerReport<TData = Awaited<ReturnType<typeof getPartnerReport>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPartnerReport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPartnerReportQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReplacePartnerReportUrl = () => {
+
+
+
+
+  return `/api/shift-market/partner-report`
+}
+
+/**
+ * The browser reads the file and sends only days, partners and order counts. The earlier report is replaced as a whole.
+ * @summary Store a partners' report in place of the earlier one (brand workspace, not a viewer)
+ */
+export const replacePartnerReport = async (partnerReportInput: PartnerReportInput, options?: Parameters<typeof customFetch>[1]): Promise<PartnerReport> => {
+
+  return customFetch<PartnerReport>(getReplacePartnerReportUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(partnerReportInput)
+  }
+);}
+
+
+
+
+
+export const getReplacePartnerReportMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replacePartnerReport>>, TError,{data: BodyType<PartnerReportInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof replacePartnerReport>>, TError,{data: BodyType<PartnerReportInput>}, TContext> => {
+
+const mutationKey = ['replacePartnerReport'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof replacePartnerReport>>, {data: BodyType<PartnerReportInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  replacePartnerReport(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReplacePartnerReportMutationResult = NonNullable<Awaited<ReturnType<typeof replacePartnerReport>>>
+    export type ReplacePartnerReportMutationBody = BodyType<PartnerReportInput>
+    export type ReplacePartnerReportMutationError = ErrorType<void>
+
+    /**
+ * @summary Store a partners' report in place of the earlier one (brand workspace, not a viewer)
+ */
+export const useReplacePartnerReport = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replacePartnerReport>>, TError,{data: BodyType<PartnerReportInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof replacePartnerReport>>,
+        TError,
+        {data: BodyType<PartnerReportInput>},
+        TContext
+      > => {
+      return useMutation(getReplacePartnerReportMutationOptions(options));
+    }
+
+export const getClearPartnerReportUrl = () => {
+
+
+
+
+  return `/api/shift-market/partner-report`
+}
+
+/**
+ * @summary Delete the partners' report of the open workspace
+ */
+export const clearPartnerReport = async ( options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getClearPartnerReportUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getClearPartnerReportMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof clearPartnerReport>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof clearPartnerReport>>, TError,void, TContext> => {
+
+const mutationKey = ['clearPartnerReport'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof clearPartnerReport>>, void> = () => {
+
+
+          return  clearPartnerReport(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ClearPartnerReportMutationResult = NonNullable<Awaited<ReturnType<typeof clearPartnerReport>>>
+
+    export type ClearPartnerReportMutationError = ErrorType<void>
+
+    /**
+ * @summary Delete the partners' report of the open workspace
+ */
+export const useClearPartnerReport = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof clearPartnerReport>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof clearPartnerReport>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getClearPartnerReportMutationOptions(options));
+    }
 
 export const getGetContentUrl = () => {
 

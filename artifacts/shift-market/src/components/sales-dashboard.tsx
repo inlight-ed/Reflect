@@ -1,30 +1,35 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { clearPartnerReport, getGetPartnerReportQueryKey, isWorkspaceRefused, replacePartnerReport, useGetPartnerReport, WORKSPACE_HEADER, type PartnerReport, type PartnerReportState, type Workspace } from '@workspace/api-client-react';
 import { FileSpreadsheet, ShieldCheck, Trash2, UploadCloud } from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { fill, formatMonthYear, formatNumber, useI18n } from '@/lib/i18n';
+import { fill, formatDate, formatMonthYear, formatNumber, useI18n } from '@/lib/i18n';
 import { axisTick, chartColors, formatMonthShort, gridProps, lastChange, seriesColors, tooltipProps } from '@/lib/chart-theme';
 import { chartSummaryParts } from '@/lib/chart-summary';
 import { formatChange } from '@/lib/format';
 import { ChartCard } from '@/components/chart-card';
 import {
   demoSalesReport,
-  isImportedSalesReport,
+  isPartnerReport,
   OTHER_SERIES,
   parseSalesReport,
+  readOldReport,
+  reportView,
   TOTAL_SERIES,
   type ImportedSalesReport,
   type SalesPoint,
+  type SalesReportView,
   type SalesSeries,
 } from '@/lib/sales-report';
 import { Reveal, SectionTitle } from './common';
-import { Button, Card, InlineStatus } from '@/components/ui';
-import { EmptyState } from '@/components/states';
-import { useSession } from '@/lib/session';
+import { Button, Card, InlineStatus, SkeletonCard } from '@/components/ui';
+import { BlockError, EmptyState } from '@/components/states';
+import { HoldButton } from '@/components/motion';
+import { useShownError } from '@/lib/query-state';
+import { DEMO_REPORT_KEY, useSession } from '@/lib/session';
 import { Delta, percentChange } from '@/components/delta';
 import { KpiGrid, KpiTile } from '@/components/kpi';
 
-// v2: series are read from the file. Reports saved by v1 (fixed distributors) are discarded.
-const salesStorageKey = 'shift-market-sales-report-v2';
 /** Rounds up to a tidy axis maximum: 1 010 → 1 200, 87 → 90. */
 function niceCeiling(value: number) {
   if (value <= 0) return 1;
@@ -32,57 +37,184 @@ function niceCeiling(value: number) {
   return Math.ceil(value / step) * step;
 }
 
+/** The outcome of the last upload or removal: loaded (success), in progress or removed (info), failed (error). */
+type Notice = { tone: 'success' | 'info' | 'error'; text: string } | null;
 
-function loadSavedReport(): ImportedSalesReport | null {
-  try {
-    window.localStorage.removeItem('shift-market-sales-report-v1');
-    const saved = window.localStorage.getItem(salesStorageKey);
-    const parsed = saved ? JSON.parse(saved) : null;
-    if (isImportedSalesReport(parsed)) return parsed;
-    if (saved) window.localStorage.removeItem(salesStorageKey);
-  } catch {
-    // Storage can be unavailable (private mode); nothing is saved then.
-  }
-  return null;
+/** The partners' orders: the demo's example or file, or the report stored for the open workspace. */
+export function SalesDashboard() {
+  const { demo, workspace } = useSession();
+  if (demo) return <DemoReport />;
+  // Another workspace starts with its own report, message and offer.
+  return workspace ? <WorkspaceReport key={workspace.id} workspace={workspace} /> : null;
 }
 
-export function SalesDashboard() {
-  const { locale, t } = useI18n();
-  const { demo } = useSession();
-  const [report, setReport] = useState<ImportedSalesReport | null>(loadSavedReport);
-  // The outcome of the last upload or removal: loaded (success), removed (info) or failed (error).
-  const [notice, setNotice] = useState<{ tone: 'success' | 'info' | 'error'; text: string } | null>(null);
-  const sectionRef = useRef<HTMLElement>(null);
-  // The example belongs to the demo only: a signed-in brand never sees invented orders as its own.
-  const activeReport = report ?? (demo ? demoSalesReport : null);
+function readDemoReport(): PartnerReport | null {
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(DEMO_REPORT_KEY) ?? 'null') as unknown;
+    return isPartnerReport(saved) ? saved : null;
+  } catch {
+    return null;
+  }
+}
 
+/** The demo needs no sign-in: a file uploaded there stays in this tab and is never sent. */
+function DemoReport() {
+  const { t } = useI18n();
+  const [report, setReport] = useState(readDemoReport);
+  const [notice, setNotice] = useState<Notice>(null);
+  const upload = async (file: File) => {
+    // A new upload clears the last outcome, so its own result is shown (and announced) afresh.
+    setNotice(null);
+    try {
+      const { fileName, uploadedAt, rowsProcessed, rows, skipped } = await parseSalesReport(file);
+      const next = { fileName, uploadedAt, rowsProcessed, rows };
+      setReport(next);
+      try { window.sessionStorage.setItem(DEMO_REPORT_KEY, JSON.stringify(next)); } catch { /* keep in memory only */ }
+      setNotice({ tone: 'success', text: loadedText(t, skipped) });
+    } catch (error) {
+      setNotice({ tone: 'error', text: failedText(t, error) });
+    }
+  };
+  const clear = () => {
+    setReport(null);
+    try { window.sessionStorage.removeItem(DEMO_REPORT_KEY); } catch { /* nothing stored */ }
+    setNotice({ tone: 'info', text: t('Загруженный отчёт удалён. Показаны демонстрационные данные.') });
+  };
+  const shown = useMemo(() => (report ? reportView(report) : demoSalesReport), [report]);
+  return <ReportBlock
+    report={shown}
+    uploaded={report !== null}
+    onUpload={upload}
+    clear={<Button variant="danger" icon={<Trash2 />} onClick={clear} data-testid="button-clear-sales-report">{t('Очистить')}</Button>}
+    privacy={t('sales.privacy.demo')}
+    notice={notice}
+  />;
+}
+
+// Earlier versions kept the report in the browser under one key for every account and workspace.
+const oldStorageKeys = ['shift-market-sales-report-v1', 'shift-market-sales-report-v2'];
+let oldReport: { userId: string | undefined; report: PartnerReport } | null = null;
+
+/**
+ * Takes a report left by an earlier version out of the browser's storage. Nobody knows whose data it is,
+ * so it is only held in memory until this person saves or discards it, and never passes to the next one.
+ */
+function takeOldReport(userId: string | undefined): PartnerReport | null {
+  try {
+    const saved = window.localStorage.getItem(oldStorageKeys[1]!);
+    for (const key of oldStorageKeys) window.localStorage.removeItem(key);
+    const report = saved ? readOldReport(saved) : null;
+    if (report) oldReport = { userId, report };
+  } catch {
+    // Storage can be unavailable (private mode); nothing was saved then.
+  }
+  if (oldReport?.userId !== userId) oldReport = null;
+  return oldReport?.report ?? null;
+}
+
+/** The report stored on the server for this workspace: every colleague sees the same one. */
+function WorkspaceReport({ workspace }: { workspace: Workspace }) {
+  const { t } = useI18n();
+  const { canEdit, session, refresh } = useSession();
+  const queryClient = useQueryClient();
+  const queryKey = [...getGetPartnerReportQueryKey(), workspace.id];
+  const query = useGetPartnerReport({ query: { queryKey } });
+  const error = useShownError(query);
+  const [notice, setNotice] = useState<Notice>(null);
+  const [saving, setSaving] = useState(false);
+  const [old, setOld] = useState(() => (canEdit ? takeOldReport(session?.user?.id) : null));
+  const stored = query.data?.report ?? null;
+  const report = useMemo(() => (stored ? reportView(stored) : null), [stored]);
+  // Reading a file takes time: it goes to the workspace it was started in, even if another is opened meanwhile.
+  const request = { headers: { [WORKSPACE_HEADER]: workspace.id } };
+
+  const change = async (action: () => Promise<{ state: PartnerReportState; text: string; tone: 'success' | 'info' }>) => {
+    if (saving) return false;
+    setSaving(true);
+    setNotice(null);
+    try {
+      const { state, text, tone } = await action();
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(queryKey, state);
+      setNotice({ tone, text });
+      return true;
+    } catch (failure) {
+      if (isWorkspaceRefused(failure)) void refresh();
+      setNotice({ tone: 'error', text: failedText(t, failure) });
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+  const store = async ({ fileName, rowsProcessed, rows }: PartnerReport): Promise<PartnerReportState> => {
+    setNotice({ tone: 'info', text: t('sales.saving') });
+    try {
+      return { report: await replacePartnerReport({ fileName, rowsProcessed, rows }, request) };
+    } catch (failure) {
+      if (isWorkspaceRefused(failure)) throw failure;
+      throw new Error('sales.error.save', { cause: failure });
+    }
+  };
+  const upload = (file: File) => change(async () => {
+    const parsed: ImportedSalesReport = await parseSalesReport(file);
+    return { state: await store(parsed), text: loadedText(t, parsed.skipped), tone: 'success' };
+  });
+  const clear = () => change(async () => {
+    await clearPartnerReport(request).catch((failure: unknown) => { throw isWorkspaceRefused(failure) ? failure : new Error('sales.error.clear', { cause: failure }); });
+    return { state: { report: null }, text: t('sales.removed'), tone: 'info' };
+  });
+  const forgetOld = () => { oldReport = null; setOld(null); };
+  const saveOld = async (found: PartnerReport) => {
+    if (await change(async () => ({ state: await store(found), text: t('sales.old.saved'), tone: 'success' }))) forgetOld();
+  };
+
+  if (!query.data) {
+    return <section id="sales-report" data-testid="sales-dashboard" aria-busy={!error}>
+      {error ? <BlockError error={error} onRetry={query.refetch} what={t('Динамика заказов бренда')} testId="sales-report-error" /> : <><span className="visually-hidden" role="status">{t('Loading…')}</span><SkeletonCard height={300} /></>}
+    </section>;
+  }
+  return <>
+    {error ? <BlockError error={error} onRetry={query.refetch} what={t('Динамика заказов бренда')} stale refreshing={query.isFetching} testId="sales-report-error" /> : null}
+    {old && <InlineStatus tone="warning" className="sales-report-old" testId="old-sales-report" action={<div className="report-actions">
+      <Button size="sm" variant="secondary" disabled={saving} onClick={() => void saveOld(old)} data-testid="button-old-report-save">{t('sales.old.save')}</Button>
+      <HoldButton size="sm" disabled={saving} description={t('sales.old.discard.confirm')} onConfirm={() => { forgetOld(); setNotice({ tone: 'info', text: t('sales.old.discarded') }); }} testId="button-old-report-discard">{t('sales.old.discard')}</HoldButton>
+    </div>}>{fill(t(report ? 'sales.old.replace' : 'sales.old.offer'), { file: old.fileName, workspace: workspace.name })}</InlineStatus>}
+    <ReportBlock
+      report={report}
+      uploaded
+      onUpload={canEdit ? upload : undefined}
+      busy={saving}
+      clear={canEdit && <HoldButton disabled={saving} description={t('sales.clear.confirm')} onConfirm={() => void clear()} testId="button-clear-sales-report"><Trash2 size={14} aria-hidden /> {t('Очистить')}</HoldButton>}
+      privacy={t('sales.privacy.workspace')}
+      notice={notice}
+    />
+  </>;
+}
+
+type Translate = ReturnType<typeof useI18n>['t'];
+const loadedText = (t: Translate, skipped: number) => [t('Отчёт загружен. Диаграммы построены по вашим данным.'), skipped > 0 && fill(t('sales.skipped'), { count: skipped })].filter(Boolean).join(' ');
+const failedText = (t: Translate, error: unknown) => (error instanceof Error && !isWorkspaceRefused(error) ? t(error.message) : t('Не удалось обработать отчёт. Проверьте формат файла.'));
+
+/** The report itself: the same block for the demo and for a workspace. `uploaded` is false for the demo's example. */
+function ReportBlock({ report: activeReport, uploaded, onUpload, busy = false, clear, privacy, notice }: {
+  report: SalesReportView | null;
+  uploaded: boolean;
+  /** Left out for someone who may only read. */
+  onUpload?: (file: File) => Promise<unknown>;
+  busy?: boolean;
+  clear: ReactNode;
+  privacy: string;
+  notice: Notice;
+}) {
+  const { locale, t } = useI18n();
+  const sectionRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (window.location.hash === '#sales-report') sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
-  const uploadReport = async (file?: File) => {
-    if (!file) return;
-    // A new upload clears the last outcome, so its own result is shown (and announced) afresh.
-    setNotice(null);
-    try {
-      const parsed = await parseSalesReport(file);
-      setReport(parsed);
-      try { window.localStorage.setItem(salesStorageKey, JSON.stringify(parsed)); } catch { /* keep in memory only */ }
-      setNotice({ tone: 'success', text: t('Отчёт загружен. Диаграммы построены по вашим данным.') });
-    } catch (error) {
-      setNotice({ tone: 'error', text: error instanceof Error ? t(error.message) : t('Не удалось обработать отчёт. Проверьте формат файла.') });
-    }
-  };
-
-  const resetReport = () => {
-    setReport(null);
-    try { window.localStorage.removeItem(salesStorageKey); } catch { /* nothing stored */ }
-    setNotice({ tone: 'info', text: demo ? t('Загруженный отчёт удалён. Показаны демонстрационные данные.') : t('sales.removed') });
-  };
-
-  const upload = <>
-    <label className="rf-button rf-button--secondary upload-button" htmlFor="sales-report-upload"><UploadCloud aria-hidden />{t('Загрузить отчёт')}</label>
-    <input id="sales-report-upload" type="file" accept=".csv,.xlsx,.xls" onChange={(event) => { void uploadReport(event.target.files?.[0]); event.currentTarget.value = ''; }} data-testid="input-sales-report" />
+  const upload = onUpload && <>
+    <label className="rf-button rf-button--secondary upload-button" htmlFor="sales-report-upload" aria-disabled={busy || undefined}><UploadCloud aria-hidden />{t('Загрузить отчёт')}</label>
+    <input id="sales-report-upload" type="file" accept=".csv,.xlsx,.xls" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void onUpload(file); event.currentTarget.value = ''; }} data-testid="input-sales-report" />
   </>;
   const status = notice && <InlineStatus tone={notice.tone} className="sales-report-status" testId="status-sales-report">{notice.text}</InlineStatus>;
 
@@ -100,7 +232,7 @@ export function SalesDashboard() {
   const lastPeriod = latest?.period;
   const previous = activeReport.points.at(-2);
   const growth = percentChange(latest?.total, previous?.total);
-  const seriesLabel = (series: SalesSeries) => series.label === TOTAL_SERIES ? t('Всего') : series.label === OTHER_SERIES ? t('Прочие') : report ? series.label : t(series.label);
+  const seriesLabel = (series: SalesSeries) => series.label === TOTAL_SERIES ? t('Всего') : series.label === OTHER_SERIES ? t('Прочие') : uploaded ? series.label : t(series.label);
   const hasBreakdown = !(activeReport.series.length === 1 && activeReport.series[0].label === TOTAL_SERIES);
   // A partner keeps its colour across reports and orderings (by name, not by position in the file).
   const colors = seriesColors(activeReport.series.map((series) => series.label));
@@ -113,11 +245,11 @@ export function SalesDashboard() {
           <h2>{t('Динамика заказов бренда')}</h2>
           {/* Source and months under the heading, never a caption above it (DESIGN.md). The report
               names its own months (analytics-ui 2.6). */}
-          <p className="block-scope" data-testid="sales-report-scope">{[t(report ? 'sales.source.uploaded' : 'sales.source.demo'), firstPeriod && lastPeriod ? fill(t('sales.scope'), { from: formatMonthYear(firstPeriod, locale), to: formatMonthYear(lastPeriod, locale) }) : null].filter(Boolean).join(' · ')}</p>
+          <p className="block-scope" data-testid="sales-report-scope">{[t(uploaded ? 'sales.source.uploaded' : 'sales.source.demo'), firstPeriod && lastPeriod ? fill(t('sales.scope'), { from: formatMonthYear(firstPeriod, locale), to: formatMonthYear(lastPeriod, locale) }) : null].filter(Boolean).join(' · ')}</p>
         </div>
         <div className="report-actions">
           {upload}
-          {report && <Button variant="danger" icon={<Trash2 />} onClick={resetReport} data-testid="button-clear-sales-report">{t('Очистить')}</Button>}
+          {uploaded && clear}
         </div>
       </div>
       <Reveal className="report-reveal" label={t('О файле')} meta={activeReport.fileName} testId="reveal-report">
@@ -125,8 +257,9 @@ export function SalesDashboard() {
         <div className="report-meta">
           <span><FileSpreadsheet size={13} /> {activeReport.fileName}</span>
           <span>{formatNumber(activeReport.rowsProcessed, locale)} {t('строк обработано')}</span>
-          <span>{report ? t('Источник: загруженный файл') : t('Источник: демонстрационный отчёт')}</span>
-          <span className="privacy-note"><ShieldCheck size={13} /> {t('Файл обрабатывается в браузере и никуда не отправляется.')}</span>
+          <span>{uploaded ? t('Источник: загруженный файл') : t('Источник: демонстрационный отчёт')}</span>
+          {uploaded && <span>{fill(t('sales.uploadedAt'), { date: formatDate(activeReport.uploadedAt, locale) })}</span>}
+          <span className="privacy-note"><ShieldCheck size={13} /> {privacy}</span>
         </div>
       </Reveal>
       {status}

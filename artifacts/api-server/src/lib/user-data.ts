@@ -1,6 +1,6 @@
-import { and, desc, eq, gte, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, lt, max, min, or, sql } from "drizzle-orm";
 import { createHash, randomUUID } from "node:crypto";
-import type { AdLine, CatalogItem, OrderLine, OrderStatus } from "./analytics";
+import type { AdLine, CatalogItem, OrderLine, OrderStatus, Window } from "./analytics";
 import { database } from "./database";
 
 /** Maps a marketplace / spreadsheet status in ru, kk or en to our four states. */
@@ -229,19 +229,98 @@ export type UserData = {
   hasOrders: boolean;
 };
 
-/** Everything analytics needs for one seller, limited to ~18 months of orders: a 90-day period with the
- * same period a year earlier (455 days) stays whole for a file up to three months old. */
-export async function loadUserData(workspaceId: string): Promise<UserData> {
-  const { db, ordersTable, productsTable, adSpendTable, importsTable } = await database();
-  const since = new Date(Date.now() - 550 * 86_400_000);
+/** ~18 months of orders: a 90-day period with the same period a year earlier (455 days) stays whole for
+ * a file up to three months old. */
+const KEPT_MS = 550 * 86_400_000;
+
+/** Ranges that overlap become one, so a line is looked up once however many events are close together. */
+function mergeWindows(windows: Window[]): Window[] {
+  const merged: Window[] = [];
+  for (const window of [...windows].sort((a, b) => a.from.getTime() - b.from.getTime())) {
+    const last = merged.at(-1);
+    if (last && window.from <= last.to) last.to = new Date(Math.max(last.to.getTime(), window.to.getTime()));
+    else merged.push({ ...window });
+  }
+  return merged;
+}
+
+/**
+ * Stands for orders outside the loaded windows, for the analytics that ask when sales began or ended. It
+ * carries a date and a name only: cancelled and empty, so no sum counts it, whichever window it falls in.
+ */
+const marker = (orderedAt: Date, sku = "", productName: string | null = null): OrderLine => ({ orderCode: "", orderedAt, sku, productName, quantity: 0, amount: 0, status: "CANCELLED" });
+
+/** The order lines inside the windows, without names. */
+async function linesIn(workspaceId: string, windows: Window[], sku?: string): Promise<OrderLine[]> {
+  if (!windows.length) return [];
+  const { db, ordersTable } = await database();
+  const rows = await db.select({ orderCode: ordersTable.orderCode, orderedAt: ordersTable.orderedAt, sku: ordersTable.sku, quantity: ordersTable.quantity, amount: ordersTable.amount, status: ordersTable.status })
+    .from(ordersTable).where(and(
+      eq(ordersTable.workspaceId, workspaceId),
+      gte(ordersTable.orderedAt, new Date(Date.now() - KEPT_MS)),
+      sku === undefined ? undefined : eq(ordersTable.sku, sku),
+      or(...mergeWindows(windows).map((window) => and(gte(ordersTable.orderedAt, window.from), lt(ordersTable.orderedAt, window.to)))),
+    ));
+  return rows.map((row) => ({ ...row, productName: null }));
+}
+
+/** For every SKU sold: its first order and first known name, in the order the SKUs appeared, then the last order of all. */
+async function salesMarkers(workspaceId: string): Promise<OrderLine[]> {
+  const { db, ordersTable: o, productsTable: p } = await database();
+  const named = sql`${o.productName} <> ''`;
+  const bySku = db.$with("by_sku").as(
+    db.select({ sku: o.sku, first: min(o.orderedAt).as("first_at"), last: max(o.orderedAt).as("last_at"), namedAt: sql`min(${o.orderedAt}) filter (where ${named})`.as("named_at") })
+      .from(o).where(and(eq(o.workspaceId, workspaceId), gte(o.orderedAt, new Date(Date.now() - KEPT_MS)))).groupBy(o.sku),
+  );
+  // The catalog's name wins, so the orders are searched for one only where the catalog has none.
+  const name = sql<string | null>`case when coalesce(${p.name}, '') = '' then (select min(${o.productName}) from ${o} where ${o.workspaceId} = ${workspaceId} and ${o.orderedAt} = ${bySku.namedAt} and ${o.sku} = ${bySku.sku} and ${named}) end`;
+  const rows = await db.with(bySku).select({ sku: bySku.sku, first: bySku.first, last: bySku.last, name })
+    .from(bySku).leftJoin(p, and(eq(p.workspaceId, workspaceId), eq(p.sku, bySku.sku))).orderBy(bySku.first, bySku.sku);
+  const last = rows.reduce((latest, row) => Math.max(latest, row.last!.getTime()), 0);
+  return [...rows.map((row) => marker(row.first!, row.sku, row.name)), ...rows.filter((row) => row.last!.getTime() === last).slice(0, 1).map((row) => marker(row.last!, row.sku))];
+}
+
+/** The dates of the last 24 hours of orders: enough to tell where the data ends (see ordersEnd). */
+export async function lastOrders(workspaceId: string): Promise<OrderLine[]> {
+  const { db, ordersTable } = await database();
+  const own = eq(ordersTable.workspaceId, workspaceId);
+  const [{ last }] = await db.select({ last: max(ordersTable.orderedAt) }).from(ordersTable).where(and(own, gte(ordersTable.orderedAt, new Date(Date.now() - KEPT_MS))));
+  if (!last) return [];
+  const rows = await db.selectDistinct({ orderedAt: ordersTable.orderedAt }).from(ordersTable).where(and(own, gt(ordersTable.orderedAt, new Date(last.getTime() - 86_400_000))));
+  return rows.map((row) => marker(row.orderedAt));
+}
+
+/** Orders for before / after comparisons: the lines inside the windows and the workspace's first order. */
+export async function loadOrders(workspaceId: string, windows: Window[], sku?: string): Promise<OrderLine[]> {
+  const { db, ordersTable } = await database();
+  const [[{ first }], lines] = await Promise.all([
+    db.select({ first: min(ordersTable.orderedAt) }).from(ordersTable).where(and(eq(ordersTable.workspaceId, workspaceId), gte(ordersTable.orderedAt, new Date(Date.now() - KEPT_MS)))),
+    linesIn(workspaceId, windows, sku),
+  ]);
+  return first ? [marker(first), ...lines] : lines;
+}
+
+export async function recentImports(workspaceId: string): Promise<UserData["imports"]> {
+  const { db, importsTable } = await database();
+  return db.select({ id: importsTable.id, kind: importsTable.kind, source: importsTable.source, fileName: importsTable.fileName, rows: importsTable.rows, createdAt: importsTable.createdAt })
+    .from(importsTable).where(eq(importsTable.workspaceId, workspaceId)).orderBy(desc(importsTable.createdAt)).limit(50);
+}
+
+/**
+ * Everything analytics needs for one seller. With `windows`, only the order lines inside them are
+ * read, plus markers for when each product's sales began; the figures for those windows are the same as
+ * with every line. Without it every line is read, which a large workspace feels: tests compare the two.
+ */
+export async function loadUserData(workspaceId: string, windows?: Window[]): Promise<UserData> {
+  const { db, ordersTable, productsTable, adSpendTable } = await database();
+  const allLines = () => db.select({ orderCode: ordersTable.orderCode, orderedAt: ordersTable.orderedAt, sku: ordersTable.sku, productName: ordersTable.productName, quantity: ordersTable.quantity, amount: ordersTable.amount, status: ordersTable.status })
+    .from(ordersTable).where(and(eq(ordersTable.workspaceId, workspaceId), gte(ordersTable.orderedAt, new Date(Date.now() - KEPT_MS))));
   const [lines, catalog, ads, imports] = await Promise.all([
-    db.select({ orderCode: ordersTable.orderCode, orderedAt: ordersTable.orderedAt, sku: ordersTable.sku, productName: ordersTable.productName, quantity: ordersTable.quantity, amount: ordersTable.amount, status: ordersTable.status })
-      .from(ordersTable).where(and(eq(ordersTable.workspaceId, workspaceId), gte(ordersTable.orderedAt, since))),
+    windows ? Promise.all([salesMarkers(workspaceId), linesIn(workspaceId, windows)]).then((parts) => parts.flat()) : allLines(),
     db.select({ sku: productsTable.sku, name: productsTable.name, category: productsTable.category, kaspiCode: productsTable.kaspiCode, costPrice: productsTable.costPrice, stock: productsTable.stock, leadTimeDays: productsTable.leadTimeDays, commissionPct: productsTable.commissionPct, stockUpdatedAt: productsTable.stockUpdatedAt, logisticsCost: productsTable.logisticsCost, otherCost: productsTable.otherCost })
       .from(productsTable).where(eq(productsTable.workspaceId, workspaceId)),
     db.select({ day: adSpendTable.day, sku: adSpendTable.sku, channel: adSpendTable.channel, spend: adSpendTable.spend }).from(adSpendTable).where(eq(adSpendTable.workspaceId, workspaceId)),
-    db.select({ id: importsTable.id, kind: importsTable.kind, source: importsTable.source, fileName: importsTable.fileName, rows: importsTable.rows, createdAt: importsTable.createdAt })
-      .from(importsTable).where(eq(importsTable.workspaceId, workspaceId)).orderBy(desc(importsTable.createdAt)).limit(50),
+    recentImports(workspaceId),
   ]);
   return { lines, catalog, ads, imports, hasOrders: lines.length > 0 };
 }
@@ -249,5 +328,11 @@ export async function loadUserData(workspaceId: string): Promise<UserData> {
 export async function hasUserOrders(workspaceId: string) {
   const { db, ordersTable } = await database();
   const rows = await db.select({ code: ordersTable.orderCode }).from(ordersTable).where(eq(ordersTable.workspaceId, workspaceId)).limit(1);
+  return rows.length > 0;
+}
+
+export async function hasUserProducts(workspaceId: string) {
+  const { db, productsTable } = await database();
+  const rows = await db.select({ sku: productsTable.sku }).from(productsTable).where(eq(productsTable.workspaceId, workspaceId)).limit(1);
   return rows.length > 0;
 }

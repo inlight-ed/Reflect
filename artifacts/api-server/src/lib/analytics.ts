@@ -445,6 +445,11 @@ export function beforeAfter(lines: OrderLine[], at: Date, asOf: Date, sku?: stri
   };
 }
 
+/** The orders beforeAfter and campaignImpact read, so only those are loaded. */
+export const beforeAfterWindow = (at: Date): Window => ({ from: new Date(at.getTime() - BASELINE_DAYS * DAY), to: new Date(at.getTime() + BASELINE_DAYS * DAY) });
+export const campaignWindow = (start: Date, end: Date): Window => ({ from: new Date(start.getTime() - BASELINE_DAYS * DAY), to: new Date(start.getTime() + 2 * campaignDays(start, end) * DAY) });
+const campaignDays = (start: Date, end: Date) => Math.max(1, Math.ceil((end.getTime() - start.getTime()) / DAY));
+
 /** Why a campaign has no estimate; the web app explains each one. The last three are about the partners' report. */
 export type NoEstimate = "NO_ORDERS" | "SHORT_HISTORY" | "NO_SALES_BEFORE" | "NO_COVERED_DAYS" | "NO_PARTNER_REPORT" | "PARTNER_NOT_DAILY" | "PARTNER_GAPS";
 
@@ -455,7 +460,7 @@ export type NoEstimate = "NO_ORDERS" | "SHORT_HISTORY" | "NO_SALES_BEFORE" | "NO
  * is no estimate and no confidence, only the figures that are known.
  */
 export function campaignImpact(lines: OrderLine[], start: Date, end: Date, asOf: Date, overlapping: boolean) {
-  const durationDays = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / DAY));
+  const durationDays = campaignDays(start, end);
   const historyStart = ordersStart(lines);
   const baselineStart = new Date(start.getTime() - BASELINE_DAYS * DAY);
   const measure = (from: Date, plannedDays: number) => {

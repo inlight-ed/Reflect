@@ -2,8 +2,7 @@ import { logger } from "./logger";
 import { accountTotals, demoProducts, opportunityRules } from "./demo-products";
 import { getAdvertising, getDashboard, getExternalMedia, getIntegrations } from "./shift-market";
 import { hasComparison, overviewMetrics, recommendations, skuStats, unattributedAdSpend, type SkuStats } from "./analytics";
-import { loadUserData } from "./user-data";
-import { dataAsOf } from "./workspace";
+import { loadPeriod } from "./workspace";
 
 export type Locale = "ru" | "kk" | "en";
 export type AskResult = {
@@ -265,10 +264,9 @@ export function assistantMode(): "AI" | "RULES" {
 type UserContext = Awaited<ReturnType<typeof userContext>>;
 
 async function userContext(workspaceId: string) {
-  const data = await loadUserData(workspaceId);
-  if (!data.hasOrders) return undefined;
   // Same window end as the overview: an old export must not read as a collapse in sales.
-  const now = await dataAsOf(workspaceId, data);
+  const { data, now } = await loadPeriod(workspaceId, 30, "previous");
+  if (!data.hasOrders) return undefined;
   const stats = skuStats(data.lines, data.catalog, data.ads, now, 30, "previous");
   return { stats, metrics: overviewMetrics(data.lines, stats, now, 30, "previous", unattributedAdSpend(data.ads, stats, now, 30, "previous")), actions: recommendations(stats, now), comparable: hasComparison(data.lines, now, 30, "previous"), hasAds: data.ads.length > 0 };
 }

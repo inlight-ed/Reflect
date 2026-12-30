@@ -9,6 +9,7 @@ import { Link } from 'wouter';
 import { fill, formatCurrency, formatDate, formatLongDate, formatNumber, useI18n } from '@/lib/i18n';
 import { summarizeSellerPrices } from '@/lib/seller-prices';
 import { extraEffect } from '@/lib/report';
+import { useDemoParams } from '@/lib/demo-report';
 import { useSession } from '@/lib/session';
 import { useNow } from '@/lib/use-now';
 import { BlockError, EmptyState, PageFrame, PageHead, SectionTitle, Timeline, demoSource } from '@/components/common';
@@ -73,7 +74,7 @@ export default function BrandOverviewPage() {
   };
   const competitors = useGetCompetitors({ kaspiSku }, { query: { queryKey: getGetCompetitorsQueryKey({ kaspiSku }), enabled: Boolean(kaspiSku) } });
 
-  const media = useGetExternalMedia();
+  const media = useGetExternalMedia(useDemoParams());
   const dashboard = useGetDashboard();
   const sellers = Array.isArray(competitors.data?.sellers) ? competitors.data.sellers : [];
   const prices = summarizeSellerPrices(sellers, openCard?.rrp);

@@ -6,6 +6,7 @@ import { fill, formatCurrency, formatDate, formatNumber, useI18n } from '@/lib/i
 import { ConfidenceDisclosure, EmptyState, ErrorState, Hint, LoadingState, PageFrame, PageHead, SectionTitle, SummaryCard, demoSource, statusLabel } from '@/components/common';
 import { KpiGrid, KpiTile } from '@/components/kpi';
 import { Link } from 'wouter';
+import { useDemoParams } from '@/lib/demo-report';
 import { useSession } from '@/lib/session';
 import { Badge, Button, Card, CardHeader, Dialog, InlineStatus, TextField, useToast } from '@/components/ui';
 import { TOTAL_SERIES } from '@/lib/sales-report';
@@ -17,7 +18,7 @@ const emptyForm: CampaignForm = { name: '', channel: '', startDate: '', endDate:
 export default function ExternalMediaPage() {
   const { locale, t } = useI18n();
   const { signedIn } = useSession();
-  const query = useGetExternalMedia();
+  const query = useGetExternalMedia(useDemoParams());
   const queryClient = useQueryClient();
   const createCampaign = useCreateExternalCampaign();
   const toast = useToast();

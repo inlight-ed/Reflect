@@ -1444,6 +1444,10 @@ export const SaveMediaFactResponse = zod.object({
 /**
  * @summary Get external media impact data
  */
+export const GetExternalMediaQueryParams = zod.object({
+  "demo": zod.enum(['BRAND']).optional().describe('Without a workspace: the brand demo, measured by its partners\' report. Ignored for a signed-in person')
+})
+
 export const getExternalMediaResponseImpactsItemConfidenceBasisSupportingMin = 0;
 
 export const getExternalMediaResponseImpactsItemConfidenceBasisTotalMin = 0;
@@ -1501,7 +1505,7 @@ export const GetExternalMediaResponse = zod.object({
   "incremental": zod.number().describe('Estimated extra orders, negative when they fell')
 }).optional().describe('The effect in orders from the partners\' report. Only partners with a row for each of the 14 days before the start and each measured day of the campaign are counted; a missing row is not zero.')
 })).optional(),
-  "effectSource": zod.enum(['OWN_ORDERS', 'PARTNER_REPORT']).optional().describe('What the effect is measured by. PARTNER_REPORT - a brand without orders of its own; the effect is in orders (partnerOrders), never in money. Left out in the demo.'),
+  "effectSource": zod.enum(['OWN_ORDERS', 'PARTNER_REPORT']).optional().describe('What the effect is measured by. PARTNER_REPORT - a brand without orders of its own; the effect is in orders (partnerOrders), never in money. Left out in the store demo.'),
   "source": zod.enum(['DEMO DATA', 'MOCK', 'KASPI API', 'KASPI ADS', 'REDSTAT', 'META', 'USER DATA']),
   "refreshedAt": zod.string(),
   "campaigns": zod.array(zod.object({
@@ -1825,6 +1829,10 @@ export const GetBrandSignalsResponse = zod.object({
 /**
  * @summary The partners' orders report of the open workspace
  */
+export const GetPartnerReportQueryParams = zod.object({
+  "demo": zod.enum(['BRAND']).optional().describe('Without a workspace: the brand demo\'s example report. Ignored for a signed-in person')
+})
+
 export const getPartnerReportResponseReportOneRowsItemDayRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const getPartnerReportResponseReportOneRowsItemPartnerMax = 120;
 

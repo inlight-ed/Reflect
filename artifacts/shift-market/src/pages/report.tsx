@@ -1,7 +1,9 @@
 import { useGetAdvertising, useGetDashboard, useGetExternalMedia, useGetMediaPlans, useListFeedback } from '@workspace/api-client-react';
 import { Link2, Printer } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
+import { Delta, percentChange } from '@/components/delta';
+import { OTHER_SERIES, reportTotals, reportView, TOTAL_SERIES } from '@/lib/sales-report';
 import { Button, Card, InlineStatus } from '@/components/ui';
 import { MetricCards, PageFrame, PageHead, SectionTitle, demoSource } from '@/components/common';
 import { DataSourceBadge } from '@/components/data-trust';
@@ -10,6 +12,7 @@ import { KpiGrid, KpiTile } from '@/components/kpi';
 import { Outcomes, PeriodBar, UnattributedAdsNote } from '@/components/seller';
 import { fill, formatCurrency, formatDate, formatNumber, useI18n } from '@/lib/i18n';
 import { usePeriod } from '@/lib/period';
+import { readDemoReport, useDemoParams, useDemoPartnerReport } from '@/lib/demo-report';
 import { useSession } from '@/lib/session';
 import { campaignRows, estimatesOverlap, extraEffect, missingSections, reportRange, totalIncremental, type ReportSection } from '@/lib/report';
 
@@ -26,9 +29,12 @@ export default function ReportPage() {
   const periodParams = signedIn ? params : undefined;
   const dashboard = useGetDashboard(periodParams);
   const advertising = useGetAdvertising(periodParams);
-  const external = useGetExternalMedia();
+  const external = useGetExternalMedia(useDemoParams());
   const plans = useGetMediaPlans(undefined, { query: { enabled: signedIn } as never });
   const outcomes = useListFeedback({ query: { enabled: signedIn } as never });
+
+  // The brand demo has no store of its own: its sales are the partners' orders, the same rows as on its overview.
+  const brandDemo = Boolean(useDemoParams());
 
   if (!dashboard.data && dashboard.isLoading) return <PageSkeleton />;
 
@@ -36,7 +42,7 @@ export default function ReportPage() {
   const days = dashboard.data?.period ?? Number(params.period);
   const compare = (dashboard.data?.compare ?? params.compare) === 'year' ? 'report.compare.year' : 'report.compare.previous';
   const range = reportRange(days, dashboard.data?.dataAsOf);
-  const missing = missingSections({ dashboard: dashboard.data, advertising: advertising.data, external: external.data, plans: plans.data, outcomes: outcomes.data, range, signedIn });
+  const missing = missingSections({ dashboard: brandDemo ? undefined : dashboard.data, advertising: brandDemo ? undefined : advertising.data, external: external.data, plans: plans.data, outcomes: outcomes.data, range, signedIn });
   const rows = campaignRows(external.data, range);
   const incremental = totalIncremental(rows);
   // A brand without its own orders: the effect is a number of orders from the partners' report, not money.
@@ -67,14 +73,16 @@ export default function ReportPage() {
       )}
 
       {/* A section with no data is listed above and not drawn as an empty heading. */}
-      {!missing.includes('sales') && <section aria-labelledby="report-sales" data-testid="report-sales">
+      {brandDemo && <PartnerOrders days={days} />}
+
+      {!brandDemo && !missing.includes('sales') && <section aria-labelledby="report-sales" data-testid="report-sales">
         <SectionTitle title={<span id="report-sales">{t('report.sales')}</span>} note={dashboard.data ? <DataSourceBadge source={dashboard.data.source ?? demoSource} testId="report-sales-source" /> : undefined} />
         {dashboard.error && !dashboard.data
           ? <BlockError error={dashboard.error} onRetry={dashboard.refetch} what={t('report.sales')} />
           : <MetricCards metrics={dashboard.data?.metrics ?? []} />}
       </section>}
 
-      {!missing.includes('ads') && <section aria-labelledby="report-ads" data-testid="report-ads">
+      {!brandDemo && !missing.includes('ads') && <section aria-labelledby="report-ads" data-testid="report-ads">
         <SectionTitle title={<span id="report-ads">{t('report.ads')}</span>} note={advertising.data ? <DataSourceBadge source={advertising.data.source} testId="report-ads-source" /> : undefined} />
         {advertising.error && !advertising.data
           ? <BlockError error={advertising.error} onRetry={advertising.refetch} what={t('report.ads')} />
@@ -143,6 +151,42 @@ export default function ReportPage() {
       {signedIn && <section data-testid="report-outcomes"><Outcomes /></section>}
     </PageFrame>
   );
+}
+
+/** The brand demo's sales: orders by partner over the report's period, from the same rows as the overview. */
+function PartnerOrders({ days }: { days: number }) {
+  const { locale, t } = useI18n();
+  const example = useDemoPartnerReport();
+  const [uploaded] = useState(readDemoReport);
+  const source = uploaded ?? example.data?.report ?? null;
+  const view = useMemo(() => (source ? reportView(source) : null), [source]);
+  const totals = view && reportTotals(view, days);
+  const name = (label: string) => (label === TOTAL_SERIES ? t('Всего') : label === OTHER_SERIES ? t('Прочие') : uploaded ? label : t(label));
+  const orders = (value: number | undefined) => (value === undefined ? <MissingValue reason="notProvided" /> : formatNumber(value, locale));
+  return <section aria-labelledby="report-partners" data-testid="report-partners">
+    <SectionTitle title={<span id="report-partners">{t('report.partners')}</span>} note={<DataSourceBadge source={demoSource} testId="report-partners-source" />} />
+    {!view || !totals
+      ? example.error ? <BlockError error={example.error} onRetry={example.refetch} what={t('report.partners')} /> : <Card padding="default"><span role="status">{t('Loading…')}</span></Card>
+      : <Card padding="none" className="report-table">
+        <div className="table-wrap table-scroll">
+          <table className="data-table" data-testid="report-partners-table">
+            <thead><tr><th className="col-wrap">{t('report.partner')}</th><th className="num">{t('Заказы')}</th><th className="num">{t('Динамика к прошлому периоду')}</th></tr></thead>
+            <tbody>
+              {view.series.length > 1 && view.series.map((series) => <tr key={series.key}>
+                <td className="col-wrap">{name(series.label)}</td>
+                <td className="num">{orders(totals.series[series.key]?.orders)}</td>
+                <td className="num"><Delta pct={percentChange(totals.series[series.key]?.orders, totals.series[series.key]?.previous)} /></td>
+              </tr>)}
+              <tr data-testid="report-partners-total">
+                <td className="col-wrap"><strong>{t('Всего')}</strong></td>
+                <td className="num"><strong>{orders(totals.orders)}</strong></td>
+                <td className="num"><Delta pct={percentChange(totals.orders, totals.previous)} /></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </Card>}
+  </section>;
 }
 
 /**

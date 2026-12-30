@@ -7,7 +7,7 @@
  */
 
 /**
- * What the effect is measured by. PARTNER_REPORT - a brand without orders of its own; the effect is in orders (partnerOrders), never in money. Left out in the demo.
+ * What the effect is measured by. PARTNER_REPORT - a brand without orders of its own; the effect is in orders (partnerOrders), never in money. Left out in the store demo.
  */
 export type ExternalMediaOverviewEffectSource = typeof ExternalMediaOverviewEffectSource[keyof typeof ExternalMediaOverviewEffectSource];
 

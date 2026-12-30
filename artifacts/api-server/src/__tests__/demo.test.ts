@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { demoRefreshedAt, demoToday } from "../lib/demo-clock";
 import { accountTotals } from "../lib/demo-products";
-import { getDashboard, getExternalMedia } from "../lib/shift-market";
+import { demoPartnerReport } from "../lib/demo-partner-report";
+import { getBrandDemoMedia, getDashboard, getExternalMedia } from "../lib/shift-market";
 
 const DAY = 86_400_000;
 const days = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / DAY);
@@ -61,5 +62,37 @@ describe("the demo's campaigns agree with the calendar and with each other", () 
     assert.equal(start.date.slice(0, 10), active.startDate);
     assert.ok(start.detail.includes(active.name));
     assert.ok(start.detail.includes(`₸${active.budget / 1000}K`));
+  });
+});
+
+describe("the brand demo counts everything from one partners' report", () => {
+  const { rows, uploadedAt } = demoPartnerReport();
+  const sum = (from: string, to: string) => rows.filter((row) => row.day >= from && row.day <= to).reduce((total, row) => total + row.orders, 0);
+  const shift = (day: string, by: number) => new Date(Date.parse(day) + by * DAY).toISOString().slice(0, 10);
+
+  it("has every day of every chain, up to the day before the snapshot", () => {
+    const partners = new Set(rows.map((row) => row.partner));
+    const calendar = new Set(rows.map((row) => row.day));
+    assert.equal(rows.length, partners.size * calendar.size);
+    const last = [...calendar].at(-1)!;
+    assert.equal(days(last, demoToday()), 1);
+    assert.equal(uploadedAt, demoRefreshedAt());
+    assert.ok(calendar.size >= 60, "the overview compares 30 days with the 30 before");
+  });
+
+  it("measures the campaign by the same rows, in orders and never in money", () => {
+    const { campaigns, impacts, effectSource } = getBrandDemoMedia();
+    assert.equal(effectSource, "PARTNER_REPORT");
+    const [impact] = impacts;
+    const campaign = campaigns.find((item) => item.id === impact!.campaignId)!;
+    const effect = impact!.partnerOrders!;
+    const [before, during, after] = effect.periods;
+    assert.deepEqual(effect.leftOut, []);
+    assert.equal(before!.orders, sum(shift(campaign.startDate, -14), shift(campaign.startDate, -1)));
+    assert.equal(during!.orders, sum(campaign.startDate, campaign.endDate));
+    assert.equal(after!.orders, sum(shift(campaign.endDate, 1), shift(campaign.endDate, 14)));
+    assert.equal(effect.incremental, during!.orders - before!.orders);
+    assert.ok(effect.incremental > 0 && after!.perDay > before!.perDay && after!.perDay < during!.perDay);
+    assert.deepEqual([impact!.periods, impact!.incremental], [[], null]);
   });
 });

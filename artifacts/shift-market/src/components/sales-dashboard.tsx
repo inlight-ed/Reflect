@@ -4,16 +4,15 @@ import { clearPartnerReport, getGetExternalMediaQueryKey, getGetPartnerReportQue
 import { FileSpreadsheet, ShieldCheck, Trash2, UploadCloud } from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { fill, formatDate, formatMonthYear, formatNumber, useI18n } from '@/lib/i18n';
-import { axisTick, chartColors, formatMonthShort, gridProps, lastChange, seriesColors, tooltipProps } from '@/lib/chart-theme';
+import { axisTick, chartColors, formatMonthShort, gridProps, seriesColors, tooltipProps } from '@/lib/chart-theme';
 import { chartSummaryParts } from '@/lib/chart-summary';
 import { formatChange } from '@/lib/format';
 import { ChartCard } from '@/components/chart-card';
 import {
-  demoSalesReport,
-  isPartnerReport,
   OTHER_SERIES,
   parseSalesReport,
   readOldReport,
+  reportTotals,
   reportView,
   TOTAL_SERIES,
   type ImportedSalesReport,
@@ -21,6 +20,7 @@ import {
   type SalesReportView,
   type SalesSeries,
 } from '@/lib/sales-report';
+import { readDemoReport, useDemoPartnerReport } from '@/lib/demo-report';
 import { Reveal, SectionTitle } from './common';
 import { Button, Card, InlineStatus, SkeletonCard } from '@/components/ui';
 import { BlockError, EmptyState, MissingValue } from '@/components/states';
@@ -48,19 +48,12 @@ export function SalesDashboard() {
   return workspace ? <WorkspaceReport key={workspace.id} workspace={workspace} /> : null;
 }
 
-function readDemoReport(): PartnerReport | null {
-  try {
-    const saved = JSON.parse(window.sessionStorage.getItem(DEMO_REPORT_KEY) ?? 'null') as unknown;
-    return isPartnerReport(saved) ? saved : null;
-  } catch {
-    return null;
-  }
-}
-
 /** The demo needs no sign-in: a file uploaded there stays in this tab and is never sent. */
 function DemoReport() {
   const { t } = useI18n();
   const [report, setReport] = useState(readDemoReport);
+  const example = useDemoPartnerReport();
+  const error = useShownError(example);
   const [notice, setNotice] = useState<Notice>(null);
   const upload = async (file: File) => {
     // A new upload clears the last outcome, so its own result is shown (and announced) afresh.
@@ -80,7 +73,9 @@ function DemoReport() {
     try { window.sessionStorage.removeItem(DEMO_REPORT_KEY); } catch { /* nothing stored */ }
     setNotice({ tone: 'info', text: t('Загруженный отчёт удалён. Показаны демонстрационные данные.') });
   };
-  const shown = useMemo(() => (report ? reportView(report) : demoSalesReport), [report]);
+  const source = report ?? example.data?.report ?? null;
+  const shown = useMemo(() => (source ? reportView(source) : null), [source]);
+  if (!shown) return <ReportLoading error={error} onRetry={example.refetch} />;
   return <ReportBlock
     report={shown}
     uploaded={report !== null}
@@ -118,7 +113,7 @@ function WorkspaceReport({ workspace }: { workspace: Workspace }) {
   const { canEdit, session, refresh } = useSession();
   const queryClient = useQueryClient();
   const queryKey = [...getGetPartnerReportQueryKey(), workspace.id];
-  const query = useGetPartnerReport({ query: { queryKey } });
+  const query = useGetPartnerReport(undefined, { query: { queryKey } });
   const error = useShownError(query);
   const [notice, setNotice] = useState<Notice>(null);
   const [saving, setSaving] = useState(false);
@@ -170,11 +165,7 @@ function WorkspaceReport({ workspace }: { workspace: Workspace }) {
     if (await change(async () => ({ state: await store(found), text: t('sales.old.saved'), tone: 'success' }))) forgetOld();
   };
 
-  if (!query.data) {
-    return <section id="sales-report" data-testid="sales-dashboard" aria-busy={!error}>
-      {error ? <BlockError error={error} onRetry={query.refetch} what={t('Динамика заказов бренда')} testId="sales-report-error" /> : <><span className="visually-hidden" role="status">{t('Loading…')}</span><SkeletonCard height={300} /></>}
-    </section>;
-  }
+  if (!query.data) return <ReportLoading error={error} onRetry={query.refetch} />;
   return <>
     {error ? <BlockError error={error} onRetry={query.refetch} what={t('Динамика заказов бренда')} stale refreshing={query.isFetching} testId="sales-report-error" /> : null}
     {old && <InlineStatus tone="warning" className="sales-report-old" testId="old-sales-report" action={<div className="report-actions">
@@ -191,6 +182,14 @@ function WorkspaceReport({ workspace }: { workspace: Workspace }) {
       notice={notice}
     />
   </>;
+}
+
+/** The report before its first answer: an outline, or what went wrong. */
+function ReportLoading({ error, onRetry }: { error: unknown; onRetry: () => unknown }) {
+  const { t } = useI18n();
+  return <section id="sales-report" data-testid="sales-dashboard" aria-busy={!error}>
+      {error ? <BlockError error={error} onRetry={onRetry} what={t('Динамика заказов бренда')} testId="sales-report-error" /> : <><span className="visually-hidden" role="status">{t('Loading…')}</span><SkeletonCard height={300} /></>}
+    </section>;
 }
 
 type Translate = ReturnType<typeof useI18n>['t'];
@@ -233,11 +232,10 @@ function ReportBlock({ report: activeReport, uploaded, onUpload, busy = false, c
   const byDay = activeReport.points.some((point, index, all) => index > 0 && point.period.slice(0, 7) === all[index - 1]!.period.slice(0, 7));
   const periodName = (period: string) => (byDay ? formatDate(period, locale) : formatMonthYear(period, locale));
   const periodTick = (period: string) => (byDay ? formatDate(period, locale) : formatMonthShort(period, locale));
-  const latest = activeReport.points.at(-1);
   const firstPeriod = activeReport.points[0]?.period;
-  const lastPeriod = latest?.period;
-  const previous = activeReport.points.at(-2);
-  const growth = percentChange(latest?.total, previous?.total);
+  const lastPeriod = activeReport.points.at(-1)?.period;
+  const totals = reportTotals(activeReport);
+  const growth = percentChange(totals?.orders, totals?.previous);
   const seriesLabel = (series: SalesSeries) => series.label === TOTAL_SERIES ? t('Всего') : series.label === OTHER_SERIES ? t('Прочие') : uploaded ? series.label : t(series.label);
   const hasBreakdown = !(activeReport.series.length === 1 && activeReport.series[0].label === TOTAL_SERIES);
   // A partner keeps its colour across reports and orderings (by name, not by position in the file).
@@ -270,8 +268,8 @@ function ReportBlock({ report: activeReport, uploaded, onUpload, busy = false, c
       </Reveal>
       {status}
       <KpiGrid columns={3} className="sales-summary-strip">
-        <KpiTile size="sm" label={t('Заказы за последний период')} value={latest ? formatNumber(latest.total, locale) : null} />
-        <KpiTile size="sm" label={t('Динамика к прошлому периоду')} value={<Delta pct={growth} testId="sales-summary-change" />} />
+        <KpiTile size="sm" label={totals?.days ? fill(t('sales.lastDays'), { days: totals.days }) : t('Заказы за последний период')} value={totals?.orders === undefined ? null : formatNumber(totals.orders, locale)} note={totals?.days ? `${formatDate(totals.from, locale)} – ${formatDate(totals.to, locale)}` : undefined} valueTestId="sales-summary-orders" />
+        <KpiTile size="sm" label={totals?.days ? fill(t('sales.changeDays'), { days: totals.days }) : t('Динамика к прошлому периоду')} value={<Delta pct={growth} testId="sales-summary-change" />} />
         <KpiTile size="sm" label={t('Периодов в отчёте')} value={formatNumber(activeReport.points.length, locale)} />
       </KpiGrid>
       <ChartCard
@@ -306,7 +304,7 @@ function ReportBlock({ report: activeReport, uploaded, onUpload, busy = false, c
     {hasBreakdown ? <>
       <SectionTitle title={t('Динамика по дистрибьюторам')} note={t('заказы по каждому партнёру')} />
       <div className="distributor-chart-grid">
-        {activeReport.series.map((series) => <SeriesChart key={series.key} series={series} label={seriesLabel(series)} data={activeReport.points} color={colors[series.label]} max={seriesMax} periodName={periodName} periodTick={periodTick} />)}
+        {activeReport.series.map((series) => <SeriesChart key={series.key} series={series} latest={totals?.series[series.key]?.orders} previous={totals?.series[series.key]?.previous} label={seriesLabel(series)} data={activeReport.points} color={colors[series.label]} max={seriesMax} periodName={periodName} periodTick={periodTick} />)}
       </div>
     </> : <p className="section-note standalone" data-testid="status-no-breakdown">{t('В отчёте нет разбивки по дистрибьюторам, показан только общий итог.')}</p>}
   </>;
@@ -316,17 +314,16 @@ function ReportBlock({ report: activeReport, uploaded, onUpload, busy = false, c
  * Small multiples share one vertical scale, so a partner with 480 orders does not look as big as one
  * with 1 010. The header carries the latest value and its change, which the line alone cannot show.
  */
-function SeriesChart({ series, label, data, color, max, periodName, periodTick }: { series: SalesSeries; label: string; data: SalesPoint[]; color: string; max: number; periodName: (period: string) => string; periodTick: (period: string) => string }) {
+function SeriesChart({ series, latest, previous, label, data, color, max, periodName, periodTick }: { series: SalesSeries; latest: number | undefined; previous: number | undefined; label: string; data: SalesPoint[]; color: string; max: number; periodName: (period: string) => string; periodTick: (period: string) => string }) {
   const { locale, t } = useI18n();
   // A period without a row for this partner is a gap in the line and a dash here, not a fall to zero.
-  const [previous, latest] = [data.at(-2)?.[series.key], data.at(-1)?.[series.key]];
-  const change = previous === undefined || latest === undefined ? null : lastChange([Number(previous), Number(latest)]);
+  const change = percentChange(latest, previous);
   const summary = chartSummaryParts(data.map((point) => ({ label: periodName(point.period), value: point[series.key] == null ? null : Number(point[series.key]) })), { value: (value) => formatNumber(value, locale), change: (pct) => formatChange(pct, locale) });
   const sentence = summary ? fill(t('chart.summary'), { title: label, from: summary.from, to: summary.to, last: summary.last, change: summary.change ? fill(t('chart.summary.change'), { change: summary.change }) : '', min: summary.min, minAt: summary.minAt, max: summary.max, maxAt: summary.maxAt }) : label;
   return <section className="distributor-chart" data-testid={`chart-distributor-${label.toLowerCase().replace(/\s/g, '-')}`}>
     <div className="distributor-chart-head">
       <div><span className="chart-color" style={{ background: color }} /><strong>{label}</strong></div>
-      <span><b>{latest === undefined ? <MissingValue reason="notProvided" /> : formatNumber(Number(latest), locale)}</b> {t('заказов')}{change !== null && <em><Delta pct={change} /></em>}</span>
+      <span><b>{latest === undefined ? <MissingValue reason="notProvided" /> : formatNumber(latest, locale)}</b> {t('заказов')}{change !== null && <em><Delta pct={change} /></em>}</span>
     </div>
     {/* A small multiple: its picture is named by its one-line summary; the brand chart's table holds every point. */}
     <div role="img" aria-label={sentence}>

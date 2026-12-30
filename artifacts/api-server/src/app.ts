@@ -57,7 +57,7 @@ app.use(cookieParser());
 // Only signed-in sellers may send a body this large, so check the session before parsing it.
 app.use("/api/data/import", attachUser, requireUser, express.json({ limit: "3mb" }));
 // A partners' report is up to 10 000 rows of day, partner and orders.
-app.use("/api/shift-market/partner-report", attachUser, requireUser, express.json({ limit: "3mb" }));
+app.put("/api/shift-market/partner-report", attachUser, requireUser, express.json({ limit: "3mb" }));
 app.use(express.json({ limit: "32kb" }));
 app.use(express.urlencoded({ extended: true, limit: "32kb" }));
 

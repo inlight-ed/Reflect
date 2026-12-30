@@ -178,7 +178,7 @@ for (const expected of expectations) {
     for (const channelId of channelIds) {
       const card = page.getByTestId(`card-ad-channel-${channelId}`);
       await expect(card).toBeVisible();
-      await expect(card).not.toContainText(expected.demoLabel); // demo is marked once, in the page head (#38)
+      await expect(card).not.toContainText(expected.demoLabel); // demo is marked once, in the page head
       await expect(card).toContainText(expected.signalLabel);
     }
     await expect(page.getByTestId('status-data-source')).toHaveCount(1);
@@ -332,7 +332,7 @@ test('seller: registers, imports a Kaspi export and marks a recommendation', asy
   await expect(firstAction).toContainText('Дозаказать');
   await firstAction.getByTestId('verdict-worked').click();
   await expect(firstAction.getByTestId('verdict-worked')).toHaveAttribute('aria-pressed', 'true');
-  // I-4: the confirmed answer is said inline, next to the buttons, politely.
+  // the confirmed answer is said inline, next to the buttons, politely.
   await expect(firstAction.getByTestId('verdict-status')).toHaveText('Ответ сохранён');
   await expect(firstAction.getByTestId('verdict-status')).toHaveAttribute('role', 'status');
   await expect(page.getByTestId('outcomes')).toContainText('Сработало');
@@ -789,7 +789,7 @@ test('products: data gaps are listed by revenue and fixed in place from the prod
   await expect(page.getByTestId('product-economics')).toContainText('Крем для рук');
   await page.getByTestId('economics-logisticsCost').fill('500');
   await page.getByTestId('economics-save').click();
-  // I-4: "Saved" is an inline status next to the button, not a toast.
+  // "Saved" is an inline status next to the button, not a toast.
   await expect(page.getByTestId('economics-status')).toHaveText('Сохранено, цифры пересчитаны.');
   await expect(page.getByTestId('economics-status')).toHaveAttribute('role', 'status');
   await expect(page.getByTestId('toast-region')).toBeEmpty();
@@ -822,7 +822,7 @@ test('needs attention: the demo shop shows its list without signing in', async (
   await expect(page.getByTestId('attention-high')).toBeVisible();
 });
 
-// I-6: the row link to a problem shows the standard focus ring, not just a faint background.
+// the row link to a problem shows the standard focus ring, not just a faint background.
 test('keyboard: the "Needs attention" row link shows a visible focus ring', async ({ page }) => {
   await page.goto('/attention');
   const go = page.locator('.attention-go').first();
@@ -836,7 +836,7 @@ test('keyboard: the "Needs attention" row link shows a visible focus ring', asyn
   expect(ring).toEqual({ visible: true, style: 'solid', width: '2px' });
 });
 
-// I-6: a campaign opens from a button with its name; the row itself is not a focus stop and has no aria-selected.
+// a campaign opens from a button with its name; the row itself is not a focus stop and has no aria-selected.
 test('keyboard: external media opens a campaign from its name with Enter and Space, and a click on the row still works', async ({ page }) => {
   await page.goto('/external-media');
   const rows = page.locator('[data-testid^="row-campaign-"]');
@@ -1143,7 +1143,7 @@ test('agency: one sign-in, an agency next to the shop, and a viewer invited by l
   await page.getByTestId('invite-create').click();
   const link = await page.getByTestId('invite-url').inputValue();
   expect(link).toMatch(/\/invite\//);
-  // I-4: copying says so inline next to the button; the button keeps its own label.
+  // copying says so inline next to the button; the button keeps its own label.
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.getByTestId('invite-copy').click();
   await expect(page.getByTestId('invite-copy-status')).toHaveText('Скопировано');
@@ -1338,7 +1338,7 @@ test('agency: a brand representative invited to one client sees that client only
   await context.close();
 });
 
-// ---- C01-01 / C01-02: responsive layout and table visibility ----
+// ---- responsive layout and table visibility ----
 // Phone, tablet, laptop and wide desktop. The page itself never scrolls sideways; a wide table
 // scrolls inside its own wrapper, keeps the row name in view and, from tablet up, the decision too.
 const layoutViewports = [{ width: 375, height: 812 }, { width: 768, height: 1024 }, { width: 1280, height: 800 }, { width: 1440, height: 900 }];
@@ -1502,7 +1502,7 @@ test('layout: advertising keeps the whole impact on orders readable at every wid
   }
 });
 
-// ---- C01 PR 2: truthful states and interaction fixes ----
+// ---- truthful states and interaction fixes ----
 // Every point within 11.5 px of a control's centre must land on the control itself (a 24 px circle, WCAG 2.5.8).
 async function hitArea(page: Page, selector: string, { inline = true }: { inline?: boolean } = {}) {
   return page.evaluate(async ({ selector, inline }) => {
@@ -1613,7 +1613,7 @@ test('seller: settings tell help from errors, give each card one main action, an
   await page.getByTestId('onboarding-connect-kaspi_api').getByRole('button').click();
   await expect(page.getByTestId('revenue-chart')).toBeVisible({ timeout: 30_000 });
 
-  // C01-12: the first import has nothing to compare with yet, so every change is zero: no colour, no arrow.
+  // the first import has nothing to compare with yet, so every change is zero: no colour, no arrow.
   const changes = page.locator('[data-testid^="metric-change-"]');
   await expect(changes.first()).toBeVisible();
   for (const change of await changes.all()) {
@@ -1626,7 +1626,7 @@ test('seller: settings tell help from errors, give each card one main action, an
   const colour = (testId: string) => page.getByTestId(testId).evaluate((element) => { const style = getComputedStyle(element); return { color: style.color, size: parseFloat(style.fontSize) }; });
   const danger = await page.evaluate(() => { const probe = document.createElement('span'); probe.style.color = 'var(--rf-color-danger-text)'; document.body.append(probe); const color = getComputedStyle(probe).color; probe.remove(); return color; });
 
-  // C01-09: the saved-key note is guidance, linked to its field, and does not look like an error.
+  // the saved-key note is guidance, linked to its field, and does not look like an error.
   const helper = await colour('hint-secret-kaspi_api');
   expect(helper.color).not.toBe(danger);
   expect(helper.size).toBeGreaterThanOrEqual(11);
@@ -1645,7 +1645,7 @@ test('seller: settings tell help from errors, give each card one main action, an
   // The other cards stay as they were.
   await expect(page.getByTestId('input-secret-kaspi_api')).not.toHaveAttribute('aria-invalid', 'true');
 
-  // C01-10: one primary action per card; disconnecting is destructive, never a plain secondary.
+  // one primary action per card; disconnecting is destructive, never a plain secondary.
   const isPrimary = async (testId: string) => !/\b(secondary|danger)\b/.test((await page.getByTestId(testId).getAttribute('class')) ?? '');
   expect(await isPrimary('button-sync-kaspi_api'), 'connected: update data is the main action').toBe(true);
   expect(await isPrimary('button-save-kaspi_api'), 'connected: a new key is secondary').toBe(false);
@@ -1657,7 +1657,7 @@ test('seller: settings tell help from errors, give each card one main action, an
   }
   await expect(page.getByTestId('button-logout-all')).toHaveClass(/\bdanger\b/);
 
-  // C01-11: the product name in the decision table is a full-size target too.
+  // the product name in the decision table is a full-size target too.
   await page.goto('/products');
   await expect(page.locator('.row-link').first()).toBeVisible();
   const links = await effectiveHitArea(page, '.row-link', { inline: false });
@@ -1665,7 +1665,7 @@ test('seller: settings tell help from errors, give each card one main action, an
   expect(links.problems).toEqual([]);
 });
 
-// ---- C01 PR 4: semantic colour ----
+// ---- semantic colour ----
 // Resolves a design token to the colour the browser paints, so tests compare colours, not class names.
 async function tokenColour(page: Page, token: string) {
   return page.evaluate((name) => { const probe = document.createElement('span'); probe.style.color = `var(${name})`; document.body.append(probe); const colour = getComputedStyle(probe).color; probe.remove(); return colour; }, token);
@@ -1703,7 +1703,7 @@ test('colour: a seller\'s own source and a connected integration are neutral, no
   await expect(status).not.toHaveCSS('color', success);
 });
 
-// I-1: the comparison and language pickers are the shared Select. Same values, same storage, a proper name.
+// the comparison and language pickers are the shared Select. Same values, same storage, a proper name.
 test('shared Select: comparison is named, works from the keyboard, persists and is the same on every screen', async ({ page }) => {
   test.skip(!process.env.FAKE_KASPI, 'needs the fake Kaspi API (FAKE_KASPI=1, see e2e/fake-kaspi.mjs)');
   await page.goto('/register');
@@ -1772,7 +1772,7 @@ test('hold to confirm: a short press shows "Hold" and does nothing', async ({ pa
   await expect(page).not.toHaveURL(/\/settings$/);
 });
 
-// I-5: the product picked on Content lives in the address (?sku=…), so a reload, a link and Back/Forward
+// the product picked on Content lives in the address (?sku=…), so a reload, a link and Back/Forward
 // show the same product, and other query parameters are kept.
 test('content: the picked product is kept in the address', async ({ page }) => {
   await page.goto('/register');
@@ -1843,7 +1843,7 @@ test('content: the picked product is kept in the address', async ({ page }) => {
   expect(analysisRequests).toBe(settled);
 });
 
-// Shared Dialog (I-2), shown through the one dialog in the app: "Add campaign event" on External media.
+// Shared Dialog, shown through the one dialog in the app: "Add campaign event" on External media.
 async function openCampaignPage(page: Page, prefix: string) {
   await page.goto('/register');
   await page.getByTestId('input-email').fill(`${prefix}-${Date.now()}@example.kz`);
@@ -2001,11 +2001,11 @@ test('dialog: the campaign form validates, submits once, keeps errors inside and
 
   await expect(dialog).toBeHidden();
   expect(requests).toBe(1);
-  // I-4: the dialog that caused it is gone, so the confirmation is the one shared toast, once.
+  // the dialog that caused it is gone, so the confirmation is the one shared toast, once.
   await expect(page.getByTestId('status-campaign-created')).toHaveText('Кампания добавлена в ленту медиа.');
   await expect(toasts.getByTestId('status-campaign-created')).toHaveCount(1);
   const row = page.locator('tr', { hasText: name });
-  // I-6: the open campaign is marked on the button with its name, not with aria-selected on the row.
+  // the open campaign is marked on the button with its name, not with aria-selected on the row.
   await expect(row.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
   await expect(row).toHaveClass(/selected-row/);
   await expect(page.getByRole('heading', { name: new RegExp(`Разбор эффекта / ${name}`) })).toBeVisible();
@@ -2013,7 +2013,7 @@ test('dialog: the campaign form validates, submits once, keeps errors inside and
   expect(await bodyOverflow(page)).toBe('');
 });
 
-// Shared Toast and Inline Status (I-4).
+// Shared Toast and Inline Status.
 async function addCampaign(page: Page, name: string) {
   await page.getByTestId('button-add-campaign').click();
   await page.getByTestId('input-campaign-name').fill(name);
@@ -2082,7 +2082,7 @@ test('toast: sits above the phone bottom bar, at the bottom right on a desktop, 
 });
 
 // AN-2: a change needs a base. One period or a zero previous period is "—" with its reason, never "+0%";
-// a change that rounds to zero is neutral, not green (C01-12).
+// a change that rounds to zero is neutral, not green.
 test('change: the sales summary shows no growth without a base and no colour for zero', async ({ page }) => {
   await page.evaluate(() => window.sessionStorage.setItem('reflect-demo', 'brand'));
   await page.goto('/overview');

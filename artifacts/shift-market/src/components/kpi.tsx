@@ -3,7 +3,7 @@ import { useI18n } from '@/lib/i18n';
 import { MissingValue, type MissingReason } from '@/components/states';
 
 /**
- * One KPI block for every number tile in the app (docs/analytics-ui.md, 2.3): label, value, change
+ * One KPI block for every number tile in the app (docs/analytics-ui.md, section 3): label, value, change
  * with its comparison, optional note. A value that is not there is "—" with its reason, never 0.
  * The old class names (metric-card, metric-value, metric-change) stay, so tiles look as before.
  */

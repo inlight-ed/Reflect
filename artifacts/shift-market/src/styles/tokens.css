@@ -57,7 +57,7 @@
   --rf-color-info: #6cc4ff;
   --rf-color-decline: #fb9a5a;         /* falling number, risk */
 
-  /* Charts (docs/analytics-ui.md, 2.4). The current series is the accent; the previous period is muted
+  /* Charts (docs/analytics-ui.md, section 4). The current series is the accent; the previous period is muted
      and drawn dashed, so colour is never the only cue. The categorical set is DESIGN.md's event hues plus
      two more, all readable on surface-1 and none of them the success, warning or danger colour. */
   --rf-chart-current: #f2f4f7;
@@ -79,7 +79,6 @@
   /* ---- Typography ---- */
   --rf-font-sans: 'Manrope Variable', system-ui, sans-serif;
   --rf-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace; /* SKU, source, sync time only */
-  --rf-font-numeric: tabular-nums;
   --rf-text-xs: 11px;
   --rf-text-sm: 12px;
   --rf-text-md: 13px;
@@ -87,11 +86,9 @@
   --rf-text-lg: 16px;
   --rf-text-xl: 20px;
   --rf-text-2xl: 25px;
-  --rf-text-3xl: 30px;
   --rf-weight-regular: 400;
   --rf-weight-medium: 500;
   --rf-weight-semibold: 600;
-  --rf-weight-bold: 700;
 
   /* ---- Spacing: 8 px grid with half steps ---- */
   --rf-space-1: 4px;
@@ -100,7 +97,6 @@
   --rf-space-4: 16px;
   --rf-space-5: 24px;
   --rf-space-6: 32px;
-  --rf-space-7: 48px;
 
   /* ---- Radii ---- */
   --rf-radius-sm: 4px;   /* tags, small buttons */
@@ -110,21 +106,17 @@
   --rf-radius-pill: 999px;
 
   /* ---- Elevation ---- */
-  --rf-shadow-1: 0 1px 2px rgba(0, 0, 0, .25);
   --rf-shadow-2: 0 8px 24px rgba(0, 0, 0, .4);
   --rf-overlay: rgba(3, 5, 8, .6);
 
   /* ---- Sizing ---- */
   --rf-control-height: 40px;
-  --rf-control-height-lg: 44px;
-  --rf-content-max: 1440px;
 
   /* ---- Motion ---- */
   --rf-duration-fast: 120ms;
   --rf-duration: 180ms;
   --rf-duration-slow: 320ms;
   --rf-ease-out: cubic-bezier(.22, 1, .36, 1);
-  --rf-ease-in-out: cubic-bezier(.65, 0, .35, 1);
 
   /*
    * Breakpoints (CSS variables cannot be used inside @media; these are the agreed values):

@@ -220,9 +220,9 @@ async function dataContext() {
 const LANGUAGE: Record<Locale, string> = { ru: "Russian", kk: "Kazakh", en: "English" };
 
 function aiConfig() {
-  const apiKey = process.env["ANTHROPIC_API_KEY"] ?? process.env["AI_INTEGRATIONS_ANTHROPIC_API_KEY"];
+  const apiKey = process.env["ANTHROPIC_API_KEY"];
   if (!apiKey) return undefined;
-  const baseUrl = (process.env["ANTHROPIC_BASE_URL"] ?? process.env["AI_INTEGRATIONS_ANTHROPIC_BASE_URL"] ?? "https://api.anthropic.com").replace(/\/$/, "");
+  const baseUrl = (process.env["ANTHROPIC_BASE_URL"] ?? "https://api.anthropic.com").replace(/\/$/, "");
   return { apiKey, baseUrl, model: process.env["ASSISTANT_MODEL"] ?? "claude-sonnet-5-5" };
 }
 
@@ -255,10 +255,6 @@ export async function callClaude(system: string, user: string, maxTokens = 600):
   } finally {
     clearTimeout(timer);
   }
-}
-
-export function assistantMode(): "AI" | "RULES" {
-  return aiConfig() ? "AI" : "RULES";
 }
 
 type UserContext = Awaited<ReturnType<typeof userContext>>;

@@ -26,7 +26,7 @@ function ConnectionCard({ connection }: { connection: Connection }) {
   const [secret, setSecret] = useState('');
   const [error, setError] = useState('');
   const kind = connection.kind;
-  // The helper under the key and the form error are announced with the fields they are about (C01-09).
+  // The helper under the key and the form error are announced with the fields they are about.
   const hintId = `secret-hint-${kind}`;
   const errorId = `connection-error-${kind}`;
   const invalid = error ? { 'aria-invalid': true, 'aria-describedby': errorId } : {};
@@ -39,7 +39,7 @@ function ConnectionCard({ connection }: { connection: Connection }) {
   const status = connection.status;
   const syncing = status === 'SYNCING';
   const busy = save.isPending || sync.isPending || remove.isPending || syncing;
-  // One primary action per card (C01-10): connecting until the source is connected, then updating its data.
+  // One primary action per card: connecting until the source is connected, then updating its data.
   // Saving a new key stays available as a secondary action; disconnecting stays destructive.
   const showSync = (status === 'CONNECTED' || syncing) && canSync(kind);
   return (
@@ -53,7 +53,7 @@ function ConnectionCard({ connection }: { connection: Connection }) {
       {connection.detail && status !== 'NOT_CONNECTED' && <p className={`connection-detail ${status === 'ERROR' ? 'negative' : ''}`} role="status">{sourceT(connection.detail)}</p>}
       <form className="connection-form" onSubmit={(event) => { event.preventDefault(); submit(); }}>
         {needsUrl(kind) && <TextField id={`url-${kind}`} label={t('conn.url')} type="url" inputMode="url" placeholder="https://" value={url} maxLength={500} onChange={(event) => setUrl(event.target.value)} {...invalid} data-testid={`input-url-${kind.toLowerCase()}`} />}
-        {/* The saved-key helper and the form error are announced with the field (C01-09). */}
+        {/* The saved-key helper and the form error are announced with the field. */}
         <TextField id={`secret-${kind}`} label={t('conn.secret')} type="password" autoComplete="off" value={secret} maxLength={4096} onChange={(event) => setSecret(event.target.value)} placeholder={connection.secretHint ?? ''}
           aria-invalid={error ? true : undefined} aria-describedby={[connection.secretHint ? hintId : '', error ? errorId : ''].filter(Boolean).join(' ') || undefined}
           data-testid={`input-secret-${kind.toLowerCase()}`} />

@@ -13,5 +13,3 @@ export const externalCampaignsTable = pgTable("external_campaigns", {
   objective: text("objective").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index("external_campaigns_workspace_idx").on(table.workspaceId)]);
-
-export type ExternalCampaignRow = typeof externalCampaignsTable.$inferSelect;

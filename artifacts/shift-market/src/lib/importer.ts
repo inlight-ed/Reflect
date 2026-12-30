@@ -109,8 +109,6 @@ function toText(value: unknown): string | null {
   return text || null;
 }
 
-export type MissingField = { key: string };
-
 export function missingRequired(candidate: SheetCandidate): string[] {
   if (!candidate.dataset) return [];
   return FIELDS[candidate.dataset].filter((field) => field.required && !candidate.mapping[field.key]).map((field) => field.key);

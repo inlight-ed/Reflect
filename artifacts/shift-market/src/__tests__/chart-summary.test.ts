@@ -18,7 +18,7 @@ describe('chart text alternative', () => {
   });
 });
 
-describe('series colours (C01-13)', () => {
+describe('series colours', () => {
   it('keeps a series colour whatever the order of the list', () => {
     const one = seriesColors(['Magnum', 'MonAmie', 'Cosmart', 'Французский дом']);
     const two = seriesColors(['Французский дом', 'Cosmart', 'MonAmie', 'Magnum']);

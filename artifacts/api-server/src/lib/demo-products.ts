@@ -14,8 +14,7 @@ export type Opportunity = "SCALE" | "FIX" | "DEFEND" | "STOP";
 /** Share of each card's Kaspi orders the demo store takes. */
 export const SHOP_SHARE = 0.12;
 
-/** Month the RedStat prices and demand were taken from. */
-export const DEMO_SOURCE_MONTH = "2026-09";
+// Prices and demand: RedStat, September 2026.
 
 type Family = {
   category: string;

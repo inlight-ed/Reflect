@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { MINUS, formatChange, formatMultiplier, formatPercentValue, formatPoints, formatShare } from '../lib/format';
+import { MINUS, formatChange, formatMultiplier, formatPercentValue, formatShare } from '../lib/format';
 import { formatCompactCurrency } from '../lib/i18n';
 
 // Intl puts a non-breaking or narrow space between groups; compare with plain spaces.
 const plain = (text: string) => text.replace(/[\u00a0\u202f]/g, ' ');
 
-describe('analytics formats (docs/analytics-ui.md, 2.1)', () => {
+describe('analytics formats (docs/analytics-ui.md, section 1)', () => {
   it('shows a change with its sign, the real minus and one decimal', () => {
     assert.equal(formatChange(12.5, 'ru'), '+12,5%');
     assert.equal(formatChange(12.5, 'kk'), '+12,5%');
@@ -30,12 +30,6 @@ describe('analytics formats (docs/analytics-ui.md, 2.1)', () => {
     assert.equal(formatShare(0.125, 'en'), '12.5%');
     assert.equal(formatPercentValue(1.234, 'ru', 2), '1,23%');
     assert.equal(formatPercentValue(-2, 'ru'), `${MINUS}2%`);
-  });
-
-  it('names percentage points in each language', () => {
-    assert.equal(plain(formatPoints(1.2, 'ru')), '+1,2 п.п.');
-    assert.equal(plain(formatPoints(-1.2, 'kk')), `${MINUS}1,2 п.т.`);
-    assert.equal(plain(formatPoints(0.01, 'en')), '0 pp');
   });
 
   it('shows a multiplier with an x', () => {

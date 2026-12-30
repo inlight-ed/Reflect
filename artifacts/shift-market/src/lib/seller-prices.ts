@@ -3,7 +3,6 @@
  * stores needs to see first. The reference is the brand's RRP when it set one, else the median offer
  * (the card itself carries no RRP). Sellers without a price are left out of every figure.
  */
-export type PricedSeller = { name: string; price: number };
 
 /** The demo's brand card (api-server lib/demo-competitors.ts): seven anonymous sellers of one L'Oréal SKU. */
 export const DEMO_BRAND_SKU = '11700213';

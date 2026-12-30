@@ -156,7 +156,7 @@ function MetricValue({ metric }: { metric: Metric }) {
 }
 
 /**
- * A change that shows as zero ("0%", "0,0%", "+0.0%") is neither good nor bad: no arrow, no colour (C01-12).
+ * A change that shows as zero ("0%", "0,0%", "+0.0%") is neither good nor bad: no arrow, no colour.
  * Otherwise the API's own verdict decides, as before. The value is rounded to the one decimal it is shown with.
  */
 export function metricChangeTone(metric: Pick<Metric, 'change' | 'changePct' | 'positive'>): 'positive' | 'negative' | 'neutral' {
@@ -381,7 +381,7 @@ export function Timeline({ events, windowLabel }: { events: TimelineEvent[]; win
 type PageHeadProps = {
   /** One context line under the subtitle (today's date, the plan's client). Never above the title (DESIGN.md: no caption over a heading). */
   context?: string;
-  /** The H1: the section's name, the same key as in the navigation (C01-20, decision D4). */
+  /** The H1: the section's name, the same key as in the navigation. */
   title: string;
   /** The section's slogan or greeting, shown at the start of the subtitle rather than as the H1. */
   lead?: string;

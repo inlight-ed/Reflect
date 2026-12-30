@@ -12,7 +12,7 @@ import { rateLimit } from "./middlewares/rate-limit";
 
 const app: Express = express();
 
-// Replit (and most hosts) put the API behind one proxy; trust it so req.ip is the real client.
+// Caddy (docker-compose.yml) puts the API behind one proxy; trust it so req.ip is the real client.
 app.set("trust proxy", 1);
 app.disable("x-powered-by");
 
@@ -73,7 +73,7 @@ app.use("/api", (_req, res) => {
 });
 
 /**
- * Outside Replit the API also serves the built web app, so one process (one container) runs
+ * With STATIC_DIR set the API also serves the built web app, so one process (one container) runs
  * the whole service. STATIC_DIR points at artifacts/shift-market/dist/public. Hashed files in
  * /assets are cached for a year; index.html is revalidated so a new release shows at once.
  * Unknown paths return index.html so client-side routes like /overview work on reload.

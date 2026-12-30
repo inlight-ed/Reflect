@@ -33,8 +33,6 @@ declare global {
   }
 }
 
-export const WORKSPACE_KINDS: WorkspaceKind[] = ["SHOP", "AGENCY", "BRAND"];
-export const WORKSPACE_ROLES: WorkspaceRole[] = ["OWNER", "MEMBER", "VIEWER"];
 /** A person can create up to this many workspaces; invitations do not count. */
 export const MAX_OWN_WORKSPACES = 20;
 export const MAX_CLIENTS = 200;

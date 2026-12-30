@@ -1,5 +1,5 @@
 /**
- * The one-line text alternative of a chart (docs/analytics-ui.md, 2.4): what a screen reader says
+ * The one-line text alternative of a chart (docs/analytics-ui.md, section 4): what a screen reader says
  * instead of the picture. Built only from the plotted points: span, last value, its change from the
  * point before, and the lowest and highest values with when they happened.
  */

@@ -1,5 +1,5 @@
 {
-  "name": "workspace",
+  "name": "reflect",
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {
@@ -11,9 +11,6 @@
     "test": "pnpm -r --if-present run test"
   },
   "private": true,
-  "dependencies": {
-    "@replit/connectors-sdk": "^0.4.1"
-  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",

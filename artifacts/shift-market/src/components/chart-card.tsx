@@ -8,7 +8,7 @@ import { EmptyState } from '@/components/states';
 export type ChartColumn<Row> = { key: string; label: string; numeric?: boolean; render: (row: Row) => ReactNode };
 
 /**
- * One wrapper for every chart (docs/analytics-ui.md, 2.4): title, legend, "data as of", a body of
+ * One wrapper for every chart (docs/analytics-ui.md, section 4): title, legend, "data as of", a body of
  * fixed height, and the states. No points shows the reason; one point shows the value, not a lone
  * dot. The body is an image with an accessible name and a one-line summary built from the data, and
  * a "Table" toggle shows the same points as a table.

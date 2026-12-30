@@ -44,5 +44,4 @@ export const mediaPlacementsTable = pgTable("media_placements", {
   index("media_placements_workspace_idx").on(table.workspaceId),
 ]);
 
-export type MediaPlanRow = typeof mediaPlansTable.$inferSelect;
 export type MediaPlacementRow = typeof mediaPlacementsTable.$inferSelect;

@@ -3,7 +3,7 @@ import { dirname } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Screenshot tests (Phase 10, #33 5.2): a change that alters how a screen looks shows up in CI as a
+ * Screenshot tests: a change that alters how a screen looks shows up in CI as a
  * failed comparison, so "no visual change" is checked by a machine, not by eye.
  *
  * Baselines are taken in CI, in the same browser and fonts that compare them: pixels from another

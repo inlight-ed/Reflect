@@ -19,7 +19,7 @@ const render = (props: Parameters<typeof Delta>[0]) => {
   return { tone, arrow: markup.includes('<svg'), missing: markup.includes('data-testid="missing-value"'), text: markup.replace(/<span class="visually-hidden">.*?<\/span>/g, '').replace(/<[^>]+>/g, '') };
 };
 
-describe('changeTone (docs/analytics-ui.md, 2.2)', () => {
+describe('changeTone (docs/analytics-ui.md, section 2)', () => {
   it('calls a change that shows as zero neutral', () => {
     for (const pct of [0, -0, 0.04, -0.04]) assert.equal(changeTone(pct), 'neutral', String(pct));
     assert.equal(changeTone(0.4, true, 0), 'neutral');

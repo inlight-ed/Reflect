@@ -5,14 +5,14 @@ import { and, desc, eq } from "drizzle-orm";
  * the seller's own returns and sales trend, and sales before/after logged card changes.
  */
 import { randomUUID } from "node:crypto";
-import { beforeAfter, skuStats } from "./analytics";
+import { beforeAfter, beforeAfterWindow, skuStats } from "./analytics";
 import { callClaude } from "./assistant";
 import { database } from "./database";
 import { callMcpTool } from "./integrations/mcp";
 import { getIntegration } from "./integrations/store";
 import { mapRedstatReviews, mapRedstatSellers, type ReviewDigest } from "./redstat";
-import { loadUserData } from "./user-data";
-import { dataAsOf } from "./workspace";
+import { loadOrders } from "./user-data";
+import { loadPeriod } from "./workspace";
 
 export const THEMES = ["delivery", "packaging", "authenticity", "quality", "size", "smell", "price", "expiry", "effect", "service"] as const;
 type Theme = (typeof THEMES)[number];
@@ -80,8 +80,7 @@ export async function createCardEvent(workspaceId: string, input: { sku: string;
 const pct = (value: number) => Math.round(value * 1000) / 10;
 
 export async function userCardAnalysis(workspaceId: string, requestedSku?: string) {
-  const data = await loadUserData(workspaceId);
-  const now = await dataAsOf(workspaceId, data);
+  const { data, now } = await loadPeriod(workspaceId, 30, "previous");
   const stats = skuStats(data.lines, data.catalog, data.ads, now, 30, "previous");
   const products = stats.map((s) => ({ sku: s.sku, name: s.name, kaspiCode: s.kaspiCode }));
   const base = { mode: data.hasOrders ? ("USER" as const) : ("EMPTY" as const), source: "USER DATA" as const, products, checklist: [] as Array<{ key: string; status: "PASS" | "WARN" | "UNKNOWN"; params?: Record<string, string | number> }>, events: [] as Awaited<ReturnType<typeof createCardEvent>>[] };
@@ -122,9 +121,11 @@ export async function userCardAnalysis(workspaceId: string, requestedSku?: strin
   checklist.push(selected.returnRate === null ? { key: "card.returns", status: "UNKNOWN" } : { key: "card.returns", status: selected.returnRate <= 0.05 ? "PASS" : "WARN", params: { pct: pct(selected.returnRate) } });
   checklist.push(selected.trendPct === null ? { key: "card.trend", status: "UNKNOWN" } : { key: "card.trend", status: selected.trendPct >= 0 ? "PASS" : "WARN", params: { trend: selected.trendPct } });
 
-  const events = (await cardEvents(workspaceId, selected.sku)).map((event) => ({
+  const changes = await cardEvents(workspaceId, selected.sku);
+  const lines = await loadOrders(workspaceId, changes.map((event) => beforeAfterWindow(event.happenedAt)), selected.sku);
+  const events = changes.map((event) => ({
     id: event.id, sku: event.sku, kind: event.kind as "PHOTO", note: event.note, happenedAt: event.happenedAt.toISOString(),
-    ...beforeAfter(data.lines, event.happenedAt, now, selected.sku),
+    ...beforeAfter(lines, event.happenedAt, now, selected.sku),
   }));
 
   return {

@@ -10,7 +10,9 @@ import {
   almatyDay,
   dataCoverage,
   beforeAfter,
+  beforeAfterWindow,
   campaignImpact,
+  campaignWindow,
   DEFAULT_COMMISSION_PCT,
   hasComparison,
   ordersEnd,
@@ -19,14 +21,16 @@ import {
   revenueSeries,
   skuStats,
   unattributedAdSpend,
+  windows,
   type Compare,
+  type OrderLine,
   type Period,
   type SkuStats,
 } from "./analytics";
 import { database } from "./database";
 import { attentionItems } from "./attention";
 import { dataIssues } from "./data-quality";
-import { loadUserData, type UserData } from "./user-data";
+import { lastOrders, loadOrders, loadUserData, recentImports, type UserData } from "./user-data";
 
 const SOURCE = "USER DATA" as const;
 
@@ -86,16 +90,25 @@ function summaryInsight(metrics: ReturnType<typeof overviewMetrics>, actions: Re
  * after an export as days with no sales: the revenue line would drop to zero and sales would look
  * like they collapsed. With the API connected the moment keeps moving, so a real drop still shows.
  */
-export async function dataAsOf(workspaceId: string, data: Awaited<ReturnType<typeof loadUserData>>, now = new Date()) {
+export async function dataAsOf(workspaceId: string, data: { lines: OrderLine[] }, now = new Date()) {
   const kaspi = await getIntegration(workspaceId, "KASPI_API").catch(() => undefined);
   const synced = typeof kaspi?.meta?.completeThrough === "string" ? new Date(kaspi.meta.completeThrough).getTime() : 0;
   const end = Math.max(ordersEnd(data.lines)?.getTime() ?? 0, synced);
   return new Date(Math.min(now.getTime(), end || now.getTime()));
 }
 
+/** The moment the data reaches, without loading the orders before its last day. */
+export const reachedAt = async (workspaceId: string, now?: Date) => dataAsOf(workspaceId, { lines: await lastOrders(workspaceId) }, now);
+
+/** The seller's data for one period and the period it is compared with. */
+export async function loadPeriod(workspaceId: string, period: Period, compare: Compare) {
+  const now = await reachedAt(workspaceId);
+  const { current, comparison } = windows(now, period, compare);
+  return { data: await loadUserData(workspaceId, [comparison, current]), now };
+}
+
 export async function userDashboard(workspaceId: string, period: Period, compare: Compare) {
-  const data = await loadUserData(workspaceId);
-  const now = await dataAsOf(workspaceId, data);
+  const { data, now } = await loadPeriod(workspaceId, period, compare);
   const stats = skuStats(data.lines, data.catalog, data.ads, now, period, compare);
   const actions = recommendations(stats, now);
   const feedback = await feedbackRows(workspaceId);
@@ -146,8 +159,7 @@ export async function userDashboard(workspaceId: string, period: Period, compare
 }
 
 export async function userProducts(workspaceId: string, period: Period, compare: Compare) {
-  const data = await loadUserData(workspaceId);
-  const now = await dataAsOf(workspaceId, data);
+  const { data, now } = await loadPeriod(workspaceId, period, compare);
   const stats = skuStats(data.lines, data.catalog, data.ads, now, period, compare);
   const count = (label: string) => stats.filter((s) => s.opportunity === label).length;
   return {
@@ -203,9 +215,8 @@ export async function userProducts(workspaceId: string, period: Period, compare:
 
 /** Everything that crossed a threshold for this seller, most serious and costly first. */
 export async function userAttention(workspaceId: string, period: Period, compare: Compare) {
-  const data = await loadUserData(workspaceId);
+  const { data, now } = await loadPeriod(workspaceId, period, compare);
   if (!data.hasOrders) return { mode: "EMPTY" as const, refreshedAt: new Date().toISOString(), items: [], high: 0, medium: 0 };
-  const now = await dataAsOf(workspaceId, data);
   const stats = skuStats(data.lines, data.catalog, data.ads, now, period, compare);
   const shop = { revenue: stats.reduce((sum, s) => sum + s.revenue, 0), previousRevenue: stats.reduce((sum, s) => sum + s.previousRevenue, 0) };
   const items = attentionItems(stats, dataIssues(stats, data.catalog, data.lines, new Date()), shop);
@@ -220,8 +231,7 @@ export async function userAttention(workspaceId: string, period: Period, compare
 }
 
 export async function userAdvertising(workspaceId: string, period: Period, compare: Compare) {
-  const data = await loadUserData(workspaceId);
-  const now = await dataAsOf(workspaceId, data);
+  const { data, now } = await loadPeriod(workspaceId, period, compare);
   const stats = skuStats(data.lines, data.catalog, data.ads, now, period, compare);
   const unattributedSpend = unattributedAdSpend(data.ads, stats, now, period, compare);
   const withAds = stats.filter((s) => s.adSpend > 0).sort((a, b) => b.adSpend - a.adSpend);
@@ -262,18 +272,21 @@ export async function userAdvertising(workspaceId: string, period: Period, compa
 }
 
 export async function userExternalMedia(workspaceId: string) {
-  const data = await loadUserData(workspaceId);
   const campaigns = await campaignRows(workspaceId);
   const now = new Date();
   // The status follows today; the figures only the days the data covers.
-  const asOf = await dataAsOf(workspaceId, data, now);
+  const asOf = await reachedAt(workspaceId, now);
   const today = almatyDay(now);
   const status = (start: string, end: string) => (start > today ? "PLANNED" : end < today ? "COMPLETE" : "ACTIVE");
-  const impacts = campaigns.filter((c) => c.startDate <= today).map((campaign) => {
-    const start = new Date(`${campaign.startDate}T00:00:00+05:00`);
-    const end = new Date(`${campaign.endDate}T23:59:59+05:00`);
+  const started = campaigns.filter((c) => c.startDate <= today).map((campaign) => ({
+    campaign,
+    start: new Date(`${campaign.startDate}T00:00:00+05:00`),
+    end: new Date(`${campaign.endDate}T23:59:59+05:00`),
+  }));
+  const lines = await loadOrders(workspaceId, started.map(({ start, end }) => campaignWindow(start, end)));
+  const impacts = started.map(({ campaign, start, end }) => {
     const overlapping = campaigns.some((other) => other.id !== campaign.id && other.startDate <= campaign.endDate && other.endDate >= campaign.startDate);
-    return { campaignId: campaign.id, ...campaignImpact(data.lines, start, end, asOf, overlapping) };
+    return { campaignId: campaign.id, ...campaignImpact(lines, start, end, asOf, overlapping) };
   });
   const scores = impacts.flatMap((item) => (item.confidence === null ? [] : [item.confidence]));
   return {
@@ -307,31 +320,29 @@ export async function createUserCampaign(workspaceId: string, input: { name: str
 
 export async function createFeedback(workspaceId: string, input: { actionKey: string; actionType: string; sku?: string; object: string; verdict: "WORKED" | "NOT_WORKED" | "TOO_EARLY" }) {
   const { db, feedbackTable } = await database();
-  const data = await loadUserData(workspaceId);
   const now = new Date();
-  const baseline = beforeAfter(data.lines, now, await dataAsOf(workspaceId, data, now), input.sku);
+  const baseline = beforeAfter(await loadOrders(workspaceId, [beforeAfterWindow(now)], input.sku), now, await reachedAt(workspaceId, now), input.sku);
   const row = { id: randomUUID(), workspaceId, actionKey: input.actionKey, actionType: input.actionType, sku: input.sku ?? null, object: input.object, verdict: input.verdict, baseline };
   await db.insert(feedbackTable).values(row);
   return { ...row, createdAt: now.toISOString(), beforePerDay: baseline.beforePerDay, afterPerDay: null, changePct: null, daysAfter: 0 };
 }
 
 export async function listUserFeedback(workspaceId: string) {
-  const data = await loadUserData(workspaceId);
   const rows = await feedbackRows(workspaceId);
-  const asOf = await dataAsOf(workspaceId, data);
+  const [lines, asOf] = await Promise.all([loadOrders(workspaceId, rows.map((row) => beforeAfterWindow(row.createdAt))), reachedAt(workspaceId)]);
   return rows.map((row) => {
-    const result = beforeAfter(data.lines, row.createdAt, asOf, row.sku ?? undefined);
+    const result = beforeAfter(lines, row.createdAt, asOf, row.sku ?? undefined);
     return { id: row.id, actionKey: row.actionKey, actionType: row.actionType, sku: row.sku, object: row.object, verdict: row.verdict as "WORKED" | "NOT_WORKED" | "TOO_EARLY", createdAt: row.createdAt.toISOString(), ...result };
   });
 }
 
 export async function dataStatus(workspaceId: string) {
   const { db, ordersTable, productsTable, adSpendTable } = await database();
-  const data = await loadUserData(workspaceId);
-  const [[orders], [products], [ads]] = await Promise.all([
+  const [[orders], [products], [ads], imports] = await Promise.all([
     db.select({ value: count(), first: min(ordersTable.orderedAt), last: max(ordersTable.orderedAt) }).from(ordersTable).where(eq(ordersTable.workspaceId, workspaceId)),
     db.select({ value: count() }).from(productsTable).where(eq(productsTable.workspaceId, workspaceId)),
     db.select({ value: count() }).from(adSpendTable).where(eq(adSpendTable.workspaceId, workspaceId)),
+    recentImports(workspaceId),
   ]);
   return {
     orders: orders.value,
@@ -339,6 +350,6 @@ export async function dataStatus(workspaceId: string) {
     ads: ads.value,
     firstOrderAt: orders.first ? new Date(orders.first).toISOString() : null,
     lastOrderAt: orders.last ? new Date(orders.last).toISOString() : null,
-    imports: data.imports.map((item) => ({ ...item, kind: item.kind as "ORDERS" | "PRODUCTS" | "ADS", createdAt: item.createdAt.toISOString() })),
+    imports: imports.map((item) => ({ ...item, kind: item.kind as "ORDERS" | "PRODUCTS" | "ADS", createdAt: item.createdAt.toISOString() })),
   };
 }

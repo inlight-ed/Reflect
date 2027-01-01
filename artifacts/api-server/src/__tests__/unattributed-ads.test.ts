@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { attentionItems } from "../lib/attention";
+import { askAssistant } from "../lib/assistant";
 import { register } from "../lib/auth";
 import { recommendations, overviewMetrics, skuStats, unattributedAdSpend, type AdLine, type CatalogItem, type OrderLine } from "../lib/analytics";
 import { importAds, importOrders, importProducts } from "../lib/user-data";
@@ -73,6 +74,9 @@ describe("ads without a SKU on the pages", { skip }, () => {
     const profit = (await userDashboard(workspaceId, 30, "previous")).metrics.find((m) => m.label === "metric.netProfit");
     assert.equal(profit?.amount, 10_000 * 0.9 - 4_000 - 500 - 1_000);
     assert.equal((await userProducts(workspaceId, 30, "previous")).products[0]?.netProfit, 4_500);
+
+    const answer = await askAssistant("Какой ROAS у рекламы?", "ru", workspaceId);
+    assert.match(answer.answer, /1\s000 ₸ не привязан к товарам/);
   });
 });
 
@@ -85,8 +89,34 @@ describe("profit and advertising decisions", () => {
       const extra = unattributedAdSpend(ads, stats, NOW, 30, "previous");
       const profit = overviewMetrics([line], stats, NOW, 30, "previous", extra).find(m => m.label === "metric.netProfit");
       assert.equal(profit?.amount, 3300);
-      assert.equal(advertisingSummary(stats, extra).signal.title, "ads.signal.incomplete");
+      // B was advertised and sold nothing: a loss, whatever its stock.
+      assert.equal(extra, 200);
+      assert.equal(advertisingSummary(stats, extra).signal.title, "ads.signal.losing");
     }
+  });
+
+  for (const [name, extra] of [["with a cost", {}], ["without a cost or stock", { costPrice: null, stock: null }]] as const) {
+    it(`ads without a single sale are a loss, ${name}`, () => {
+      const stats = skuStats([line], [item, { ...item, sku: "B", name: "B", ...extra }], [ad("B", 50_000)], NOW, 30, "previous");
+      const b = stats.find((s) => s.sku === "B");
+      assert.deepEqual([b?.adVerdict, b?.netProfit], ["loss", -50_000]);
+      const action = recommendations(stats, NOW).find((a) => a.sku === "B");
+      assert.deepEqual([action?.type, action?.reasonKey, action?.impactAmount], ["OPTIMIZE", "action.ads.noSales", 50_000]);
+      const items = attentionItems(stats, [], { revenue: 10_000, previousRevenue: 0 }).filter((a) => a.sku === "B");
+      assert.deepEqual(items.map((a) => [a.type, a.severity, a.impactAmount]), [["ADS_NO_SALES", "HIGH", 50_000]]);
+    });
+  }
+
+  it("names the spend tied to no product instead of counting zero products without an estimate", () => {
+    const stats = skuStats([line], [item], [ad("A", 500)], NOW, 30, "previous");
+    const { signal } = advertisingSummary(stats, 200);
+    assert.deepEqual([signal.title, signal.body], ["ads.signal.partial", "ads.signal.unattributedBody"]);
+  });
+
+  it("does not warn about a loss under 1 ₸", () => {
+    const stats = skuStats([line], [item], [ad("A", 5000.01)], NOW, 30, "previous");
+    assert.equal(stats[0]?.adVerdict, "even");
+    assert.deepEqual(attentionItems(stats, [], { revenue: 10_000, previousRevenue: 0 }), []);
   });
 
   for (const [costPrice, spend, verdict] of [

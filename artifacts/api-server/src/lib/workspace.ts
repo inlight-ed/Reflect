@@ -248,7 +248,8 @@ export function advertisingSummary(stats: SkuStats[], unattributedSpend: number)
   const metric = (label: string, amount: number, unit: "CURRENCY" | "MULTIPLIER") => ({ label, value: String(amount), amount, unit, change: "—", changePct: null, positive: true });
   const unknown = withAds.filter((s) => s.adVerdict === "unknown").length;
   const noneAttributed = !withAds.length && unattributedSpend > 0;
-  const title = noneAttributed ? "ads.signal.unattributed" : losing.length ? "ads.signal.losing" : unknown || unattributedSpend > 0 || !withAds.length ? "ads.signal.incomplete" : "ads.signal.ok";
+  const title = noneAttributed ? "ads.signal.unattributed" : losing.length ? "ads.signal.losing" : unknown || !withAds.length ? "ads.signal.incomplete" : unattributedSpend > 0 ? "ads.signal.partial" : "ads.signal.ok";
+  const body = noneAttributed || title === "ads.signal.partial" ? "ads.signal.unattributedBody" : unknown ? "ads.signal.unknownBody" : "ads.signal.body";
   return {
     mode: withAds.length || unattributedSpend > 0 ? ("USER" as const) : ("EMPTY" as const),
     source: SOURCE,
@@ -264,9 +265,9 @@ export function advertisingSummary(stats: SkuStats[], unattributedSpend: number)
     signal: {
       eyebrow: "ads.signal.eyebrow",
       title,
-      body: noneAttributed ? "ads.signal.unattributedBody" : "ads.signal.body",
+      body,
       titleKey: title,
-      bodyKey: noneAttributed ? "ads.signal.unattributedBody" : "ads.signal.body",
+      bodyKey: body,
       params: { count: losing.length, total: withAds.length, unknown },
       confidence: withAds.length ? 70 : 50,
       impact: "—",

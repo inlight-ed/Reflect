@@ -342,9 +342,21 @@ function userRulesAnswer(question: string, locale: Locale, ctx: UserContext & ob
       } else if (intent === "roas" && !ctx.stats.some((s) => s.adSpend > 0)) {
         insufficientData = true;
         lines.push({ ru: "За 30 дней нет рекламы с артикулом товара. Добавьте артикул в лист «Реклама», чтобы увидеть окупаемость.", kk: "30 күнде тауар артикулы бар жарнама жоқ. Өтелуді көру үшін «Жарнама» парағына артикул қосыңыз.", en: "No ads with a product SKU in the last 30 days. Add the SKU in the Ads sheet to see the payback." }[locale]);
-      } else if (intent === "roas" && (ctx.unattributed > 0 || ctx.stats.some(s => s.adSpend > 0 && s.adVerdict === "unknown"))) {
+      } else if (intent === "roas" && (ctx.unattributed > 0 || ctx.stats.some((s) => s.adSpend > 0 && s.adVerdict === "unknown"))) {
         insufficientData = true;
         lines.push(INSUFFICIENT[locale]);
+        const unknown = ctx.stats.filter((s) => s.adSpend > 0 && s.adVerdict === "unknown");
+        if (unknown.length) {
+          lines.push({ ru: "У этих товаров есть реклама, но нет себестоимости. Добавьте её на странице «Данные»:", kk: "Бұл тауарларда жарнама бар, бірақ өзіндік құны жоқ. Оны «Деректер» бетінде қосыңыз:", en: "These products have ads but no cost price. Add it on the Data page:" }[locale]);
+          for (const s of top(unknown)) {
+            references.push(s.sku);
+            lines.push(`• ${s.name}`);
+          }
+        }
+        if (ctx.unattributed > 0) {
+          const amount = num(ctx.unattributed, locale, 0);
+          lines.push({ ru: `Расход ${amount} ₸ не привязан к товарам. Добавьте артикул в лист «Реклама».`, kk: `${amount} ₸ шығын тауарларға байланыстырылмаған. «Жарнама» парағына артикул қосыңыз.`, en: `${amount} ₸ of ad spend is not tied to products. Add the SKU in the Ads sheet.` }[locale]);
+        }
       } else if (intent === "roas") {
         lines.push({ ru: "Маржа каждого товара покрывает расходы на его рекламу.", kk: "Әр тауардың маржасы жарнама шығынын жабады.", en: "Each product’s margin covers its ad spend." }[locale]);
       }

@@ -1800,11 +1800,12 @@ components:
           description: Newest order in the data; shows how fresh the numbers are.
     SkuAd:
       type: object
-      required: [sku, name, spend, revenue]
+      required: [sku, name, spend, revenue, verdict]
       properties:
         sku: { type: string }
         name: { type: string }
         spend: { type: number }
+        verdict: { type: string, enum: [ok, even, loss, unknown] }
         revenue: { type: number }
         roas: { type: [number, "null"] }
         breakevenRoas: { type: [number, "null"] }

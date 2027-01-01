@@ -5,10 +5,11 @@
  */
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
+import { attentionItems } from "../lib/attention";
 import { register } from "../lib/auth";
-import { overviewMetrics, skuStats, unattributedAdSpend, type AdLine, type CatalogItem, type OrderLine } from "../lib/analytics";
+import { recommendations, overviewMetrics, skuStats, unattributedAdSpend, type AdLine, type CatalogItem, type OrderLine } from "../lib/analytics";
 import { importAds, importOrders, importProducts } from "../lib/user-data";
-import { userAdvertising, userDashboard, userProducts } from "../lib/workspace";
+import { advertisingSummary, userAdvertising, userDashboard, userProducts } from "../lib/workspace";
 import { deleteAccountForTests } from "./helpers";
 
 const NOW = new Date("2026-08-31T18:00:00.000Z");
@@ -73,4 +74,36 @@ describe("ads without a SKU on the pages", { skip }, () => {
     assert.equal(profit?.amount, 10_000 * 0.9 - 4_000 - 500 - 1_000);
     assert.equal((await userProducts(workspaceId, 30, "previous")).products[0]?.netProfit, 4_500);
   });
+});
+
+describe("profit and advertising decisions", () => {
+  const ad = (sku: string, spend: number): AdLine => ({ sku, spend, day: "2026-08-20", channel: "" });
+  it("counts every expense once regardless of stock or missing cost", () => {
+    const ads = [ad("A", 500), ad("B", 1000), ad("", 200)];
+    for (const stock of [0, 1]) {
+      const stats = skuStats([line], [item, { ...item, sku: "B", stock }], ads, NOW, 30, "previous");
+      const extra = unattributedAdSpend(ads, stats, NOW, 30, "previous");
+      const profit = overviewMetrics([line], stats, NOW, 30, "previous", extra).find(m => m.label === "metric.netProfit");
+      assert.equal(profit?.amount, 3300);
+      assert.equal(advertisingSummary(stats, extra).signal.title, "ads.signal.incomplete");
+    }
+  });
+
+  for (const [costPrice, spend, verdict] of [
+    [4000, 4999, "ok"], [4000, 5000, "even"], [4000, 5001, "loss"],
+    [9000, 1000, "loss"], [10000, 1000, "loss"], [null, 1000, "unknown"],
+  ] as const) {
+    it(`agrees across views for cost ${costPrice}, spend ${spend}`, () => {
+      const stats = skuStats([line], [{ ...item, costPrice }], [ad("A", spend)], NOW, 30, "previous");
+      const summary = advertisingSummary(stats, 0);
+      assert.equal(summary.skuAds[0]?.verdict, verdict);
+      const loss = verdict === "loss";
+      assert.equal(summary.signal.title, loss ? "ads.signal.losing" : verdict === "unknown" ? "ads.signal.incomplete" : "ads.signal.ok");
+      // One action per SKU. Fixing a nonpositive margin outranks reducing ad spend here.
+      const actions = recommendations(stats, NOW);
+      if (loss) assert.equal(actions[0]?.type, costPrice === 4000 ? "OPTIMIZE" : "FIX");
+      else assert.ok(!actions.some(a => a.type === "OPTIMIZE"));
+      assert.equal(attentionItems(stats, [], { revenue: 10000, previousRevenue: 0 }).some(a => a.type === "ADS_LOSING"), loss);
+    });
+  }
 });

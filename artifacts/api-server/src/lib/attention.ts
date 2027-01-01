@@ -1,4 +1,4 @@
-import type { SkuStats } from "./analytics";
+import { adLoss, type SkuStats } from "./analytics";
 import type { DataIssue } from "./data-quality";
 
 /**
@@ -79,8 +79,8 @@ export function attentionItems(stats: SkuStats[], issues: DataIssue[], shop: { r
     if (s.returnRate !== null && s.returnRate >= THRESHOLDS.returnsPct && s.orders >= THRESHOLDS.returnsMinOrders) {
       add("RETURNS_HIGH", "MEDIUM", { pct: round(s.returnRate * 100, 1) }, s.returnRate * s.revenue, s);
     }
-    if (s.roas !== null && s.breakevenRoas !== null && s.roas < s.breakevenRoas) {
-      add("ADS_LOSING", "MEDIUM", { roas: s.roas, breakeven: s.breakevenRoas, spend: Math.round(s.adSpend) }, s.adSpend * (1 - s.roas / s.breakevenRoas), s);
+    if (s.adVerdict === "loss") {
+      add("ADS_LOSING", "MEDIUM", { spend: Math.round(s.adSpend) }, adLoss(s), s);
     }
   }
 

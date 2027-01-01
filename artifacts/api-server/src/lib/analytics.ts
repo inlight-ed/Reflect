@@ -144,6 +144,7 @@ export type SkuStats = {
   marginPct: number | null;
   /** Profit for the period: unit margin × units − ad spend on the SKU. */
   netProfit: number | null;
+  adVerdict: "loss" | "even" | "ok" | "unknown";
   missingCosts: MissingCost[];
   adSpend: number;
   roas: number | null;
@@ -215,6 +216,10 @@ export function skuStats(lines: OrderLine[], catalog: CatalogItem[], ads: AdLine
     const marginPct = unitMargin !== null && avgPrice ? unitMargin / avgPrice : null;
     const adSpend = adBySku.get(sku) ?? 0;
     const netProfit = unitMargin !== null ? unitMargin * cur.units - adSpend : null;
+    // Compare money at currency precision, never the displayed ROAS ratios.
+    const balance = netProfit === null ? null : round(netProfit, 2);
+    const adVerdict: SkuStats["adVerdict"] = adSpend <= 0 || balance === null ? "unknown"
+      : balance < 0 ? "loss" : balance === 0 ? "even" : "ok";
     const missingCosts: MissingCost[] = [];
     if (costPrice === null) missingCosts.push("COST");
     if (commissionAssumed) missingCosts.push("COMMISSION");
@@ -249,9 +254,10 @@ export function skuStats(lines: OrderLine[], catalog: CatalogItem[], ads: AdLine
       otherCost,
       unitMargin: unitMargin === null ? null : round(unitMargin),
       marginPct: marginPct === null ? null : round(marginPct, 3),
-      netProfit: netProfit === null ? null : round(netProfit),
+      netProfit: balance,
+      adVerdict,
       missingCosts,
-      adSpend: round(adSpend),
+      adSpend: round(adSpend, 2),
       roas: roas === null ? null : round(roas, 2),
       breakevenRoas: breakevenRoas === null ? null : round(breakevenRoas, 2),
       // Of what reached buyers, the share sent back. Cancelled and still pending lines are not deliveries.
@@ -297,6 +303,11 @@ function common(stats: SkuStats, now: Date): Record<string, ConfidenceCheck> {
   };
 }
 
+// Stopping ads cannot save more than the spend, even with negative product margin.
+export function adLoss(s: SkuStats) {
+  return Math.min(s.adSpend, Math.max(0, -(s.netProfit ?? 0)));
+}
+
 export function recommendations(stats: SkuStats[], now: Date): UserAction[] {
   const candidates: UserAction[] = [];
   const push = (type: ActionType, s: SkuStats, reasonKey: string, recommendationKey: string, params: Record<string, string | number>, impactAmount: number, signals: ConfidenceCheck[]) => {
@@ -316,9 +327,9 @@ export function recommendations(stats: SkuStats[], now: Date): UserAction[] {
         (0.15 - s.marginPct) * s.revenue,
         [c.cost, c.commission, c.history]);
     }
-    if (s.roas !== null && s.breakevenRoas !== null && s.roas < s.breakevenRoas) {
-      push("OPTIMIZE", s, "action.ads.reason", "action.ads.next", { roas: s.roas, breakeven: s.breakevenRoas, spend: s.adSpend },
-        s.adSpend * (1 - s.roas / s.breakevenRoas),
+    if (s.adVerdict === "loss") {
+      push("OPTIMIZE", s, "action.ads.reason", "action.ads.next", { spend: s.adSpend },
+        adLoss(s),
         [c.cost, c.commission, c.history, check("ads_attributed", s.adSpend > 0)]);
     }
     if (s.trendPct !== null && s.trendPct >= 10 && (s.marginPct === null || s.marginPct >= 0.15) && (s.coverDays === null || s.coverDays >= 21)) {
@@ -369,7 +380,8 @@ export function overviewMetrics(lines: OrderLine[], stats: SkuStats[], now: Date
   ];
   if (withCost.length) {
     // Profit after commission, cost price, logistics, other costs, the SKU's ads and ads tied to no SKU.
-    const profit = withCost.reduce((sum, s) => sum + (s.netProfit ?? 0), 0) - unattributedSpend;
+    // A SKU without a calculable margin still carries its own spend.
+    const profit = round(stats.reduce((sum, s) => sum + (s.netProfit ?? -s.adSpend), 0) - unattributedSpend, 2);
     // An estimate, not a fact, when any sold item misses a cost part or has no cost price at all.
     const sold = stats.filter((s) => s.units > 0);
     const estimated = sold.some((s) => s.missingCosts.length > 0);
@@ -526,5 +538,5 @@ export function dataCoverage(stats: SkuStats[], lines: OrderLine[]) {
 export function unattributedAdSpend(ads: AdLine[], stats: SkuStats[], now: Date, period: Period, compare: Compare): number {
   const { current } = windows(now, period, compare);
   const known = new Set(stats.map((item) => item.sku));
-  return round(ads.reduce((sum, ad) => (known.has(ad.sku) || !adDayInWindow(ad.day, current) ? sum : sum + ad.spend), 0));
+  return round(ads.reduce((sum, ad) => (known.has(ad.sku) || !adDayInWindow(ad.day, current) ? sum : sum + ad.spend), 0), 2);
 }

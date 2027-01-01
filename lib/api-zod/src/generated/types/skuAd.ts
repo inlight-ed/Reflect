@@ -5,11 +5,13 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { SkuAdVerdict } from './skuAdVerdict';
 
 export interface SkuAd {
   sku: string;
   name: string;
   spend: number;
+  verdict: SkuAdVerdict;
   revenue: number;
   /** @nullable */
   roas?: number | null;

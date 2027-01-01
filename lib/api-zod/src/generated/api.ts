@@ -653,6 +653,7 @@ export const GetAdvertisingResponse = zod.object({
   "sku": zod.string(),
   "name": zod.string(),
   "spend": zod.number(),
+  "verdict": zod.enum(['ok', 'even', 'loss', 'unknown']),
   "revenue": zod.number(),
   "roas": zod.number().nullish(),
   "breakevenRoas": zod.number().nullish()

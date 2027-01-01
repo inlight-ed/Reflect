@@ -445,10 +445,21 @@ export interface AdvertisingChannel {
   activities: AdvertisingActivity[];
 }
 
+export type SkuAdVerdict = typeof SkuAdVerdict[keyof typeof SkuAdVerdict];
+
+
+export const SkuAdVerdict = {
+  ok: 'ok',
+  even: 'even',
+  loss: 'loss',
+  unknown: 'unknown',
+} as const;
+
 export interface SkuAd {
   sku: string;
   name: string;
   spend: number;
+  verdict: SkuAdVerdict;
   revenue: number;
   /** @nullable */
   roas?: number | null;

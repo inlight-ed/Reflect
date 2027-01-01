@@ -106,11 +106,3 @@ export function formatMonthShort(value: string, locale: Locale) {
   if (locale === 'en') return `${new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' }).format(date)} ${year}`;
   return `${shortMonths[locale][date.getUTCMonth()]} ${year}`;
 }
-
-/** Percentage change between the last two points, or null when there is nothing to compare. */
-export function lastChange(values: number[]) {
-  if (values.length < 2) return null;
-  const previous = values.at(-2) ?? 0;
-  const latest = values.at(-1) ?? 0;
-  return previous > 0 ? ((latest - previous) / previous) * 100 : null;
-}

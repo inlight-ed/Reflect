@@ -54,7 +54,9 @@ import type {
   GetCompetitors400,
   GetCompetitorsParams,
   GetDashboardParams,
+  GetExternalMediaParams,
   GetMediaPlansParams,
+  GetPartnerReportParams,
   GetProductsParams,
   HealthStatus,
   ImportBrandPrices200,
@@ -3176,20 +3178,27 @@ export const useSaveMediaFact = <TError = ErrorType<void>,
       return useMutation(getSaveMediaFactMutationOptions(options));
     }
 
-export const getGetExternalMediaUrl = () => {
+export const getGetExternalMediaUrl = (params?: GetExternalMediaParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/shift-market/external-media`
+  return stringifiedParams.length > 0 ? `/api/shift-market/external-media?${stringifiedParams}` : `/api/shift-market/external-media`
 }
 
 /**
  * @summary Get external media impact data
  */
-export const getExternalMedia = async ( options?: Parameters<typeof customFetch>[1]): Promise<ExternalMediaOverview> => {
+export const getExternalMedia = async (params?: GetExternalMediaParams, options?: Parameters<typeof customFetch>[1]): Promise<ExternalMediaOverview> => {
 
-  return customFetch<ExternalMediaOverview>(getGetExternalMediaUrl(),
+  return customFetch<ExternalMediaOverview>(getGetExternalMediaUrl(params),
   {
     ...options,
     method: 'GET'
@@ -3202,23 +3211,23 @@ export const getExternalMedia = async ( options?: Parameters<typeof customFetch>
 
 
 
-export const getGetExternalMediaQueryKey = () => {
+export const getGetExternalMediaQueryKey = (params?: GetExternalMediaParams,) => {
     return [
-    `/api/shift-market/external-media`
+    `/api/shift-market/external-media`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetExternalMediaQueryOptions = <TData = Awaited<ReturnType<typeof getExternalMedia>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getExternalMedia>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetExternalMediaQueryOptions = <TData = Awaited<ReturnType<typeof getExternalMedia>>, TError = ErrorType<unknown>>(params?: GetExternalMediaParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getExternalMedia>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetExternalMediaQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetExternalMediaQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getExternalMedia>>> = ({ signal }) => getExternalMedia({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getExternalMedia>>> = ({ signal }) => getExternalMedia(params, { signal, ...requestOptions });
 
 
 
@@ -3236,11 +3245,11 @@ export type GetExternalMediaQueryError = ErrorType<unknown>
  */
 
 export function useGetExternalMedia<TData = Awaited<ReturnType<typeof getExternalMedia>>, TError = ErrorType<unknown>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getExternalMedia>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+ params?: GetExternalMediaParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getExternalMedia>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
-  const queryOptions = getGetExternalMediaQueryOptions(options)
+  const queryOptions = getGetExternalMediaQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
@@ -3775,20 +3784,27 @@ export function useGetBrandSignals<TData = Awaited<ReturnType<typeof getBrandSig
 
 
 
-export const getGetPartnerReportUrl = () => {
+export const getGetPartnerReportUrl = (params?: GetPartnerReportParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/shift-market/partner-report`
+  return stringifiedParams.length > 0 ? `/api/shift-market/partner-report?${stringifiedParams}` : `/api/shift-market/partner-report`
 }
 
 /**
  * @summary The partners' orders report of the open workspace
  */
-export const getPartnerReport = async ( options?: Parameters<typeof customFetch>[1]): Promise<PartnerReportState> => {
+export const getPartnerReport = async (params?: GetPartnerReportParams, options?: Parameters<typeof customFetch>[1]): Promise<PartnerReportState> => {
 
-  return customFetch<PartnerReportState>(getGetPartnerReportUrl(),
+  return customFetch<PartnerReportState>(getGetPartnerReportUrl(params),
   {
     ...options,
     method: 'GET'
@@ -3801,23 +3817,23 @@ export const getPartnerReport = async ( options?: Parameters<typeof customFetch>
 
 
 
-export const getGetPartnerReportQueryKey = () => {
+export const getGetPartnerReportQueryKey = (params?: GetPartnerReportParams,) => {
     return [
-    `/api/shift-market/partner-report`
+    `/api/shift-market/partner-report`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetPartnerReportQueryOptions = <TData = Awaited<ReturnType<typeof getPartnerReport>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPartnerReport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetPartnerReportQueryOptions = <TData = Awaited<ReturnType<typeof getPartnerReport>>, TError = ErrorType<void>>(params?: GetPartnerReportParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPartnerReport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetPartnerReportQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetPartnerReportQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPartnerReport>>> = ({ signal }) => getPartnerReport({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPartnerReport>>> = ({ signal }) => getPartnerReport(params, { signal, ...requestOptions });
 
 
 
@@ -3835,11 +3851,11 @@ export type GetPartnerReportQueryError = ErrorType<void>
  */
 
 export function useGetPartnerReport<TData = Awaited<ReturnType<typeof getPartnerReport>>, TError = ErrorType<void>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPartnerReport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+ params?: GetPartnerReportParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPartnerReport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
-  const queryOptions = getGetPartnerReportQueryOptions(options)
+  const queryOptions = getGetPartnerReportQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

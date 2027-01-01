@@ -17,6 +17,7 @@ import {
   getContent,
   getDashboard,
   getDemoCardAnalysis,
+  getBrandDemoMedia,
   getExternalMedia,
   getIntegrations,
   getProducts,
@@ -34,6 +35,7 @@ import { createUserCampaign, parseCompare, parsePeriod, userAdvertising, userAtt
 import { rateLimit } from "../middlewares/rate-limit";
 import { getDemoCompetitors } from "../lib/demo-competitors";
 import { BrandCardError, addBrandCard, brandSignals, demoBrandCards, demoBrandSignals, importBrandPrices, listBrandCards, removeBrandCard } from "../lib/brand";
+import { demoPartnerReport } from "../lib/demo-partner-report";
 import { PartnerReportError, clearPartnerReport, getPartnerReport, replacePartnerReport } from "../lib/partner-report";
 import { requireWorkspace } from "../lib/workspaces";
 
@@ -61,8 +63,11 @@ router.get("/shift-market/products", async (req, res) => {
   res.json(req.workspace ? await userProducts(req.workspace.id, parsePeriod(req.query.period), parseCompare(req.query.compare)) : getProducts());
 });
 
+/** A guest looking at the brand demo; a signed-in person always gets their workspace. */
+const isBrandDemo = (req: Request) => !req.user && !req.workspace && req.query.demo === "BRAND";
+
 router.get("/shift-market/external-media", async (req, res) => {
-  res.json(req.workspace ? await userExternalMedia(req.workspace.id, req.workspace.kind === "BRAND") : await getExternalMedia());
+  res.json(req.workspace ? await userExternalMedia(req.workspace.id, req.workspace.kind === "BRAND") : isBrandDemo(req) ? getBrandDemoMedia() : await getExternalMedia());
 });
 
 router.post("/shift-market/external-media/campaigns", writeLimit, async (req, res) => {
@@ -191,7 +196,13 @@ router.get("/shift-market/brand-signals", marketLimit, async (req, res) => {
   res.json(GetBrandSignalsResponse.parse(await brandSignals(req.workspace.id, await workspaceRedstat(req.workspace.id))));
 });
 
-router.get("/shift-market/partner-report", requireWorkspace, async (req, res) => {
+router.get("/shift-market/partner-report", (req, res, next) => {
+  if (isBrandDemo(req)) {
+    res.json({ report: demoPartnerReport() });
+    return;
+  }
+  requireWorkspace(req, res, next);
+}, async (req, res) => {
   res.json({ report: await getPartnerReport(req.workspace!.id) });
 });
 

@@ -20,6 +20,8 @@ export const report: Catalog = {
   "report.missing.mediaPeriod": ["За этот период внешних кампаний не было.", "Бұл кезеңде сыртқы науқандар болмаған.", "No external campaigns ran in this period."],
   "report.missing.plans": ["Медиапланов нет: загрузите файл медиаплана в «Медиапланах».", "Медиапландар жоқ: медиаплан файлын «Медиапландар» бөліміне жүктеңіз.", "No media plans: upload a media plan file in Media plans."],
   "report.missing.outcomes": ["Итогов рекомендаций пока нет: отметьте выполненные действия на «Обзоре».", "Ұсыныстар қорытындысы әзірге жоқ: орындалған әрекеттерді «Шолу» бетінде белгілеңіз.", "No recommendation outcomes yet: mark actions as done on the Overview."],
+  "report.partners": ["Заказы партнёров", "Серіктестер тапсырыстары", "Partner orders"],
+  "report.partner": ["Партнёр", "Серіктес", "Partner"],
   "report.sales": ["Продажи", "Сату", "Sales"],
   "report.ads": ["Реклама Kaspi", "Kaspi жарнамасы", "Kaspi ads"],
   "report.media": ["Внешние кампании", "Сыртқы науқандар", "External campaigns"],

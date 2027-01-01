@@ -273,21 +273,49 @@ export function readOldReport(saved: string): PartnerReport | null {
   }
 }
 
-// Six monthly periods ending with the current month, so the demo never looks stale.
-const demoMonths = Array.from({ length: 6 }, (_, index) => {
-  const now = new Date();
-  const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5 + index, 1));
-  return month.toISOString().slice(0, 10);
-});
+const DAY_MS = 86_400_000;
+const dayMs = (day: string) => Date.parse(`${day.slice(0, 10)}T00:00:00Z`);
+const isoDay = (time: number) => new Date(time).toISOString().slice(0, 10);
 
-// Neutral names on purpose: the demo must not put invented orders under a real company. Shown through t().
-const demoRows: Row[] = [
-  [710, 620, 480, 330],
-  [770, 690, 530, 370],
-  [810, 720, 560, 390],
-  [860, 760, 600, 420],
-  [940, 830, 650, 450],
-  [1010, 900, 700, 480],
-].map(([first, second, third, fourth], index) => ({ period: demoMonths[index], "Сеть 1": first, "Сеть 2": second, "Сеть 3": third, "Сеть 4": fourth }));
+export type PeriodOrders = { orders: number | undefined; previous: number | undefined };
+/** `days`: the length of the window, or null when the report's own last period is shown. */
+export type ReportTotals = PeriodOrders & { days: number | null; from: string; to: string; series: Record<string, PeriodOrders> };
 
-export const demoSalesReport: SalesReportView = { ...rowsToReport(demoRows, "demo-sales-report.csv"), rowsProcessed: 24 };
+/**
+ * The latest orders and the ones before them. A report by day is added up over the last `days` whole days,
+ * because one day against another says little; the day of the upload is not whole yet. A report by week or
+ * month, or one shorter than that, shows its last period. A previous figure is given only when every day of
+ * both windows is in the file, so a gap never reads as growth or as a fall.
+ */
+export function reportTotals(view: SalesReportView, days = 30): ReportTotals | null {
+  const { points, series } = view;
+  const latest = points.at(-1);
+  if (!latest) return null;
+  const steps = points.filter((point, index) => index > 0 && dayMs(point.period) - dayMs(points[index - 1]!.period) === DAY_MS).length;
+  const daily = points.length > 1 && steps * 2 > points.length - 1;
+  const uploadDay = dayMs(isoDay(Date.parse(view.uploadedAt) + 5 * 3_600_000)); // Almaty
+  const end = Math.min(dayMs(latest.period), uploadDay - DAY_MS);
+  const start = end - (days - 1) * DAY_MS;
+  if (daily && dayMs(points[0]!.period) <= start) {
+    const within = (from: number, key: string): { orders: number; whole: boolean } => {
+      const values = points.filter((point) => dayMs(point.period) >= from && dayMs(point.period) < from + days * DAY_MS).map((point) => point[key]).filter((value) => value !== undefined);
+      return { orders: values.reduce<number>((sum, value) => sum + Number(value), 0), whole: values.length === days };
+    };
+    const both = (key: string): PeriodOrders => {
+      const [now, before] = [within(start, key), within(start - days * DAY_MS, key)];
+      // The pooled small partners: nobody knows which of them a day covers.
+      const comparable = now.whole && before.whole && series.find((item) => item.key === key)?.label !== OTHER_SERIES;
+      return { orders: now.orders, previous: comparable ? before.orders : undefined };
+    };
+    const bySeries = Object.fromEntries(series.map(({ key }) => [key, both(key)]));
+    const total = both("total");
+    const comparable = Object.values(bySeries).every((item) => item.previous !== undefined);
+    return { days, from: isoDay(start), to: isoDay(end), orders: total.orders, previous: comparable ? total.previous : undefined, series: bySeries };
+  }
+  const before = points.at(-2);
+  const value = (point: SalesPoint | undefined, key: string) => (point?.[key] === undefined ? undefined : Number(point[key]));
+  return {
+    days: null, from: latest.period, to: latest.period, orders: latest.total, previous: before?.total,
+    series: Object.fromEntries(series.map(({ key }) => [key, { orders: value(latest, key), previous: value(before, key) }])),
+  };
+}

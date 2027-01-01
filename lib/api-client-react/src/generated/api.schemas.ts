@@ -998,7 +998,7 @@ export interface ImpactPeriod {
 }
 
 /**
- * What the effect is measured by. PARTNER_REPORT - a brand without orders of its own; the effect is in orders (partnerOrders), never in money. Left out in the demo.
+ * What the effect is measured by. PARTNER_REPORT - a brand without orders of its own; the effect is in orders (partnerOrders), never in money. Left out in the store demo.
  */
 export type ExternalMediaOverviewEffectSource = typeof ExternalMediaOverviewEffectSource[keyof typeof ExternalMediaOverviewEffectSource];
 
@@ -1097,7 +1097,7 @@ export interface CampaignImpact {
 export interface ExternalMediaOverview {
   mode: DataMode;
   impacts?: CampaignImpact[];
-  /** What the effect is measured by. PARTNER_REPORT - a brand without orders of its own; the effect is in orders (partnerOrders), never in money. Left out in the demo. */
+  /** What the effect is measured by. PARTNER_REPORT - a brand without orders of its own; the effect is in orders (partnerOrders), never in money. Left out in the store demo. */
   effectSource?: ExternalMediaOverviewEffectSource;
   source: DataSource;
   refreshedAt: string;
@@ -2148,6 +2148,20 @@ export type GetMediaPlansParams = {
 clientId?: string;
 };
 
+export type GetExternalMediaParams = {
+/**
+ * Without a workspace: the brand demo, measured by its partners' report. Ignored for a signed-in person
+ */
+demo?: GetExternalMediaDemo;
+};
+
+export type GetExternalMediaDemo = typeof GetExternalMediaDemo[keyof typeof GetExternalMediaDemo];
+
+
+export const GetExternalMediaDemo = {
+  BRAND: 'BRAND',
+} as const;
+
 export type GetCompetitorsParams = {
 /**
  * @minLength 1
@@ -2187,6 +2201,20 @@ export type ImportBrandPrices200 = {
   /** Rows over the card limit */
   skipped: number;
 };
+
+export type GetPartnerReportParams = {
+/**
+ * Without a workspace: the brand demo's example report. Ignored for a signed-in person
+ */
+demo?: GetPartnerReportDemo;
+};
+
+export type GetPartnerReportDemo = typeof GetPartnerReportDemo[keyof typeof GetPartnerReportDemo];
+
+
+export const GetPartnerReportDemo = {
+  BRAND: 'BRAND',
+} as const;
 
 export type AskAssistant400Error = typeof AskAssistant400Error[keyof typeof AskAssistant400Error];
 

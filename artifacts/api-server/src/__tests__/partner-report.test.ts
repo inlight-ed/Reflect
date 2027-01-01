@@ -117,6 +117,15 @@ describe("partner report API", { skip }, () => {
     assert.equal((await read(owner, brandB)).fileName, "member.csv");
   });
 
+  it("gives a guest of the brand demo the example, and never to a signed-in person", async () => {
+    const guest = await new Person().call("GET", `${PATH}?demo=BRAND`);
+    assert.deepEqual([guest.status, guest.json.report.fileName], [200, "demo-sales-report.csv"]);
+    assert.equal((await owner.call("GET", `${PATH}?demo=BRAND`, undefined, brandB)).json.report.fileName, "member.csv");
+    const media = await new Person().call("GET", "/shift-market/external-media?demo=BRAND");
+    assert.deepEqual([media.json.mode, media.json.effectSource], ["DEMO", "PARTNER_REPORT"]);
+    assert.equal((await owner.call("GET", "/shift-market/external-media?demo=BRAND", undefined, brandB)).json.mode, "EMPTY");
+  });
+
   it("refuses wrong or oversized reports and keeps the stored one", async () => {
     const many = (count: number, partner: string) => Array.from({ length: count }, (_, index) => row(new Date(Date.UTC(2025, 0, 1 + (index % 500))).toISOString().slice(0, 10), `${partner}${Math.floor(index / 500)}`, 1));
     for (const [name, body] of Object.entries({

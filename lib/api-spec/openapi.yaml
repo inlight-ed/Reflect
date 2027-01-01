@@ -655,6 +655,8 @@ paths:
       operationId: getExternalMedia
       tags: [intelligence]
       summary: Get external media impact data
+      parameters:
+        - { in: query, name: demo, required: false, schema: { type: string, enum: [BRAND] }, description: "Without a workspace: the brand demo, measured by its partners' report. Ignored for a signed-in person" }
       responses:
         "200":
           description: External media data
@@ -805,6 +807,8 @@ paths:
       operationId: getPartnerReport
       tags: [intelligence]
       summary: The partners' orders report of the open workspace
+      parameters:
+        - { in: query, name: demo, required: false, schema: { type: string, enum: [BRAND] }, description: "Without a workspace: the brand demo's example report. Ignored for a signed-in person" }
       responses:
         "200":
           description: The stored report, or null when none was uploaded
@@ -812,7 +816,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/PartnerReportState" }
         "401":
-          description: Not signed in; the demo keeps its file in the browser
+          description: Not signed in and not the brand demo; a file uploaded in the demo stays in the browser
         "403":
           description: A viewer, or a person limited to some clients
     put:
@@ -1517,7 +1521,7 @@ components:
         effectSource:
           type: string
           enum: [OWN_ORDERS, PARTNER_REPORT]
-          description: What the effect is measured by. PARTNER_REPORT - a brand without orders of its own; the effect is in orders (partnerOrders), never in money. Left out in the demo.
+          description: What the effect is measured by. PARTNER_REPORT - a brand without orders of its own; the effect is in orders (partnerOrders), never in money. Left out in the store demo.
         source: { $ref: "#/components/schemas/DataSource" }
         refreshedAt: { type: string }
         campaigns:

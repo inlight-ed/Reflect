@@ -1,3 +1,5 @@
+import { demoPartnerReport } from "./demo-partner-report";
+import { partnerCampaignImpact } from "./partner-impact";
 import {
   CreateExternalCampaignBody,
   TestKaspiConnectionBody,
@@ -364,9 +366,32 @@ function campaignStatus(startDate: string, endDate: string) {
   return "ACTIVE";
 }
 
+function demoCampaigns() {
+  return seedCampaigns.map((campaign) => {
+    const [startDate, endDate] = [demoDay(campaign.startDate), demoDay(campaign.endDate)];
+    return { ...campaign, startDate, endDate, status: campaignStatus(startDate, endDate) };
+  });
+}
+
+/** The brand demo has no orders of its own: Beauty Pulse is measured by the partners' report, in orders. */
+export function getBrandDemoMedia() {
+  const campaigns = demoCampaigns();
+  const measured = campaigns[0]!;
+  const effect = partnerCampaignImpact(demoPartnerReport(), measured.startDate, measured.endDate, false);
+  const [title, body] = ["media.signal.titlePartners", "media.signal.bodyPartners"];
+  return {
+    mode: "DEMO" as const,
+    source,
+    refreshedAt: demoRefreshedAt(),
+    campaigns,
+    impacts: [{ campaignId: measured.id, ...effect }],
+    effectSource: "PARTNER_REPORT" as const,
+    insight: { eyebrow: "media.signal.eyebrow", title, body, titleKey: title, bodyKey: body, confidence: effect.confidence, impact: "—", severity: "MEDIUM" as const },
+  };
+}
+
 export async function getExternalMedia() {
-  const seeds = seedCampaigns.map((campaign) => ({ ...campaign, startDate: demoDay(campaign.startDate), endDate: demoDay(campaign.endDate) }));
-  const campaigns = seeds.map((campaign) => ({ ...campaign, status: campaignStatus(campaign.startDate, campaign.endDate) }));
+  const campaigns = demoCampaigns();
   // Beauty Pulse, whole shop: 14 days before it, its 14 days and the 14 days after, so the totals compare directly.
   const [before, during, after] = [
     { gmv: 2730000, orders: 543, units: 598 },

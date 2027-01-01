@@ -3,14 +3,13 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { seriesColors } from '../lib/chart-theme';
 import { __lookup, fill, formatMonthYear, type Locale } from '../lib/i18n';
-import { demoSalesReport, OTHER_SERIES, parseSalesReport, readOldReport, reportView, rowsToReport, TOTAL_SERIES } from '../lib/sales-report';
+import { OTHER_SERIES, parseSalesReport, readOldReport, reportTotals, reportView, rowsToReport, TOTAL_SERIES } from '../lib/sales-report';
 
 const locales: Locale[] = ['ru', 'kk', 'en'];
 
 describe('partner report', () => {
-  it('names no real company in the demo and has the neutral names in every language', () => {
-    const labels = demoSalesReport.series.map((series) => series.label);
-    assert.deepEqual(labels, ['Сеть 1', 'Сеть 2', 'Сеть 3', 'Сеть 4']);
+  it('has the neutral names of the demo chains in every language', () => {
+    const labels = ['Сеть 1', 'Сеть 2', 'Сеть 3', 'Сеть 4'];
     for (const locale of locales) assert.equal(new Set(labels.map((label) => __lookup(locale, label))).size, 4, locale);
     assert.equal(__lookup('kk', 'Сеть 1'), '1-желі');
     assert.equal(__lookup('en', 'Сеть 1'), 'Chain 1');
@@ -100,5 +99,34 @@ describe('quiet text', () => {
       const ratio = (luminance(value(token)) + 0.05) / (luminance(value(surface)) + 0.05);
       assert.ok(ratio >= 4.5, `${token} on ${surface}: ${ratio.toFixed(2)}`);
     }
+  });
+});
+
+describe('reportTotals', () => {
+  const day = (index: number) => new Date(Date.UTC(2026, 5, 1 + index)).toISOString().slice(0, 10);
+  const report = (rows: Array<[number, string, number]>, uploadedAt = '2026-12-01T00:00:00.000Z') => reportView({ fileName: 'f.csv', rowsProcessed: rows.length, uploadedAt, rows: rows.map(([index, partner, orders]) => ({ day: day(index), partner, orders })) });
+  const daily = (count: number, partner: string, orders: (index: number) => number): Array<[number, string, number]> => Array.from({ length: count }, (_, index) => [index, partner, orders(index)]);
+
+  it('adds up the last 30 days of a daily report and compares them with the 30 before', () => {
+    const totals = reportTotals(report([...daily(60, 'A', (index) => (index < 30 ? 10 : 12)), ...daily(60, 'B', () => 5)]))!;
+    assert.deepEqual([totals.days, totals.orders, totals.previous, totals.from, totals.to], [30, 510, 450, day(30), day(59)]);
+    assert.deepEqual(totals.series, { s0: { orders: 360, previous: 300 }, s1: { orders: 150, previous: 150 } });
+  });
+
+  it('gives no comparison when a partner has a gap or the file is too short for two windows', () => {
+    const gap = reportTotals(report([...daily(60, 'A', () => 10), ...daily(60, 'B', () => 5).filter(([index]) => index !== 40)]))!;
+    assert.deepEqual([gap.orders, gap.previous, gap.series.s0!.previous, gap.series.s1!.previous], [445, undefined, 300, undefined]);
+    assert.deepEqual([reportTotals(report(daily(45, 'A', () => 10)))!.orders, reportTotals(report(daily(45, 'A', () => 10)))!.previous], [300, undefined]);
+  });
+
+  it('leaves out the day of the upload: it is not whole yet', () => {
+    const totals = reportTotals(report(daily(61, 'A', (index) => (index === 60 ? 1 : 10)), `${day(60)}T08:00:00.000Z`))!;
+    assert.deepEqual([totals.to, totals.orders, totals.previous], [day(59), 300, 300]);
+  });
+
+  it('shows the last period of a monthly report and of a daily one shorter than the window', () => {
+    const monthly = reportTotals(report([[0, 'A', 100], [30, 'A', 120]]))!;
+    assert.deepEqual([monthly.days, monthly.orders, monthly.previous], [null, 120, 100]);
+    assert.deepEqual([reportTotals(report(daily(10, 'A', () => 7)))!.days, reportTotals(report(daily(10, 'A', () => 7)))!.orders], [null, 7]);
   });
 });

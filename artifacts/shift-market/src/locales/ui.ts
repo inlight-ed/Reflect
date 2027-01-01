@@ -351,6 +351,8 @@ export const ui: Catalog = {
   "sales.source.uploaded": ["Загруженный отчёт", "Жүктелген есеп", "Uploaded report"],
   "sales.source.demo": ["Демо-данные", "Демо деректер", "Demo data"],
   "sales.scope": ["Месяцы отчёта: {from} – {to}", "Есеп айлары: {from} – {to}", "Report months: {from} – {to}"],
+  "sales.lastDays": ["Заказы за последние {days} дн.", "Соңғы {days} күндегі тапсырыстар", "Orders in the last {days} days"],
+  "sales.changeDays": ["К предыдущим {days} дн.", "Алдыңғы {days} күнге қарағанда", "Against the previous {days} days"],
   "sales.empty.title": ["Отчёт партнёров ещё не загружен", "Серіктестер есебі әлі жүктелмеген", "No partner report yet"],
   "sales.empty.hint": ["Загрузите файл Excel или CSV, где есть колонки «Период», «Дистрибьютор» и «Заказы». Для эффекта кампаний нужны заказы по дням.", "«Кезең», «Дистрибьютор» және «Тапсырыстар» бағандары бар Excel немесе CSV файлын жүктеңіз. Науқандардың әсері үшін күндер бойынша тапсырыстар керек.", "Upload an Excel or CSV file with the columns Period, Distributor and Orders. Campaign impact needs orders by day."],
   "sales.privacy.demo": ["Файл остаётся в этой вкладке браузера и никуда не отправляется.", "Файл осы браузер қойындысында қалады және ешқайда жіберілмейді.", "The file stays in this browser tab and is not sent anywhere."],

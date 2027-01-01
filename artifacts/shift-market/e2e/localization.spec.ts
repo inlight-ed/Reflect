@@ -707,6 +707,30 @@ test('brand demo: the overview answers a brand that sells through partners, not 
   await expect(page.getByText('Пульс бизнеса')).toBeVisible();
 });
 
+test('brand demo: the overview, external media and the report count the same partner orders', async ({ page }) => {
+  const digits = (text: string | null) => Number((text ?? '').replace(/\D/g, ''));
+  await page.evaluate(() => window.sessionStorage.setItem('reflect-demo', 'brand'));
+  await page.goto('/overview');
+  await expect(page.getByText('Заказы за последние 30 дн.')).toBeVisible();
+  const orders = digits(await page.getByTestId('sales-summary-orders').textContent());
+  const extra = digits(await page.getByTestId('brand-media-incremental').textContent());
+  expect(orders).toBeGreaterThan(3000);
+  expect(extra).toBeGreaterThan(0);
+
+  await page.goto('/external-media');
+  await expect(page.getByTestId('partner-impact-table')).toBeVisible();
+  await expect(page.getByTestId('impact-partner-incremental')).toContainText(String(extra));
+  await expect(page.getByTestId('impact-incremental')).toHaveCount(0); // never money for a brand without orders
+
+  await page.goto('/report');
+  expect(digits(await page.getByTestId('report-partners-total').locator('td').nth(1).textContent())).toBe(orders);
+  await expect(page.getByTestId('report-partners-table').locator('tbody tr')).toHaveCount(5);
+  await expect(page.getByTestId('report-media-table')).toContainText(String(extra));
+  // A store's sales and ads are not the brand's.
+  await expect(page.getByTestId('report-sales')).toHaveCount(0);
+  await expect(page.getByTestId('report-ads')).toHaveCount(0);
+});
+
 test('brand demo: "Требует внимания" lists the card with undercutting sellers and links to its sellers', async ({ page }) => {
   await page.evaluate(() => window.sessionStorage.setItem('reflect-demo', 'brand'));
   await page.goto('/attention');
@@ -724,17 +748,17 @@ test('charts: every chart has a text summary and can be read as a table', async 
   await page.goto('/overview');
   const chart = page.getByTestId('brand-orders-chart');
   // The report keeps its own months, and the block names them (analytics-ui 2.6).
-  await expect(page.getByTestId('sales-report-scope')).toContainText('Месяцы отчёта: июль 2026');
+  await expect(page.getByTestId('sales-report-scope')).toContainText('Месяцы отчёта: май 2026');
   // The picture is an image with a name and a one-line summary built from the points.
   await expect(chart.getByRole('img', { name: 'Динамика заказов бренда' })).toBeVisible();
-  await expect(chart.getByTestId('brand-orders-chart-summary')).toContainText('последнее значение 3');
+  await expect(chart.getByTestId('brand-orders-chart-summary')).toContainText('последнее значение 1');
   // The same points as a table, distributors included.
   await chart.getByTestId('brand-orders-chart-table-toggle').click();
   await expect(chart.getByTestId('brand-orders-chart-table-toggle')).toHaveAttribute('aria-expanded', 'true');
   const table = chart.getByRole('table', { name: 'Динамика заказов бренда' });
   await expect(table).toBeVisible();
   await expect(table.getByRole('columnheader', { name: 'Сеть 1' })).toBeVisible();
-  await expect(table.locator('tbody tr')).toHaveCount(6);
+  await expect(table.locator('tbody tr')).toHaveCount(90);
   // Small multiples are named by their own summary.
   await expect(page.getByTestId('chart-distributor-сеть-1').locator('div[role="img"]')).toHaveAttribute('aria-label', /^Сеть 1, /);
 });
@@ -992,7 +1016,7 @@ test('partner report: it belongs to its workspace, colleagues see it, another pe
 
   // An upload in the demo stays in the tab: it survives a reload there and reaches no workspace.
   const sent: string[] = [];
-  page.on('request', (request) => { if (request.url().includes('/partner-report')) sent.push(request.method()); });
+  page.on('request', (request) => { if (request.url().includes('/partner-report') && request.method() !== 'GET') sent.push(request.method()); });
   await page.evaluate(() => window.sessionStorage.setItem('reflect-demo', 'brand'));
   await page.goto('/overview');
   await page.getByTestId('input-sales-report').setInputFiles(file('Демосеть'));

@@ -445,10 +445,21 @@ export interface AdvertisingChannel {
   activities: AdvertisingActivity[];
 }
 
+export type SkuAdVerdict = typeof SkuAdVerdict[keyof typeof SkuAdVerdict];
+
+
+export const SkuAdVerdict = {
+  ok: 'ok',
+  even: 'even',
+  loss: 'loss',
+  unknown: 'unknown',
+} as const;
+
 export interface SkuAd {
   sku: string;
   name: string;
   spend: number;
+  verdict: SkuAdVerdict;
   revenue: number;
   /** @nullable */
   roas?: number | null;
@@ -865,6 +876,7 @@ export const AttentionItemType = {
   LOW_MARGIN: 'LOW_MARGIN',
   RETURNS_HIGH: 'RETURNS_HIGH',
   ADS_LOSING: 'ADS_LOSING',
+  ADS_NO_SALES: 'ADS_NO_SALES',
   DATA_SOLD_NOT_IN_CATALOG: 'DATA_SOLD_NOT_IN_CATALOG',
   DATA_NO_COST: 'DATA_NO_COST',
   DATA_NO_LOGISTICS: 'DATA_NO_LOGISTICS',

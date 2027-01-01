@@ -653,6 +653,7 @@ export const GetAdvertisingResponse = zod.object({
   "sku": zod.string(),
   "name": zod.string(),
   "spend": zod.number(),
+  "verdict": zod.enum(['ok', 'even', 'loss', 'unknown']),
   "revenue": zod.number(),
   "roas": zod.number().nullish(),
   "breakevenRoas": zod.number().nullish()
@@ -774,7 +775,7 @@ export const GetAttentionResponse = zod.object({
   "comparisonAvailable": zod.boolean().optional().describe('False when the data does not cover the whole comparison period, so there are no changes to show'),
   "items": zod.array(zod.object({
   "key": zod.string(),
-  "type": zod.enum(['OUT_OF_STOCK', 'STOCK_BEFORE_DELIVERY', 'SHOP_SALES_DROP', 'SALES_DROP', 'NEGATIVE_PROFIT', 'LOW_MARGIN', 'RETURNS_HIGH', 'ADS_LOSING', 'DATA_SOLD_NOT_IN_CATALOG', 'DATA_NO_COST', 'DATA_NO_LOGISTICS', 'DATA_NO_STOCK', 'DATA_STALE_STOCK', 'DATA_ORDERS_OUTDATED']),
+  "type": zod.enum(['OUT_OF_STOCK', 'STOCK_BEFORE_DELIVERY', 'SHOP_SALES_DROP', 'SALES_DROP', 'NEGATIVE_PROFIT', 'LOW_MARGIN', 'RETURNS_HIGH', 'ADS_LOSING', 'ADS_NO_SALES', 'DATA_SOLD_NOT_IN_CATALOG', 'DATA_NO_COST', 'DATA_NO_LOGISTICS', 'DATA_NO_STOCK', 'DATA_STALE_STOCK', 'DATA_ORDERS_OUTDATED']),
   "severity": zod.enum(['HIGH', 'MEDIUM']),
   "sku": zod.string().optional(),
   "name": zod.string().optional(),

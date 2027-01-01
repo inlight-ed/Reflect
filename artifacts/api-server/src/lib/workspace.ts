@@ -237,13 +237,19 @@ export async function userAdvertising(workspaceId: string, period: Period, compa
   const { data, now } = await loadPeriod(workspaceId, period, compare);
   const stats = skuStats(data.lines, data.catalog, data.ads, now, period, compare);
   const unattributedSpend = unattributedAdSpend(data.ads, stats, now, period, compare);
+  return advertisingSummary(stats, unattributedSpend);
+}
+
+export function advertisingSummary(stats: SkuStats[], unattributedSpend: number) {
   const withAds = stats.filter((s) => s.adSpend > 0).sort((a, b) => b.adSpend - a.adSpend);
   const spend = withAds.reduce((sum, s) => sum + s.adSpend, 0);
   const revenue = withAds.reduce((sum, s) => sum + s.revenue, 0);
-  const losing = withAds.filter((s) => s.roas !== null && s.breakevenRoas !== null && s.roas < s.breakevenRoas);
+  const losing = withAds.filter((s) => s.adVerdict === "loss");
   const metric = (label: string, amount: number, unit: "CURRENCY" | "MULTIPLIER") => ({ label, value: String(amount), amount, unit, change: "—", changePct: null, positive: true });
+  const unknown = withAds.filter((s) => s.adVerdict === "unknown").length;
   const noneAttributed = !withAds.length && unattributedSpend > 0;
-  const title = noneAttributed ? "ads.signal.unattributed" : losing.length ? "ads.signal.losing" : "ads.signal.ok";
+  const title = noneAttributed ? "ads.signal.unattributed" : losing.length ? "ads.signal.losing" : unknown || !withAds.length ? "ads.signal.incomplete" : unattributedSpend > 0 ? "ads.signal.partial" : "ads.signal.ok";
+  const body = noneAttributed || title === "ads.signal.partial" ? "ads.signal.unattributedBody" : unknown ? "ads.signal.unknownBody" : "ads.signal.body";
   return {
     mode: withAds.length || unattributedSpend > 0 ? ("USER" as const) : ("EMPTY" as const),
     source: SOURCE,
@@ -259,10 +265,10 @@ export async function userAdvertising(workspaceId: string, period: Period, compa
     signal: {
       eyebrow: "ads.signal.eyebrow",
       title,
-      body: noneAttributed ? "ads.signal.unattributedBody" : "ads.signal.body",
+      body,
       titleKey: title,
-      bodyKey: noneAttributed ? "ads.signal.unattributedBody" : "ads.signal.body",
-      params: { count: losing.length, total: withAds.length },
+      bodyKey: body,
+      params: { count: losing.length, total: withAds.length, unknown },
       confidence: withAds.length ? 70 : 50,
       impact: "—",
       severity: (losing.length ? "HIGH" : "LOW") as "HIGH" | "LOW",
@@ -270,7 +276,7 @@ export async function userAdvertising(workspaceId: string, period: Period, compa
     placements: [],
     channels: [],
     activities: [],
-    skuAds: withAds.map((s) => ({ sku: s.sku, name: s.name, spend: s.adSpend, revenue: s.revenue, roas: s.roas, breakevenRoas: s.breakevenRoas })),
+    skuAds: withAds.map((s) => ({ sku: s.sku, name: s.name, verdict: s.adVerdict, spend: s.adSpend, revenue: s.revenue, roas: s.roas, breakevenRoas: s.breakevenRoas })),
   };
 }
 

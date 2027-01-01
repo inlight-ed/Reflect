@@ -175,6 +175,7 @@ export * from './roleInputRole';
 export * from './seriesPoint';
 export * from './sessionState';
 export * from './skuAd';
+export * from './skuAdVerdict';
 export * from './sourceMessageKey';
 export * from './syncRun';
 export * from './syncRunStatus';

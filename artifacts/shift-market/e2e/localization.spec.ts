@@ -373,6 +373,21 @@ test('import: a large ads file without SKUs adds up, and orders without a number
   await expect(page.getByTestId('sku-ads-unattributed')).toContainText('Без привязки к товару');
   await expect(page.getByTestId('sku-ads-unattributed')).toContainText(/6\s000/);
   await expect(page.getByTestId('ads-unattributed-note')).toContainText('ROAS считается только по рекламе, привязанной к товарам');
+
+  // Ads on a product without a cost price: no verdict, and the page says what to add.
+  writeFileSync(ads, `Дата,Артикул,Канал,Расход\n${day},ADS-1,Kaspi,500\n`);
+  await page.goto('/data');
+  await page.getByTestId('input-data-file').setInputFiles(ads);
+  await page.getByTestId('button-import').click();
+  await expect(page.getByText('Загружено строк: 1. Пропущено: 0.')).toBeVisible();
+  await page.goto('/advertising');
+  await expect(page.getByText('Товаров без оценки: 1. Добавьте себестоимость на странице «Данные».')).toBeVisible();
+  await expect(page.getByTestId('sku-ads')).toContainText('недостаточно данных');
+  const hint = page.getByTestId('sku-ads').getByTestId('hint-info');
+  await hint.scrollIntoViewIfNeeded(); // a scroll closes the hint
+  await hint.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('tooltip')).toContainText('1 ÷ маржа');
 });
 
 test('forgot password: same answer for any address, link from the sign-in form', async ({ page }) => {
@@ -744,6 +759,8 @@ test('brand demo: "Требует внимания" lists the card with undercut
 });
 
 test('charts: every chart has a text summary and can be read as a table', async ({ page }) => {
+  // The demo report ends with the browser's current month, so the clock is pinned.
+  await page.clock.setFixedTime(new Date('2026-12-21T12:00:00+05:00'));
   await page.evaluate(() => window.sessionStorage.setItem('reflect-demo', 'brand'));
   await page.goto('/overview');
   const chart = page.getByTestId('brand-orders-chart');

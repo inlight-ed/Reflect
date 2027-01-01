@@ -18,6 +18,8 @@ export type Compare = "previous" | "year";
 
 export const DEFAULT_LEAD_TIME_DAYS = 14;
 export const SAFETY_DAYS = 7;
+/** A result closer to zero than this (₸) is break-even: a warning about a loss of 0 ₸ helps nobody. */
+export const MIN_LOSS = 1;
 /** Used only when the seller has not entered a commission; the UI marks it as an assumption. */
 export const DEFAULT_COMMISSION_PCT = 12;
 
@@ -144,6 +146,7 @@ export type SkuStats = {
   marginPct: number | null;
   /** Profit for the period: unit margin × units − ad spend on the SKU. */
   netProfit: number | null;
+  adVerdict: "loss" | "even" | "ok" | "unknown";
   missingCosts: MissingCost[];
   adSpend: number;
   roas: number | null;
@@ -175,12 +178,13 @@ export function skuStats(lines: OrderLine[], catalog: CatalogItem[], ads: AdLine
     bySku.set(line.sku, list);
   }
   const catalogBySku = new Map(catalog.map((item) => [item.sku, item]));
-  const skus = new Set([...bySku.keys(), ...catalog.filter((item) => (item.stock ?? 0) > 0).map((item) => item.sku)]);
   const adBySku = new Map<string, number>();
   for (const ad of ads) {
     if (!ad.sku || !adDayInWindow(ad.day, current)) continue;
     adBySku.set(ad.sku, (adBySku.get(ad.sku) ?? 0) + ad.spend);
   }
+  // A catalog product with ads counts even with no stock and no sales: that spend is its own loss.
+  const skus = new Set([...bySku.keys(), ...catalog.filter((item) => (item.stock ?? 0) > 0 || (adBySku.get(item.sku) ?? 0) > 0).map((item) => item.sku)]);
 
   const result: SkuStats[] = [];
   for (const sku of skus) {
@@ -214,7 +218,12 @@ export function skuStats(lines: OrderLine[], catalog: CatalogItem[], ads: AdLine
     const unitMargin = costPrice !== null && avgPrice !== null ? avgPrice * (1 - commissionPct / 100) - costPrice - (logisticsCost ?? 0) - (otherCost ?? 0) : null;
     const marginPct = unitMargin !== null && avgPrice ? unitMargin / avgPrice : null;
     const adSpend = adBySku.get(sku) ?? 0;
-    const netProfit = unitMargin !== null ? unitMargin * cur.units - adSpend : null;
+    // With nothing sold there is no cost to know: the ads are the whole result.
+    const netProfit = unitMargin !== null ? unitMargin * cur.units - adSpend : cur.units === 0 && adSpend > 0 ? -adSpend : null;
+    // Compare money at currency precision, never the displayed ROAS ratios.
+    const balance = netProfit === null ? null : round(netProfit, 2);
+    const adVerdict: SkuStats["adVerdict"] = adSpend <= 0 || balance === null ? "unknown"
+      : balance <= -MIN_LOSS ? "loss" : balance < MIN_LOSS ? "even" : "ok";
     const missingCosts: MissingCost[] = [];
     if (costPrice === null) missingCosts.push("COST");
     if (commissionAssumed) missingCosts.push("COMMISSION");
@@ -249,9 +258,10 @@ export function skuStats(lines: OrderLine[], catalog: CatalogItem[], ads: AdLine
       otherCost,
       unitMargin: unitMargin === null ? null : round(unitMargin),
       marginPct: marginPct === null ? null : round(marginPct, 3),
-      netProfit: netProfit === null ? null : round(netProfit),
+      netProfit: balance,
+      adVerdict,
       missingCosts,
-      adSpend: round(adSpend),
+      adSpend: round(adSpend, 2),
       roas: roas === null ? null : round(roas, 2),
       breakevenRoas: breakevenRoas === null ? null : round(breakevenRoas, 2),
       // Of what reached buyers, the share sent back. Cancelled and still pending lines are not deliveries.
@@ -260,7 +270,7 @@ export function skuStats(lines: OrderLine[], catalog: CatalogItem[], ads: AdLine
       firstHalfRevenue: firstHalf.revenue,
       secondHalfRevenue: secondHalf.revenue,
     };
-    if (base.revenue === 0 && round(earlier.revenue) === 0 && (stock ?? 0) === 0) continue;
+    if (base.revenue === 0 && round(earlier.revenue) === 0 && (stock ?? 0) === 0 && !(item && adSpend > 0)) continue;
     result.push({ ...base, opportunity: classify(base) });
   }
   return result.sort((a, b) => b.revenue - a.revenue);
@@ -297,6 +307,11 @@ function common(stats: SkuStats, now: Date): Record<string, ConfidenceCheck> {
   };
 }
 
+// Stopping ads cannot save more than the spend, even with negative product margin.
+export function adLoss(s: SkuStats) {
+  return Math.min(s.adSpend, Math.max(0, -(s.netProfit ?? 0)));
+}
+
 export function recommendations(stats: SkuStats[], now: Date): UserAction[] {
   const candidates: UserAction[] = [];
   const push = (type: ActionType, s: SkuStats, reasonKey: string, recommendationKey: string, params: Record<string, string | number>, impactAmount: number, signals: ConfidenceCheck[]) => {
@@ -316,10 +331,12 @@ export function recommendations(stats: SkuStats[], now: Date): UserAction[] {
         (0.15 - s.marginPct) * s.revenue,
         [c.cost, c.commission, c.history]);
     }
-    if (s.roas !== null && s.breakevenRoas !== null && s.roas < s.breakevenRoas) {
-      push("OPTIMIZE", s, "action.ads.reason", "action.ads.next", { roas: s.roas, breakeven: s.breakevenRoas, spend: s.adSpend },
-        s.adSpend * (1 - s.roas / s.breakevenRoas),
-        [c.cost, c.commission, c.history, check("ads_attributed", s.adSpend > 0)]);
+    if (s.adVerdict === "loss") {
+      const noSales = s.units === 0;
+      push("OPTIMIZE", s, noSales ? "action.ads.noSales" : "action.ads.reason", "action.ads.next", { spend: s.adSpend },
+        adLoss(s),
+        // Cost and commission do not matter when nothing was sold.
+        [...(noSales ? [] : [c.cost, c.commission]), c.history, check("ads_attributed", s.adSpend > 0)]);
     }
     if (s.trendPct !== null && s.trendPct >= 10 && (s.marginPct === null || s.marginPct >= 0.15) && (s.coverDays === null || s.coverDays >= 21)) {
       push("SCALE", s, "action.scale.reason", "action.scale.next", { trend: s.trendPct, margin: s.marginPct === null ? "—" : round(s.marginPct * 100, 1), days: s.coverDays === null ? "—" : Math.floor(s.coverDays) },
@@ -369,7 +386,8 @@ export function overviewMetrics(lines: OrderLine[], stats: SkuStats[], now: Date
   ];
   if (withCost.length) {
     // Profit after commission, cost price, logistics, other costs, the SKU's ads and ads tied to no SKU.
-    const profit = withCost.reduce((sum, s) => sum + (s.netProfit ?? 0), 0) - unattributedSpend;
+    // A SKU without a calculable margin still carries its own spend.
+    const profit = round(stats.reduce((sum, s) => sum + (s.netProfit ?? -s.adSpend), 0) - unattributedSpend, 2);
     // An estimate, not a fact, when any sold item misses a cost part or has no cost price at all.
     const sold = stats.filter((s) => s.units > 0);
     const estimated = sold.some((s) => s.missingCosts.length > 0);
@@ -526,5 +544,5 @@ export function dataCoverage(stats: SkuStats[], lines: OrderLine[]) {
 export function unattributedAdSpend(ads: AdLine[], stats: SkuStats[], now: Date, period: Period, compare: Compare): number {
   const { current } = windows(now, period, compare);
   const known = new Set(stats.map((item) => item.sku));
-  return round(ads.reduce((sum, ad) => (known.has(ad.sku) || !adDayInWindow(ad.day, current) ? sum : sum + ad.spend), 0));
+  return round(ads.reduce((sum, ad) => (known.has(ad.sku) || !adDayInWindow(ad.day, current) ? sum : sum + ad.spend), 0), 2);
 }

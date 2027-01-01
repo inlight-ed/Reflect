@@ -12,7 +12,7 @@ import { Card } from '@/components/ui/card';
 /** Where each kind of item is dealt with. A product item opens that product's economics. */
 function target(item: AttentionItem) {
   if (item.type === 'SHOP_SALES_DROP') return '/overview';
-  if (item.type === 'ADS_LOSING') return '/advertising';
+  if (item.type === 'ADS_LOSING' || item.type === 'ADS_NO_SALES') return '/advertising';
   if (item.type === 'DATA_ORDERS_OUTDATED') return '/settings';
   if (item.type === 'DATA_SOLD_NOT_IN_CATALOG') return '/data';
   return item.sku ? `/products?sku=${encodeURIComponent(item.sku)}` : '/products';

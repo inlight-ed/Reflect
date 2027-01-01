@@ -102,9 +102,9 @@ function AdvertisingActivityFeed({ activities }: { activities: AdvertisingActivi
 function SkuAdsTable({ rows, unattributedSpend }: { rows: SkuAd[]; unattributedSpend: number }) {
   const { locale, t } = useI18n();
   return <Card padding="none"><div className="table-wrap table-scroll" data-testid="sku-ads"><table className="data-table">
-    <thead><tr><th className="col-wrap">{t('SKU / товар')}</th><th className="num">{t('metric.adSpend')}</th><th className="num">{t('Выручка')}</th><th className="num">ROAS</th><th className="num">{t('ads.col.breakeven')}</th><th className="col-decision">{t('ads.col.verdict')}</th></tr></thead>
+    <thead><tr><th className="col-wrap">{t('SKU / товар')}</th><th className="num">{t('metric.adSpend')}</th><th className="num">{t('Выручка')}</th><th className="num">ROAS</th><th className="num"><Hint text={t('ads.hint.breakeven')}>{t('ads.col.breakeven')}</Hint></th><th className="col-decision">{t('ads.col.verdict')}</th></tr></thead>
     <tbody>{rows.map((row) => {
-      const verdict = row.roas === null || row.roas === undefined || row.breakevenRoas === null || row.breakevenRoas === undefined ? 'unknown' : row.roas >= row.breakevenRoas ? 'ok' : 'loss';
+      const verdict = row.verdict ?? 'unknown';
       return <tr key={row.sku}>
         <td className="col-wrap">{row.name}<span className="table-sub">{row.sku}</span></td>
         <td className="num">{formatCurrency(row.spend, locale)}</td>

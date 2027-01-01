@@ -1413,7 +1413,7 @@ components:
         key: { type: string }
         type:
           type: string
-          enum: [OUT_OF_STOCK, STOCK_BEFORE_DELIVERY, SHOP_SALES_DROP, SALES_DROP, NEGATIVE_PROFIT, LOW_MARGIN, RETURNS_HIGH, ADS_LOSING, DATA_SOLD_NOT_IN_CATALOG, DATA_NO_COST, DATA_NO_LOGISTICS, DATA_NO_STOCK, DATA_STALE_STOCK, DATA_ORDERS_OUTDATED]
+          enum: [OUT_OF_STOCK, STOCK_BEFORE_DELIVERY, SHOP_SALES_DROP, SALES_DROP, NEGATIVE_PROFIT, LOW_MARGIN, RETURNS_HIGH, ADS_LOSING, ADS_NO_SALES, DATA_SOLD_NOT_IN_CATALOG, DATA_NO_COST, DATA_NO_LOGISTICS, DATA_NO_STOCK, DATA_STALE_STOCK, DATA_ORDERS_OUTDATED]
         severity: { type: string, enum: [HIGH, MEDIUM] }
         sku: { type: string }
         name: { type: string }
@@ -1804,11 +1804,12 @@ components:
           description: Newest order in the data; shows how fresh the numbers are.
     SkuAd:
       type: object
-      required: [sku, name, spend, revenue]
+      required: [sku, name, spend, revenue, verdict]
       properties:
         sku: { type: string }
         name: { type: string }
         spend: { type: number }
+        verdict: { type: string, enum: [ok, even, loss, unknown] }
         revenue: { type: number }
         roas: { type: [number, "null"] }
         breakevenRoas: { type: [number, "null"] }

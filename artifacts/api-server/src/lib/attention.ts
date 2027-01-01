@@ -1,4 +1,4 @@
-import type { SkuStats } from "./analytics";
+import { adLoss, MIN_LOSS, type SkuStats } from "./analytics";
 import type { DataIssue } from "./data-quality";
 
 /**
@@ -15,6 +15,7 @@ export type AttentionType =
   | "LOW_MARGIN"
   | "RETURNS_HIGH"
   | "ADS_LOSING"
+  | "ADS_NO_SALES"
   | `DATA_${DataIssue["type"]}`;
 
 export type AttentionItem = {
@@ -71,7 +72,7 @@ export function attentionItems(stats: SkuStats[], issues: DataIssue[], shop: { r
     if (s.trendPct !== null && s.trendPct <= THRESHOLDS.salesDropPct && s.previousOrders >= THRESHOLDS.salesDropMinOrders) {
       add("SALES_DROP", s.trendPct <= THRESHOLDS.salesDropHighPct ? "HIGH" : "MEDIUM", { pct: round(Math.abs(s.trendPct)), lost: Math.round(s.previousRevenue - s.revenue) }, s.previousRevenue - s.revenue, s);
     }
-    if (s.netProfit !== null && s.netProfit < 0 && s.revenue > 0) {
+    if (s.netProfit !== null && s.netProfit <= -MIN_LOSS && s.revenue > 0) {
       add("NEGATIVE_PROFIT", "HIGH", { loss: Math.round(-s.netProfit), ads: Math.round(s.adSpend) }, -s.netProfit, s);
     } else if (s.marginPct !== null && s.marginPct >= 0 && s.marginPct < THRESHOLDS.lowMarginPct && s.revenue > 0) {
       add("LOW_MARGIN", "MEDIUM", { margin: round(s.marginPct * 100, 1) }, (THRESHOLDS.lowMarginPct - s.marginPct) * s.revenue, s);
@@ -79,8 +80,9 @@ export function attentionItems(stats: SkuStats[], issues: DataIssue[], shop: { r
     if (s.returnRate !== null && s.returnRate >= THRESHOLDS.returnsPct && s.orders >= THRESHOLDS.returnsMinOrders) {
       add("RETURNS_HIGH", "MEDIUM", { pct: round(s.returnRate * 100, 1) }, s.returnRate * s.revenue, s);
     }
-    if (s.roas !== null && s.breakevenRoas !== null && s.roas < s.breakevenRoas) {
-      add("ADS_LOSING", "MEDIUM", { roas: s.roas, breakeven: s.breakevenRoas, spend: Math.round(s.adSpend) }, s.adSpend * (1 - s.roas / s.breakevenRoas), s);
+    if (s.adVerdict === "loss") {
+      const noSales = s.units === 0;
+      add(noSales ? "ADS_NO_SALES" : "ADS_LOSING", noSales ? "HIGH" : "MEDIUM", { spend: Math.round(s.adSpend) }, adLoss(s), s);
     }
   }
 

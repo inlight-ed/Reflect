@@ -264,7 +264,8 @@ async function userContext(workspaceId: string) {
   const { data, now } = await loadPeriod(workspaceId, 30, "previous");
   if (!data.hasOrders) return undefined;
   const stats = skuStats(data.lines, data.catalog, data.ads, now, 30, "previous");
-  return { stats, metrics: overviewMetrics(data.lines, stats, now, 30, "previous", unattributedAdSpend(data.ads, stats, now, 30, "previous")), actions: recommendations(stats, now), comparable: hasComparison(data.lines, now, 30, "previous"), hasAds: data.ads.length > 0 };
+  const unattributed = unattributedAdSpend(data.ads, stats, now, 30, "previous");
+  return { stats, unattributed, metrics: overviewMetrics(data.lines, stats, now, 30, "previous", unattributed), actions: recommendations(stats, now), comparable: hasComparison(data.lines, now, 30, "previous"), hasAds: data.ads.length > 0 };
 }
 
 const SELLER_NOTE: Record<Locale, string> = {
@@ -327,7 +328,7 @@ function userRulesAnswer(question: string, locale: Locale, ctx: UserContext & ob
         lines.push(INSUFFICIENT[locale], { ru: "В данных нет расходов на рекламу. Заполните лист «Реклама» в шаблоне и загрузите его.", kk: "Деректерде жарнама шығыны жоқ. Үлгідегі «Жарнама» парағын толтырып, жүктеңіз.", en: "There is no ad spend in your data. Fill in the Ads sheet of the template and upload it." }[locale]);
         break;
       }
-      const losing = ctx.stats.filter((s) => s.roas !== null && s.breakevenRoas !== null && s.roas < s.breakevenRoas).sort((a, b) => b.adSpend - a.adSpend);
+      const losing = ctx.stats.filter((s) => s.adVerdict === "loss").sort((a, b) => b.adSpend - a.adSpend);
       if (intent === "budget") {
         insufficientData = true;
         lines.push(INSUFFICIENT[locale], { ru: "Чтобы предсказать эффект +20% бюджета, нужна история изменений бюджета и продаж. Надёжнее проверить на одном товаре 2 недели.", kk: "Бюджетті 20%-ға арттырудың әсерін болжау үшін бюджет пен сату өзгерістерінің тарихы керек. Бір тауарда 2 апта тексерген сенімдірек.", en: "Predicting a +20% budget needs a history of budget and sales changes. It is safer to test on one product for 2 weeks." }[locale]);
@@ -336,13 +337,28 @@ function userRulesAnswer(question: string, locale: Locale, ctx: UserContext & ob
         lines.push({ ru: "Реклама не окупается у этих товаров:", kk: "Мына тауарларда жарнама өзін ақтамайды:", en: "Ads do not pay off for these products:" }[locale]);
         for (const s of top(losing)) {
           references.push(s.sku);
-          lines.push(`• ${s.name}: ROAS ${num(s.roas ?? 0, locale, 2)}x < ${num(s.breakevenRoas ?? 0, locale, 2)}x`);
+          lines.push(`• ${s.name}: ${num(s.netProfit ?? 0, locale, 2)} ₸`);
         }
       } else if (intent === "roas" && !ctx.stats.some((s) => s.adSpend > 0)) {
         insufficientData = true;
         lines.push({ ru: "За 30 дней нет рекламы с артикулом товара. Добавьте артикул в лист «Реклама», чтобы увидеть окупаемость.", kk: "30 күнде тауар артикулы бар жарнама жоқ. Өтелуді көру үшін «Жарнама» парағына артикул қосыңыз.", en: "No ads with a product SKU in the last 30 days. Add the SKU in the Ads sheet to see the payback." }[locale]);
+      } else if (intent === "roas" && (ctx.unattributed > 0 || ctx.stats.some((s) => s.adSpend > 0 && s.adVerdict === "unknown"))) {
+        insufficientData = true;
+        lines.push(INSUFFICIENT[locale]);
+        const unknown = ctx.stats.filter((s) => s.adSpend > 0 && s.adVerdict === "unknown");
+        if (unknown.length) {
+          lines.push({ ru: "У этих товаров есть реклама, но нет себестоимости. Добавьте её на странице «Данные»:", kk: "Бұл тауарларда жарнама бар, бірақ өзіндік құны жоқ. Оны «Деректер» бетінде қосыңыз:", en: "These products have ads but no cost price. Add it on the Data page:" }[locale]);
+          for (const s of top(unknown)) {
+            references.push(s.sku);
+            lines.push(`• ${s.name}`);
+          }
+        }
+        if (ctx.unattributed > 0) {
+          const amount = num(ctx.unattributed, locale, 0);
+          lines.push({ ru: `Расход ${amount} ₸ не привязан к товарам. Добавьте артикул в лист «Реклама».`, kk: `${amount} ₸ шығын тауарларға байланыстырылмаған. «Жарнама» парағына артикул қосыңыз.`, en: `${amount} ₸ of ad spend is not tied to products. Add the SKU in the Ads sheet.` }[locale]);
+        }
       } else if (intent === "roas") {
-        lines.push({ ru: "Все товары с рекламой окупаются выше порога безубыточности.", kk: "Жарнамасы бар барлық тауарлар шығынсыздық шегінен жоғары өтеледі.", en: "Every advertised product is above its break-even ROAS." }[locale]);
+        lines.push({ ru: "Маржа каждого товара покрывает расходы на его рекламу.", kk: "Әр тауардың маржасы жарнама шығынын жабады.", en: "Each product’s margin covers its ad spend." }[locale]);
       }
       break;
     }
@@ -445,7 +461,7 @@ export async function askAssistant(question: string, locale: Locale, workspaceId
     const sellerContext = {
       dataSource: ctx.comparable ? "SELLER DATA (last 30 days vs previous 30)" : "SELLER DATA (last 30 days; the previous 30 are not fully in the data, so growth and drops are unknown)",
       metrics: ctx.metrics,
-      products: ctx.stats.slice(0, 120).map(({ sku, name, revenue, units, trendPct, avgPrice, stock, coverDays, reorderQty, costPrice, marginPct, adSpend, roas, breakevenRoas, returnRate, opportunity }) => ({ sku, name, revenue, units, trendPct, avgPrice, stock, coverDays, reorderQty, costPrice, marginPct, adSpend, roas, breakevenRoas, returnRate, opportunity })),
+      products: ctx.stats.slice(0, 120).map(({ sku, name, revenue, units, trendPct, avgPrice, stock, coverDays, reorderQty, costPrice, marginPct, adSpend, roas, breakevenRoas, adVerdict, netProfit, returnRate, opportunity }) => ({ sku, name, revenue, units, trendPct, avgPrice, stock, coverDays, reorderQty, costPrice, marginPct, adSpend, roas, breakevenRoas, adVerdict, netProfit, returnRate, opportunity })),
       recommendations: ctx.actions.map(({ type, object, confidence, params }) => ({ type, object, confidence, params })),
     };
     return (await aiAnswer(question, locale, fallback, sellerContext)) ?? fallback;

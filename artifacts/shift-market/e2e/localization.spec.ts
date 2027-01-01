@@ -735,6 +735,8 @@ test('brand demo: "Требует внимания" lists the card with undercut
 });
 
 test('charts: every chart has a text summary and can be read as a table', async ({ page }) => {
+  // The demo report ends with the browser's current month, so the clock is pinned.
+  await page.clock.setFixedTime(new Date('2026-12-21T12:00:00+05:00'));
   await page.evaluate(() => window.sessionStorage.setItem('reflect-demo', 'brand'));
   await page.goto('/overview');
   const chart = page.getByTestId('brand-orders-chart');
